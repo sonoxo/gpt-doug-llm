@@ -1,0 +1,28 @@
+{
+  "schema": "gpt-doug-cl1-rsi-ci-evidence/v1",
+  "title": "Public CI measurements of synthetic CL1 decoding accuracy",
+  "metric": "mean balanced accuracy across 36 seeded synthetic cases",
+  "kind": "HISTORICAL_PUBLIC_CI_NOT_LIVE_NEURAL_TELEMETRY",
+  "measurements": [
+    {
+      "id": "baseline",
+      "label": "Original threshold decoder",
+      "quality": 0.808512,
+      "regressions": 0,
+      "security_ok": true,
+      "run": "https://github.com/sonoxo/gpt-doug-llm/actions/runs/46091264036",
+      "observedAt": "2026-11-28T01:05:05Z"
+    },
+    {
+      "id": "candidate",
+      "label": "Three-bin temporal denoiser",
+      "quality": 0.877051,
+      "regressions": 0,
+      "security_ok": true,
+      "run": "https://github.com/sonoxo/gpt-doug-llm/actions/runs/46091342726",
+      "observedAt": "2026-11-28T01:06:00Z"
+    }
+  ],
+  "limit": "These scores use the public deterministic test suite. Private per-installation holdout challenges are a separate evaluation and must not be compared as if they used identical seeds.",
+  "connectedPhysicalCl1": false
+}

@@ -39,7 +39,12 @@ jobs:
           test -f _site/index.html
           test -f _site/resources.html
           test -f _site/resources.json
-          test -f _site/biological-data-center/index.html
+          test -f _site/cl1-rsi-lab/index.html
+          test -f _site/cl1-rsi-lab/studio.css
+          test -f _site/cl1-rsi-lab/model-core.mjs
+          test -f _site/cl1-rsi-lab/studio.mjs
+          test -f _site/cl1-rsi-lab/ci-evidence.json
+                    test -f _site/biological-data-center/index.html
           test -f _site/biological-data-center/style.css
           test -f _site/biological-data-center/app.js
           test -f _site/biological-data-center/ontology.json
@@ -116,7 +121,10 @@ jobs:
           node --check docs/open-web-atlas/app.js
           python3 -m unittest discover -s tests -p test_xunia_web_mirror.py -v
           node --check docs/ecosystem-observatory/app.js
-          node --check docs/biological-data-center/app.js
+          node --check docs/cl1-rsi-lab/model-core.mjs
+          node --check docs/cl1-rsi-lab/studio.mjs
+          node --test tests/cl1_rsi_lab.test.mjs
+                    node --check docs/biological-data-center/app.js
           node --check docs/cosmos/cosmos.js
           python3 -m unittest discover -s tests -p 'test_xunia_cosmos.py' -v
           python3 -m unittest discover -s tests -p 'test_xunia_biological_data_center.py' -v
