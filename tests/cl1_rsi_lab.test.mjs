@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
- SCHEMA,SAMPLE_COUNT,DEFAULT_CONFIG,ONTOLOGY,ONTOLOGY_EDGES,
+ SCHEMA,SAMPLE_COUNT,DEFAULT_CONFIG,ONTOLOGY,ONTOLOGY_EDGES,ONTOLOGY_SCHEMA,REQUIRED_ONTOLOGY_OBJECTS,validateOntologyGraph,
  validateConfig,seededRandom,trace,decodeRaw,medianThree,confusion,evaluate,noiseSweep,validateEvidence,snapshot
 } from "../docs/cl1-rsi-lab/model-core.mjs";
 const root=new URL("../docs/cl1-rsi-lab/",import.meta.url);
@@ -77,6 +77,36 @@ test("ontology nodes and links have explicit, connected provenance semantics",()
  for(const [a,b] of ONTOLOGY_EDGES){assert.ok(ids.has(a)&&ids.has(b));}
  assert.ok(ids.has("rsi")&&ids.has("ci")&&ids.has("neural"));
  assert.ok(ONTOLOGY.find(n=>n.id==="neural").detail.includes("No real biological"));
+});
+test("the authoritative CL1 v2 ontology is machine-validated, source-labeled and directed",()=>{
+ const original=JSON.parse(readFileSync(new URL("ontology.json",root),"utf8"));
+ const graph=validateOntologyGraph(original);
+ assert.equal(graph.schema,ONTOLOGY_SCHEMA);
+ assert.equal(graph.canonical_root,"sonoxo/gpt-doug-llm");
+ assert.equal(graph.nodes.length,18);
+ assert.equal(graph.edges.length,27);
+ assert.deepEqual(new Set(graph.nodes.map(n=>n.id)),new Set(REQUIRED_ONTOLOGY_OBJECTS));
+ assert.equal(graph.device_state.physical_cl1_connected,false);
+ assert.equal(graph.governance.approval_required,true);
+ assert.equal(graph.connected_external_ontologies[0].telemetry_shared,false);
+ assert.ok(graph.nodes.find(n=>n.id==="neural").detail.includes("No actual biological"));
+ assert.ok(graph.edges.some(e=>e.from==="metrics"&&e.to==="rsi"));
+ assert.ok(graph.edges.some(e=>e.from==="ci"&&e.to==="evidence"));
+});
+test("the CL1 ontology refuses tampered authority, invented hardware and dangling links",()=>{
+ const original=JSON.parse(readFileSync(new URL("ontology.json",root),"utf8"));
+ const mutate=fn=>{const next=structuredClone(original);fn(next);assert.throws(()=>validateOntologyGraph(next));};
+ mutate(g=>g.device_state.physical_cl1_connected=true);
+ mutate(g=>g.device_state.autonomous_improvement=true);
+ mutate(g=>g.governance.approval_required=false);
+ mutate(g=>g.nodes[0].id="unknown-node");
+ mutate(g=>g.nodes[0].source_path="../private/payload");
+ mutate(g=>g.nodes[0].truth="VERIFIED_REAL_NEURAL_TELEMETRY");
+ mutate(g=>g.nodes[0].xy=[99999,7]);
+ mutate(g=>g.edges[0].to="external-ghost-node");
+ mutate(g=>g.edges.push({...g.edges[0]}));
+ mutate(g=>g.connected_external_ontologies[0].telemetry_shared=true);
+ mutate(g=>g.canonical_root="third-party/unknown");
 });
 test("historical evidence has official GitHub sources, correct labels, and no false hardware connection",()=>{
  const e=validateEvidence(JSON.parse(readFileSync(new URL("ci-evidence.json",root),"utf8")));
