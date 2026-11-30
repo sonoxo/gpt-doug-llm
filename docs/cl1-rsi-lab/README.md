@@ -86,3 +86,39 @@ exported JSON, mobile, reduced-motion and simulated GitHub API outage.
   self-improvement, real CL1 learning, medical information or hardware
   operation. The numeric experiments are useful only within the explicitly
   generated synthetic-signal model.
+
+## CL1 RSI ontology v2: GPT-DOUG-LLM cross-linked subgraph
+
+The source-of-truth for the interactive Charge Core ontology is now
+[`ontology.json`](./ontology.json): **18 source-verified objects and 27 directed
+relationships** spanning control, synthetic input, visual neural twin, rate
+decoder, temporal filter, oscilloscope, numeric metrics, noise sweep,
+historical GitHub CI, public workflow status, private local holdout, ZYRA
+proposals, review, rollback, human authorization, export, and Biological Data
+Center architecture.
+
+This is a **machine-readable ontology**, not a static image: the Charge Core
+loads its versioned JSON and displays the actual entities and relationship
+edges in the clickable SVG graph. Selecting a node shows its exact repository
+source file and evidence classification. If the ontology file is unavailable,
+the UI states this plainly and falls back to the original seven-object
+in-code graph, never disguising it as fresh source data.
+
+The canonical links are recorded in `ecosystem/registry.v4.json` and
+`config/global-ontology.json`. The reciprocal Biological Data Center
+reference is `docs/biological-data-center/ontology.json`; it is **architecture
+only**, sharing neither local CL1 recordings nor runtime telemetry. Existing
+Biological Data Center node and edge counts are unchanged.
+
+Verify offline:
+
+```bash
+python3 scripts/validate_cl1_rsi_ontology.py
+python3 -m unittest tests.test_cl1_rsi_ontology -v
+node --test tests/cl1_rsi_lab.test.mjs
+```
+
+The dedicated read-only GitHub Actions workflow
+`.github/workflows/cl1-ontology.yml` enforces source existence, link closure,
+human approval, zero physical-device connection, the 18/27 graph contract,
+and preservation of the existing Biological Data Center.
