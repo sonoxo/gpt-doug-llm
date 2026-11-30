@@ -280,6 +280,21 @@
         "Code proposals may only be promoted after independent tests and human review.",
         "Link to the Biological Data Center structurally; never infer shared telemetry."
       ]
+    },
+    "human_mechanical_synthetic_visualization": {
+      "purpose": "Versioned mapping from a procedural mechanical skeleton into all eight declared GPT-DOUG-LLM/XUNIA ecosystem divisions, with human anatomy-inspired rendering, simulated pose charts and CL1 symbolic research overlays.",
+      "body_ontology": "docs/humanoid-mech/body-ontology.json",
+      "mechanics_source": "scripts/cl1_body_terminal.py",
+      "cl1_control_graph": "docs/cl1-rsi-lab/ontology.json",
+      "canonical_registry": "ecosystem/registry.v4.json",
+      "provenance": "SOURCE_DERIVED_SYNTHETIC_PROJECTION",
+      "guarantees": [
+        "No live human representation inferred",
+        "No real CL1 neurons or biomechanical calibration",
+        "No hardware actuation or physical exoskeleton connection",
+        "No third-party cloud or paid API required",
+        "GitHub CI status is public repository evidence, not body telemetry"
+      ]
     }
   },
   "governance": {

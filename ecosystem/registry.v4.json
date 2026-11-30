@@ -261,5 +261,26 @@
     "autonomous_deployment": false,
     "requires_human_approval": true,
     "validation_gate": ".github/workflows/cl1-ontology.yml"
+  },
+  "humanoid_mech_embodiment": {
+    "schema": "gpt-doug-llm/humanoid-mech/v1",
+    "title": "GPT-DOUG-LLM / CL1 HUMAN + MECH digital twin",
+    "ontology": "docs/humanoid-mech/body-ontology.json",
+    "canonical_mechanics": "scripts/cl1_body_terminal.py",
+    "canonical_cl1_ontology": "docs/cl1-rsi-lab/ontology.json",
+    "public_route": "https://xunia.org/humanoid-mech/",
+    "parent_plane": "black-house",
+    "object_counts": {
+      "skeletal_links": 19,
+      "skeletal_relations": 18,
+      "cl1_subsystems": 18,
+      "canonical_ecosystem_planes": 8
+    },
+    "source_kind": "PROCEDURAL_SIMULATION",
+    "hardware_connected": false,
+    "biological_measurements": false,
+    "actuation_enabled": false,
+    "security": "READ_ONLY_DISPLAY_WITH_LOCAL_SYNTHETIC_CONTROLS",
+    "validation_gate": "scripts/validate_humanoid_mech.py"
   }
 }

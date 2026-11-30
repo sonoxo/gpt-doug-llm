@@ -1,0 +1,74 @@
+name: GPT-DOUG-LLM CL1 Human + Mech Source Gate
+
+on:
+  pull_request:
+    paths:
+      - 'docs/humanoid-mech/**'
+      - 'docs/cl1-rsi-lab/ontology.json'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - 'docs/biological-data-center/ontology.json'
+      - 'scripts/cl1_body_terminal.py'
+      - 'scripts/validate_humanoid_mech.py'
+      - 'tests/humanoid_mech.test.mjs'
+      - 'tests/test_humanoid_mech.py'
+      - '.github/workflows/humanoid-mech.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/humanoid-mech/**'
+      - 'docs/cl1-rsi-lab/ontology.json'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - 'docs/biological-data-center/ontology.json'
+      - 'scripts/cl1_body_terminal.py'
+      - 'scripts/validate_humanoid_mech.py'
+      - 'tests/humanoid_mech.test.mjs'
+      - 'tests/test_humanoid_mech.py'
+      - '.github/workflows/humanoid-mech.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  human-mech-source-verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - name: Checkout without reusable credentials
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Free Python runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Free Node runtime
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Compare browser skeleton against original Python mechanical ontology
+        run: |
+          python scripts/validate_humanoid_mech.py
+          python -m unittest tests.test_cl1_mech_ontology tests.test_humanoid_mech -v
+      - name: Run actual kinematics and provenance regression tests
+        run: |
+          node --check docs/humanoid-mech/mechanics.mjs
+          node --check docs/humanoid-mech/app.mjs
+          node --test tests/humanoid_mech.test.mjs
+      - name: Ensure browser deployment has all actual sources
+        run: |
+          test -s docs/humanoid-mech/index.html
+          test -s docs/humanoid-mech/style.css
+          test -s docs/humanoid-mech/app.mjs
+          test -s docs/humanoid-mech/mechanics.mjs
+          test -s docs/humanoid-mech/body-ontology.json
+          grep -q 'body-canvas' docs/humanoid-mech/index.html
+          grep -q 'humanoid-mech' docs/index.html
+          python -m json.tool docs/humanoid-mech/body-ontology.json >/dev/null
+          git diff --exit-code

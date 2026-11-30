@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/darkweb/**'
       - 'docs/cl1-rsi-lab/**'
+      - 'docs/humanoid-mech/**'
+      - 'tests/humanoid_mech.test.mjs'
       - 'tests/cl1_rsi_lab.test.mjs'
       - 'docs/index.html'
       - 'scripts/xunia_authorized_crawl.py'
@@ -24,6 +26,8 @@ on:
     paths:
       - 'docs/darkweb/**'
       - 'docs/cl1-rsi-lab/**'
+      - 'docs/humanoid-mech/**'
+      - 'tests/humanoid_mech.test.mjs'
       - 'tests/cl1_rsi_lab.test.mjs'
       - 'docs/index.html'
       - 'scripts/xunia_authorized_crawl.py'
@@ -73,6 +77,10 @@ jobs:
           node --check docs/cl1-rsi-lab/model-core.mjs
           node --check docs/cl1-rsi-lab/studio.mjs
           node --test tests/cl1_rsi_lab.test.mjs
+          node --check docs/humanoid-mech/mechanics.mjs
+          node --check docs/humanoid-mech/app.mjs
+          node --test tests/humanoid_mech.test.mjs
+          python3 scripts/validate_humanoid_mech.py
           node --test tests/xunia_fieldlab_live_model.test.mjs
           node --check tools/bigo-local-block/popup.js
           node --test tests/bigo_local_block.test.mjs
