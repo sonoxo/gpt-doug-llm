@@ -1,7 +1,7 @@
 /* XUNIA CL1 CHARGE CORE — calculated synthetic signal visualization.
    No remote CL1 device, biology, camera, microphone, or model inference.
    All quality values on the simulator are computed from model-core.mjs. */
-import {DEFAULT_CONFIG,ONTOLOGY,ONTOLOGY_EDGES,seededRandom,evaluate,noiseSweep,validateConfig,validateEvidence,snapshot} from "./model-core.mjs";
+import {DEFAULT_CONFIG,ONTOLOGY,ONTOLOGY_EDGES,seededRandom,evaluate,noiseSweep,validateConfig,validateEvidence,validateOntologyGraph,snapshot} from "./model-core.mjs";
 
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -21,7 +21,12 @@ const state={
  selectedNode:"source",ci:{state:"NOT_CHECKED"},evidence:null
 };
 const nodes=makeMesh(104),edges=makeEdges(nodes),stars=makeStars();
-const coords={source:[92,130],neural:[254,55],decoder:[276,205],denoiser:[440,205],metrics:[604,205],rsi:[677,330],ci:[432,335]};
+const fallbackCoords={source:[92,130],neural:[254,55],decoder:[276,205],denoiser:[440,205],metrics:[604,205],rsi:[677,330],ci:[432,335]};
+let graphData={
+ schema:"FALLBACK_UNVERIFIED",
+ nodes:ONTOLOGY.map(node=>({...node,truth:"REPOSITORY_FALLBACK",source_path:"docs/cl1-rsi-lab/model-core.mjs",xy:fallbackCoords[node.id]})),
+ edges:ONTOLOGY_EDGES.map(([from,to])=>({from,to,type:"legacy-fallback"}))
+};
 const SVGNS="http://www.w3.org/2000/svg";
 function svg(tag,props={}){
  const node=document.createElementNS(SVGNS,tag);
@@ -223,31 +228,53 @@ function drawGraphs(){frameCharts();}
 function graph(){
  const root=$("ontology-graph"),buttons=$("ontology-buttons");
  root.replaceChildren();buttons.replaceChildren();
- for(const [source,target] of ONTOLOGY_EDGES){
-  const a=coords[source],b=coords[target];
-  root.append(svg("line",{class:"edge",x1:a[0],y1:a[1],x2:b[0],y2:b[1]}));
+ const lookup=new Map(graphData.nodes.map(node=>[node.id,node]));
+ for(const edge of graphData.edges){
+  const a=lookup.get(edge.from).xy,b=lookup.get(edge.to).xy;
+  const line=svg("line",{class:"edge",x1:a[0],y1:a[1],x2:b[0],y2:b[1]});
+  const tooltip=svg("title");tooltip.textContent=edge.from+" → "+edge.to+" / "+edge.type;line.append(tooltip);
+  root.append(line);
  }
- for(const node of ONTOLOGY){
-  const xy=coords[node.id],g=svg("g",{class:"node",transform:"translate("+xy.join(",")+")",role:"button",tabindex:"0","aria-label":node.name});
-  g.append(svg("circle",{r:39,cx:0,cy:0}));
-  const title=svg("text",{x:0,y:4});title.textContent=node.id.toUpperCase();g.append(title);
-  const name=svg("text",{x:0,y:56,class:"sub"});name.textContent=node.name;g.append(name);
+ for(const node of graphData.nodes){
+  const xy=node.xy,g=svg("g",{class:"node",transform:"translate("+xy.join(",")+")",role:"button",tabindex:"0","aria-label":node.name});
+  const large=graphData.nodes.length<10;
+  g.append(svg("circle",{r:large?36:26,cx:0,cy:0}));
+  const title=svg("text",{x:0,y:3});title.textContent=node.id.toUpperCase();g.append(title);
+  const name=svg("text",{x:0,y:large?54:40,class:"sub"});name.textContent=node.name;g.append(name);
   g.addEventListener("click",()=>selectNode(node.id));
   g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectNode(node.id);}});
   root.append(g);g.dataset.nodeId=node.id;
   const button=el("button",null,node.name);button.type="button";button.dataset.nodeId=node.id;button.addEventListener("click",()=>selectNode(node.id));buttons.append(button);
  }
- selectNode("source");
+ selectNode(graphData.nodes.some(n=>n.id===state.selectedNode)?state.selectedNode:"source");
 }
 function selectNode(id){
- const node=ONTOLOGY.find(n=>n.id===id);
+ const node=graphData.nodes.find(n=>n.id===id);
  if(!node)return;
  state.selectedNode=id;
  $("node-title").textContent=node.name;
- $("node-kind").textContent=node.kind.toUpperCase()+" / ONTOLOGY OBJECT";
+ $("node-kind").textContent=node.kind.toUpperCase()+" / "+node.truth;
  $("node-description").textContent=node.detail;
+ const link=$("node-source");
+ if(link){
+  link.href="https://github.com/sonoxo/gpt-doug-llm/blob/main/"+node.source_path;
+  link.textContent="VIEW ATTRIBUTED SOURCE / "+node.source_path+" ↗";
+ }
  for(const element of $("ontology-graph").querySelectorAll(".node"))element.classList.toggle("selected",element.dataset.nodeId===id);
  for(const element of $("ontology-buttons").querySelectorAll("button"))element.setAttribute("aria-pressed",String(element.dataset.nodeId===id));
+}
+async function loadOntology(){
+ const status=$("ontology-state");
+ try{
+  const response=await fetch("./ontology.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  graphData=validateOntologyGraph(await response.json());
+  graph();
+  status.textContent=graphData.nodes.length+" OBJECTS / "+graphData.edges.length+" DIRECTED LINKS";
+ }catch{
+  graph();
+  status.textContent="7-OBJECT FALLBACK / VERSIONED ONTOLOGY UNAVAILABLE";
+ }
 }
 async function loadEvidence(){
  const box=$("evidence-chart");
@@ -326,6 +353,7 @@ function bind(){
  $("export").addEventListener("click",()=>{
   const data=snapshot(state.evaluation,state.sweep,state.ci);
   data.historicalPublicCIMeasurements=state.evidence?.measurements??null;
+  data.ontologyLineage={schema:graphData.schema,nodeCount:graphData.nodes.length,edgeCount:graphData.edges.length,repository:"sonoxo/gpt-doug-llm",source:"docs/cl1-rsi-lab/ontology.json",hardwareConnected:false};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   saveURL(URL.createObjectURL(blob),"gpt-doug-cl1-rsi-synthetic-snapshot.json",true);
  });
@@ -359,6 +387,6 @@ function animate(time){
  }
  requestAnimationFrame(animate);
 }
-graph();bind();refreshOutputs();drawGraphs();drawNeural(0);loadEvidence();refreshCI();
+graph();bind();refreshOutputs();drawGraphs();drawNeural(0);loadOntology();loadEvidence();refreshCI();
 setInterval(()=>{if(document.visibilityState==="visible"&&!$("refresh-ci").disabled)refreshCI();},180000);
 requestAnimationFrame(animate);
