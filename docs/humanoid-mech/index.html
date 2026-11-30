@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050912">
+<meta name="description" content="A real interactive GPT-DOUG-LLM CL1 humanoid/mechanical digital twin: articulated 19-link 3D body, skeletal and myofiber overlays, reactor, mech shell, 18-object source-linked ontology, kinematic charts and public CI status. Free synthetic simulation.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'none'">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<title>GPT-DOUG-LLM / HUMAN + MECH — CL1 EMBODIMENT</title>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to interactive model</a>
+<div class="shell">
+<header class="top"><a class="identity" href="../"><span class="sigil">⟡</span><span><strong>GPT-DOUG<span class="dash">/</span>LLM</strong><small>XUNIA · CL1 BIO/MECHANICAL DIVISION</small></span></a>
+<nav aria-label="Ecosystem"><a href="../">XUNIA HQ</a><a href="../cl1-rsi-lab/">CL1 CHARGE CORE</a><a href="../biological-data-center/">BIO DATA CENTER</a><a href="https://github.com/sonoxo/gpt-doug-llm/tree/main/docs/humanoid-mech" target="_blank" rel="noopener noreferrer">SOURCE ↗</a></nav>
+<span class="online"><span class="pin"></span> PROCEDURAL SYSTEM READY</span></header>
+<section class="headline">
+ <div class="headline-left"><p class="micro">GOVERNED DIGITAL TWIN / SPECIMEN 01 / RESEARCH BUILD</p>
+ <h1>THE HUMAN<span class="slash">/</span><br><span class="liquid">MECHANISM.</span></h1>
+ <p class="lead">Anatomical structure. Articulated machinery. The entire GPT-DOUG-LLM / XUNIA ecosystem mapped into one inspectable synthetic body.</p>
+ <div class="head-actions"><a href="#workspace" class="primary-link">ENTER THE BODY <span>↗</span></a><a href="#schematics">ENGINEERING SCHEMATICS</a></div>
+ </div>
+ <div class="specimen-card"><div class="card-topline"><span>EMBODIMENT / CL1</span><span>V1.0</span></div><div class="specimen-mark">01<span>⦿</span></div>
+ <div><small>BODY / PROCEDURAL MODEL</small><strong>19 ARTICULATED LINKS</strong></div><div><small>INTELLIGENCE / DECLARED ONTOLOGY</small><strong>18 CL1 SUBSYSTEMS</strong></div><div><small>ACTUATION / REAL HARDWARE</small><strong class="unavailable">NOT CONNECTED</strong></div></div>
+</section>
+<p class="truth"><strong>RESEARCH REPRESENTATION.</strong> This is a real-time animated 3D-projected software model. Joint movement, energy pulses, muscles, plates, and charts are synthetic; no person's image, nervous system, physical robot, or CL1 biological hardware is connected. Live-status requests report public GitHub workflow activity only.</p>
+<section id="workspace" class="workspace">
+ <aside class="controls panel" aria-label="Humanoid engineering controls">
+ <div class="panel-title"><b>01 / SYSTEM MANIFOLD</b><small>READ/WRITE LOCAL SIMULATION ONLY</small></div>
+ <div class="controls-inner">
+ <div class="control"><label for="segment">SELECT BODY COMPONENT</label><select id="segment"><option>LOADING MECHANICAL LINK MODEL</option></select></div>
+ <div class="control"><label for="pose">KINEMATIC MOTION</label><select id="pose"><option value="idle">IDLE / BREATHING</option><option value="walk">WALK CYCLE</option><option value="power">POWER STANCE</option><option value="scan">SENSOR SCAN</option></select></div>
+ <div class="control"><label for="energy">NEURAL AURA / DISPLAY GAIN <output id="energy-out">68%</output></label><input type="range" id="energy" min="0" max="100" value="68" step="1"><small>Alters visual intensity, not model intelligence.</small></div>
+ <div class="control"><label for="speed">MOTION RATE <output id="speed-out">1.00×</output></label><input type="range" id="speed" min="25" max="250" value="100" step="25"></div>
+ <div class="control"><label for="explode">MECHANICAL EXPLODED VIEW <output id="explode-out">0%</output></label><input type="range" id="explode" min="0" max="100" value="0" step="1"><small>Visual separation of skeletal and exoshell layers.</small></div>
+ <fieldset class="layer-field"><legend>RENDERING LAYERS</legend><div id="layer-controls" class="layer-buttons"><button type="button" data-layer="skeletal" aria-pressed="true">BONES</button><button type="button" data-layer="muscle" aria-pressed="true">MYOFIBERS</button><button type="button" data-layer="mech" aria-pressed="true">MECH SHELL</button><button type="button" data-layer="circuit" aria-pressed="true">CIRCUITS</button><button type="button" data-layer="organs" aria-pressed="true">CORE / ORGANS</button></div></fieldset>
+ <div class="control"><label for="viewmode">BODY INSPECTION</label><select id="viewmode"><option value="hybrid">HUMAN + MECH / FUSION</option><option value="anatomical">ANATOMICAL STRUCTURE</option><option value="mechanical">MECHANICAL CUTAWAY</option><option value="network">ONTOLOGY / LUMINOUS WIRES</option></select></div>
+ <div class="action-stack"><button id="pause" type="button">Ⅱ PAUSE SIMULATION</button><button id="step" type="button">+1 ADVANCE FRAME</button><div class="action-row"><button id="orbit" type="button" aria-pressed="true">ORBIT ON</button><button id="front" type="button">FRONT</button><button id="side" type="button">SIDE</button></div><button id="reset" type="button">RESET CAMERA + POSE</button></div>
+ <p class="tiny-note">DRAG BODY TO ROTATE · SCROLL TO ZOOM · CLICK JOINT TO INSPECT · ARROW KEYS ROTATE</p>
+ </div></aside>
+ <section class="model panel" aria-label="Articulated human-mechanical digital twin">
+  <div class="panel-title"><b>02 / FULL-BODY SIMULATION CHAMBER</b><small id="simulation-mode">LOADING MODEL…</small></div>
+  <div class="canvas-wrap">
+   <canvas id="body-canvas" width="1100" height="1300" tabindex="0" role="img" aria-label="Interactive articulated 3D-projected full-body human mechanical digital twin showing cranium, skull, ribs, spine, pelvis, arms, hands, legs and feet, with mechanical plating, animated circuits and inspectable joints. Drag to rotate, wheel to zoom, click a joint to inspect."></canvas>
+   <div class="scene-stamp top-left"><span>SPECIMEN</span><strong>HUMANOID / M-019</strong><small>ONTOLOGY-DERIVED / SYNTHETIC</small></div>
+   <div class="scene-stamp top-right"><span>ANATOMY</span><strong id="body-state">SCHEMATIC</strong><small id="frame-number">FRAME 0000</small></div>
+   <div class="scene-stamp bottom-left"><span>JOINT LIMITS</span><strong>MODELED / NOT ACTUATED</strong><small>19 KINEMATIC PROXIES</small></div>
+   <div class="scene-stamp bottom-right"><span>CAMERA</span><strong id="camera-state">AUTO ORBIT</strong><small>3D PROJECTED / CANVAS</small></div>
+   <div class="axis x-axis"></div><div class="axis y-axis"></div>
+  </div>
+  <div class="readout-strip"><div><span>MOTION CHANNEL</span><strong id="pose-readout">IDLE</strong></div><div><span>SIMULATED ACTIVITY</span><strong id="neural-readout">—</strong></div><div><span>JOINT COUNT</span><strong>19</strong></div><div><span>LIVE HARDWARE</span><strong class="unavailable">DISCONNECTED</strong></div></div>
+ </section>
+ <aside class="inspector panel">
+ <div class="panel-title"><b>03 / COMPONENT INSPECTOR</b><small>CLICK ANY JOINT</small></div>
+ <div class="inspector-inner">
+ <div class="sensor-icon"><span>∴</span><strong id="inspect-id">CRANIUM</strong><small id="inspect-truth">SOURCE VERIFIED · SIMULATED</small></div>
+ <div class="detail-grid"><div><span>MECH CLASS</span><strong id="inspect-joint">FIXED</strong></div><div><span>DOF</span><strong id="inspect-dof">0</strong></div><div><span>MODEL LENGTH</span><strong id="inspect-length">—</strong></div><div><span>BONE MASS PROXY</span><strong id="inspect-mass">—</strong></div></div>
+ <div class="limits"><span>JOINT AXES / SIMULATED RANGES</span><div id="inspect-axes">No instrumented measurements.</div></div>
+ <div class="subsystem"><span>LINKED GPT-DOUG-LLM OBJECT</span><strong id="system-name">—</strong><p id="system-description">Selecting a mechanical segment resolves its existing CL1 ontology object.</p><a id="system-source" href="https://github.com/sonoxo/gpt-doug-llm" target="_blank" rel="noopener noreferrer">VIEW SOURCE ↗</a></div>
+ <div class="source-note"><span>MECHANICAL SOURCE</span><a id="mech-source" href="https://github.com/sonoxo/gpt-doug-llm/blob/main/scripts/cl1_body_terminal.py" target="_blank" rel="noopener noreferrer">scripts/cl1_body_terminal.py ↗</a><small>Illustrative rigid-link parameters. No physiological measurements or calibrated prosthetics.</small></div>
+ <div class="live-panel"><span>PUBLIC REPOSITORY CI</span><strong id="ci-status">NOT CHECKED</strong><small id="ci-timestamp">Read-only source; not physical health.</small><button type="button" id="refresh-ci">↻ CHECK GITHUB WORKFLOW</button></div>
+ </div></aside>
+</section>
+<section class="analytics" id="schematics">
+ <article class="panel"><div class="panel-title"><b>04 / SYNTHETIC JOINT ANGLES</b><small>BOUNDED MOTION / DEGREES</small></div><canvas id="motion-chart" width="900" height="350" role="img" aria-label="Calculated left/right elbow and knee flexion angles across the current synthetic motion cycle."></canvas><div class="legend"><span><i class="lime"></i>LEFT ELBOW</span><span><i class="cyan"></i>RIGHT ELBOW</span><span><i class="violet"></i>LEFT KNEE</span><span><i class="orange"></i>RIGHT KNEE</span></div></article>
+ <article class="panel"><div class="panel-title"><b>05 / CL1 NEURAL CHANNEL</b><small>GENERATED 256-BIN INPUT</small></div><canvas id="signal-chart" width="900" height="350" role="img" aria-label="Synthetic CL1 rate bins generated by the existing CL1 model, with animated cursor and threshold."></canvas><div class="legend"><span><i class="cyan"></i>SIMULATED RATE</span><span><i class="lime"></i>DECODER THRESHOLD</span><span><i class="violet"></i>DISPLAY CURSOR</span></div></article>
+</section>
+<section class="lower-grid">
+ <article class="panel"><div class="panel-title"><b>06 / EMBODIMENT MAP</b><small>MECHANICAL → CL1 ONTOLOGY</small></div><div class="map-copy"><strong id="map-title">19 LINKS / 18 CL1 OBJECTS</strong><p>Every physical-looking segment is a typed *software* link to an existing GPT-DOUG module. The body does not assert that software runs inside actual flesh or hardware.</p></div><div id="mapping" class="mapping" aria-label="Select mechanical segment to inspect its paired CL1 ontology subsystem"></div></article>
+ <article class="panel"><div class="panel-title"><b>07 / SNAPSHOT & PROVENANCE</b><small>FREE · LOCAL · REPRODUCIBLE</small></div><div class="provenance">
+ <p><b>Canonical source:</b> 19 segments, 18 parent-child mechanical relations from the existing CL1 terminal skeleton model.</p>
+ <p><b>Ontology:</b> Source-linked CL1 RSI v2 graph and the XUNIA Biological Data Center. These are declared structural relationships, not live cross-process RPC.</p>
+ <p><b>Live source:</b> Public GitHub Actions status if available. All body motions, charts and signals are simulated locally.</p>
+ <div class="download-actions"><button type="button" id="download-json">EXPORT EVIDENCE JSON ↧</button><button type="button" id="download-png">EXPORT BODY PNG ↧</button></div>
+ <a class="document-link" href="https://github.com/sonoxo/gpt-doug-llm/blob/main/docs/CL1_MECHANICAL_ONTOLOGY.md" target="_blank" rel="noopener noreferrer">READ MECHANICAL ONTOLOGY SOURCE ↗</a></div></article>
+</section>
+<footer><span>GPT-DOUG-LLM / CL1 / XUNIA — HUMAN+MECH DIGITAL TWIN</span><span>ARTICULATED SOFTWARE MODEL · NO ROBOT ACTUATION · NO BIOMETRICS · NO PAID APIS</span></footer>
+</div>
+</body>
+</html>
