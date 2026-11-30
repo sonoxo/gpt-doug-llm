@@ -1,0 +1,605 @@
+{
+  "schema": "gpt-doug-llm/humanoid-mech/v1",
+  "version": "1.0.0",
+  "name": "GPT-DOUG-LLM / CL1 HUMAN+MECH DIGITAL TWIN",
+  "source_repo": "sonoxo/gpt-doug-llm",
+  "canonical_mechanics_source": "scripts/cl1_body_terminal.py",
+  "mechanics_source_schema": "cl1-mechanics/v1",
+  "canonical_ontology_source": "docs/cl1-rsi-lab/ontology.json",
+  "rendered_data": "VERSIONED_SOURCE-DERIVED_PROCEDURAL_3D",
+  "hardware_connected": false,
+  "biological_measurements": false,
+  "actuation_enabled": false,
+  "autonomous_operation": false,
+  "source_note": "These 19 rigid-link proxies are transcribed from the canonical mechanical model, with conceptual, uncalibrated mass and joint dimensions. They do not represent a measured person.",
+  "visual_layers": [
+    "skeletal",
+    "muscle",
+    "mech",
+    "circuit",
+    "organs"
+  ],
+  "body_reference_mass_kg": 70,
+  "bone_mass_fraction_assumed": 0.15,
+  "components": [
+    {
+      "id": "pelvis",
+      "label": "Pelvis",
+      "parent": null,
+      "joint_type": "fixed",
+      "anchor_xyz": [
+        0,
+        -0.1,
+        -0.1
+      ],
+      "nominal_length_m": 0.20475,
+      "mass_fraction_of_skeleton": 0.132,
+      "degrees_of_freedom": 0,
+      "axes_limits_deg": [],
+      "ontology_id": "biocenter",
+      "estimated_bone_proxy_mass_kg": 1.386
+    },
+    {
+      "id": "lumbar_spine",
+      "label": "Lumbar Spine",
+      "parent": "pelvis",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        0,
+        0.2,
+        -0.12
+      ],
+      "nominal_length_m": 0.14175,
+      "mass_fraction_of_skeleton": 0.06,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "flexion",
+          "min": -25,
+          "max": 25
+        },
+        {
+          "axis": "lateral",
+          "min": -18,
+          "max": 18
+        },
+        {
+          "axis": "twist",
+          "min": -20,
+          "max": 20
+        }
+      ],
+      "ontology_id": "control",
+      "estimated_bone_proxy_mass_kg": 0.63
+    },
+    {
+      "id": "thoracic_cage",
+      "label": "Thoracic Cage",
+      "parent": "lumbar_spine",
+      "joint_type": "fixed",
+      "anchor_xyz": [
+        0,
+        1.15,
+        0
+      ],
+      "nominal_length_m": 0.26775,
+      "mass_fraction_of_skeleton": 0.17,
+      "degrees_of_freedom": 0,
+      "axes_limits_deg": [],
+      "ontology_id": "metrics",
+      "estimated_bone_proxy_mass_kg": 1.785
+    },
+    {
+      "id": "cervical_spine",
+      "label": "Cervical Spine",
+      "parent": "thoracic_cage",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        0,
+        1.82,
+        -0.03
+      ],
+      "nominal_length_m": 0.08505,
+      "mass_fraction_of_skeleton": 0.04,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "flexion",
+          "min": -40,
+          "max": 40
+        },
+        {
+          "axis": "lateral",
+          "min": -30,
+          "max": 30
+        },
+        {
+          "axis": "twist",
+          "min": -50,
+          "max": 50
+        }
+      ],
+      "ontology_id": "holdout",
+      "estimated_bone_proxy_mass_kg": 0.42
+    },
+    {
+      "id": "cranium",
+      "label": "Cranium",
+      "parent": "cervical_spine",
+      "joint_type": "fixed",
+      "anchor_xyz": [
+        0,
+        2.47,
+        0.02
+      ],
+      "nominal_length_m": 0.23625,
+      "mass_fraction_of_skeleton": 0.11,
+      "degrees_of_freedom": 0,
+      "axes_limits_deg": [],
+      "ontology_id": "control",
+      "estimated_bone_proxy_mass_kg": 1.155
+    },
+    {
+      "id": "left_clavicle",
+      "label": "Left Clavicle",
+      "parent": "thoracic_cage",
+      "joint_type": "fixed",
+      "anchor_xyz": [
+        -0.48,
+        1.73,
+        0.13
+      ],
+      "nominal_length_m": 0.2016,
+      "mass_fraction_of_skeleton": 0.025,
+      "degrees_of_freedom": 0,
+      "axes_limits_deg": [],
+      "ontology_id": "agent",
+      "estimated_bone_proxy_mass_kg": 0.2625
+    },
+    {
+      "id": "right_clavicle",
+      "label": "Right Clavicle",
+      "parent": "thoracic_cage",
+      "joint_type": "fixed",
+      "anchor_xyz": [
+        0.48,
+        1.73,
+        0.13
+      ],
+      "nominal_length_m": 0.2016,
+      "mass_fraction_of_skeleton": 0.025,
+      "degrees_of_freedom": 0,
+      "axes_limits_deg": [],
+      "ontology_id": "ci",
+      "estimated_bone_proxy_mass_kg": 0.2625
+    },
+    {
+      "id": "left_humerus",
+      "label": "Left Humerus",
+      "parent": "left_clavicle",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        -0.72,
+        1.59,
+        0.02
+      ],
+      "nominal_length_m": 0.3465,
+      "mass_fraction_of_skeleton": 0.035,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "flexion",
+          "min": -110,
+          "max": 110
+        },
+        {
+          "axis": "abduction",
+          "min": -80,
+          "max": 100
+        },
+        {
+          "axis": "rotation",
+          "min": -65,
+          "max": 65
+        }
+      ],
+      "ontology_id": "agent",
+      "estimated_bone_proxy_mass_kg": 0.3675
+    },
+    {
+      "id": "right_humerus",
+      "label": "Right Humerus",
+      "parent": "right_clavicle",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        0.72,
+        1.59,
+        0.02
+      ],
+      "nominal_length_m": 0.3465,
+      "mass_fraction_of_skeleton": 0.035,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "flexion",
+          "min": -110,
+          "max": 110
+        },
+        {
+          "axis": "abduction",
+          "min": -80,
+          "max": 100
+        },
+        {
+          "axis": "rotation",
+          "min": -65,
+          "max": 65
+        }
+      ],
+      "ontology_id": "rsi",
+      "estimated_bone_proxy_mass_kg": 0.3675
+    },
+    {
+      "id": "left_forearm",
+      "label": "Left Forearm",
+      "parent": "left_humerus",
+      "joint_type": "hinge",
+      "anchor_xyz": [
+        -0.91,
+        0.52,
+        0.02
+      ],
+      "nominal_length_m": 0.2583,
+      "mass_fraction_of_skeleton": 0.022,
+      "degrees_of_freedom": 1,
+      "axes_limits_deg": [
+        {
+          "axis": "elbow_flexion",
+          "min": 0,
+          "max": 140
+        }
+      ],
+      "ontology_id": "source",
+      "estimated_bone_proxy_mass_kg": 0.231
+    },
+    {
+      "id": "right_forearm",
+      "label": "Right Forearm",
+      "parent": "right_humerus",
+      "joint_type": "hinge",
+      "anchor_xyz": [
+        0.91,
+        0.52,
+        0.02
+      ],
+      "nominal_length_m": 0.2583,
+      "mass_fraction_of_skeleton": 0.022,
+      "degrees_of_freedom": 1,
+      "axes_limits_deg": [
+        {
+          "axis": "elbow_flexion",
+          "min": 0,
+          "max": 140
+        }
+      ],
+      "ontology_id": "evidence",
+      "estimated_bone_proxy_mass_kg": 0.231
+    },
+    {
+      "id": "left_hand",
+      "label": "Left Hand",
+      "parent": "left_forearm",
+      "joint_type": "universal",
+      "anchor_xyz": [
+        -1.06,
+        -0.29,
+        0.13
+      ],
+      "nominal_length_m": 0.126,
+      "mass_fraction_of_skeleton": 0.012,
+      "degrees_of_freedom": 2,
+      "axes_limits_deg": [
+        {
+          "axis": "wrist_flexion",
+          "min": -70,
+          "max": 70
+        },
+        {
+          "axis": "deviation",
+          "min": -25,
+          "max": 25
+        }
+      ],
+      "ontology_id": "waveform",
+      "estimated_bone_proxy_mass_kg": 0.126
+    },
+    {
+      "id": "right_hand",
+      "label": "Right Hand",
+      "parent": "right_forearm",
+      "joint_type": "universal",
+      "anchor_xyz": [
+        1.06,
+        -0.29,
+        0.13
+      ],
+      "nominal_length_m": 0.126,
+      "mass_fraction_of_skeleton": 0.012,
+      "degrees_of_freedom": 2,
+      "axes_limits_deg": [
+        {
+          "axis": "wrist_flexion",
+          "min": -70,
+          "max": 70
+        },
+        {
+          "axis": "deviation",
+          "min": -25,
+          "max": 25
+        }
+      ],
+      "ontology_id": "export",
+      "estimated_bone_proxy_mass_kg": 0.126
+    },
+    {
+      "id": "left_femur",
+      "label": "Left Femur",
+      "parent": "pelvis",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        -0.42,
+        -0.36,
+        0.04
+      ],
+      "nominal_length_m": 0.33705,
+      "mass_fraction_of_skeleton": 0.07,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "hip_flexion",
+          "min": -35,
+          "max": 120
+        },
+        {
+          "axis": "abduction",
+          "min": -35,
+          "max": 45
+        },
+        {
+          "axis": "rotation",
+          "min": -35,
+          "max": 35
+        }
+      ],
+      "ontology_id": "neural",
+      "estimated_bone_proxy_mass_kg": 0.735
+    },
+    {
+      "id": "right_femur",
+      "label": "Right Femur",
+      "parent": "pelvis",
+      "joint_type": "ball_socket",
+      "anchor_xyz": [
+        0.42,
+        -0.36,
+        0.04
+      ],
+      "nominal_length_m": 0.33705,
+      "mass_fraction_of_skeleton": 0.07,
+      "degrees_of_freedom": 3,
+      "axes_limits_deg": [
+        {
+          "axis": "hip_flexion",
+          "min": -35,
+          "max": 120
+        },
+        {
+          "axis": "abduction",
+          "min": -35,
+          "max": 45
+        },
+        {
+          "axis": "rotation",
+          "min": -35,
+          "max": 35
+        }
+      ],
+      "ontology_id": "denoiser",
+      "estimated_bone_proxy_mass_kg": 0.735
+    },
+    {
+      "id": "left_lower_leg",
+      "label": "Left Lower Leg",
+      "parent": "left_femur",
+      "joint_type": "hinge",
+      "anchor_xyz": [
+        -0.42,
+        -1.43,
+        0.13
+      ],
+      "nominal_length_m": 0.3528,
+      "mass_fraction_of_skeleton": 0.055,
+      "degrees_of_freedom": 1,
+      "axes_limits_deg": [
+        {
+          "axis": "knee_flexion",
+          "min": 0,
+          "max": 135
+        }
+      ],
+      "ontology_id": "sweep",
+      "estimated_bone_proxy_mass_kg": 0.5775
+    },
+    {
+      "id": "right_lower_leg",
+      "label": "Right Lower Leg",
+      "parent": "right_femur",
+      "joint_type": "hinge",
+      "anchor_xyz": [
+        0.42,
+        -1.43,
+        0.13
+      ],
+      "nominal_length_m": 0.3528,
+      "mass_fraction_of_skeleton": 0.055,
+      "degrees_of_freedom": 1,
+      "axes_limits_deg": [
+        {
+          "axis": "knee_flexion",
+          "min": 0,
+          "max": 135
+        }
+      ],
+      "ontology_id": "rollback",
+      "estimated_bone_proxy_mass_kg": 0.5775
+    },
+    {
+      "id": "left_foot",
+      "label": "Left Foot",
+      "parent": "left_lower_leg",
+      "joint_type": "universal",
+      "anchor_xyz": [
+        -0.44,
+        -2.54,
+        0.05
+      ],
+      "nominal_length_m": 0.1575,
+      "mass_fraction_of_skeleton": 0.025,
+      "degrees_of_freedom": 2,
+      "axes_limits_deg": [
+        {
+          "axis": "ankle_flexion",
+          "min": -35,
+          "max": 45
+        },
+        {
+          "axis": "inversion",
+          "min": -20,
+          "max": 20
+        }
+      ],
+      "ontology_id": "operator",
+      "estimated_bone_proxy_mass_kg": 0.2625
+    },
+    {
+      "id": "right_foot",
+      "label": "Right Foot",
+      "parent": "right_lower_leg",
+      "joint_type": "universal",
+      "anchor_xyz": [
+        0.44,
+        -2.54,
+        0.05
+      ],
+      "nominal_length_m": 0.1575,
+      "mass_fraction_of_skeleton": 0.025,
+      "degrees_of_freedom": 2,
+      "axes_limits_deg": [
+        {
+          "axis": "ankle_flexion",
+          "min": -35,
+          "max": 45
+        },
+        {
+          "axis": "inversion",
+          "min": -20,
+          "max": 20
+        }
+      ],
+      "ontology_id": "simulator",
+      "estimated_bone_proxy_mass_kg": 0.2625
+    }
+  ],
+  "relations": [
+    {
+      "from": "pelvis",
+      "to": "lumbar_spine",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "lumbar_spine",
+      "to": "thoracic_cage",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "thoracic_cage",
+      "to": "cervical_spine",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "cervical_spine",
+      "to": "cranium",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "thoracic_cage",
+      "to": "left_clavicle",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "thoracic_cage",
+      "to": "right_clavicle",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "left_clavicle",
+      "to": "left_humerus",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "right_clavicle",
+      "to": "right_humerus",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "left_humerus",
+      "to": "left_forearm",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "right_humerus",
+      "to": "right_forearm",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "left_forearm",
+      "to": "left_hand",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "right_forearm",
+      "to": "right_hand",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "pelvis",
+      "to": "left_femur",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "pelvis",
+      "to": "right_femur",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "left_femur",
+      "to": "left_lower_leg",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "right_femur",
+      "to": "right_lower_leg",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "left_lower_leg",
+      "to": "left_foot",
+      "type": "HAS_CHILD_SEGMENT"
+    },
+    {
+      "from": "right_lower_leg",
+      "to": "right_foot",
+      "type": "HAS_CHILD_SEGMENT"
+    }
+  ]
+}
