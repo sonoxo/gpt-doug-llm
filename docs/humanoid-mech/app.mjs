@@ -226,6 +226,23 @@ function drawCircuits(frame,segments){
  }
  ctx.restore();
 }
+function drawPlanes(frame){
+ ctx.save();ctx.font="800 9px monospace";
+ for(let i=0;i<state.body.ecosystem_planes.length;i++){
+  const plane=state.body.ecosystem_planes[i],node=frame.points[plane.body_segment];
+  if(!node)continue;
+  const p=project(node,"mech"),sign=(i%2===0?-1:1);
+  const end={x:p.x+sign*(30+(i%3)*8),y:p.y+(i%3-1)*8};
+  const selected=plane.body_segment===state.selected;
+  line(p,end,1.2,selected?"#caff8a":"#82ced19e");
+  ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);
+  ctx.fillStyle=selected?palette.lime:"#9fced0";ctx.fill();
+  ctx.textAlign=sign>0?"left":"right";
+  ctx.fillStyle=selected?"#d3ff96":"#9cc5cb";
+  ctx.fillText(plane.id.toUpperCase().replaceAll("-"," "),end.x+sign*6,end.y-2);
+ }
+ ctx.restore();
+}
 function drawSelection(frame){
  const c=state.body.components.find(c=>c.id===state.selected);
  if(!c)return;
@@ -244,7 +261,7 @@ function drawBody(){
  const sorted=links.slice().sort((a,b)=>(project(a.pointA).z+project(a.pointB).z)-(project(b.pointA).z+project(b.pointB).z));
  if(state.view==="mechanical")drawMech(frame,sorted);
  else{drawAnatomy(frame,sorted);drawMech(frame,sorted);}
- drawCircuits(frame,sorted);drawSelection(frame);ctx.restore();
+ drawCircuits(frame,sorted);drawPlanes(frame);drawSelection(frame);ctx.restore();
 }
 function renderEmpty(msg){
  ctx.fillStyle="#0a1d2b";ctx.fillRect(0,0,V.w,V.h);ctx.fillStyle="#dfefa6";ctx.font="14px monospace";ctx.textAlign="center";
@@ -253,6 +270,9 @@ function renderEmpty(msg){
 function inspection(){
  const c=state.body?.components.find(x=>x.id===state.selected);
  if(!c)return;
+ const plane=state.body.ecosystem_planes.find(p=>p.body_segment===c.id);
+ $("plane-name").textContent=plane?plane.label:"NO DIRECT PLANE AT THIS JOINT";
+ $("plane-description").textContent=plane?plane.role.toUpperCase()+" / "+plane.repo+" / DECLARED MAPPING ONLY":"Component linked to the CL1 research ontology; no separate canonical ecosystem plane mapped to this exact joint.";
  $("inspect-id").textContent=c.label.toUpperCase();
  $("inspect-joint").textContent=c.joint_type.replaceAll("_"," ").toUpperCase();
  $("inspect-dof").textContent=String(c.degrees_of_freedom);
@@ -274,6 +294,7 @@ function inspection(){
  $("system-source").href=href;
  const sel=$("segment");sel.value=c.id;
  for(const b of $("mapping").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.id===c.id));
+ for(const b of $("plane-controls").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.segment===c.id));
 }
 function selectBody(id){
  if(!state.body?.components.some(x=>x.id===id))return;
@@ -416,6 +437,12 @@ function initSelections(){
   const node=state.ontology.nodes.find(n=>n.id===c.ontology_id);
   sub.textContent=node?.name||"UNKNOWN OBJECT";b.append(sub);
   b.addEventListener("click",()=>selectBody(c.id));map.append(b);
+ }
+ const planeButtons=$("plane-controls");
+ planeButtons.replaceChildren();
+ for(const p of state.body.ecosystem_planes){
+  const button=document.createElement("button");button.type="button";button.dataset.segment=p.body_segment;button.textContent=p.id.toUpperCase().replaceAll("-"," ");
+  button.addEventListener("click",()=>selectBody(p.body_segment));planeButtons.append(button);
  }
  selector.value=state.selected;inspection();
 }
