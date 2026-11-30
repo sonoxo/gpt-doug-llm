@@ -115,3 +115,18 @@ Repositories such as `xuniaxmr`, `xmRXuniA`, `AI-Pentest`, model/runtime forks a
 ## Versioning
 
 `ecosystem_version` is advanced when the canonical plane map, cross-repository authority model, or routing contract materially changes. Repository-local feature releases can evolve independently.
+
+## GPT-DOUG-LLM / CL1 RSI research subgraph
+
+`ecosystem/registry.v4.json` includes `cl1_rsi_subgraph`, a canonical
+reference to the versioned `docs/cl1-rsi-lab/ontology.json` (18 entities,
+27 typed relationships). This is a governed **internal subgraph** of the
+existing Black House control plane, not a ninth peer plane, a connected
+physical CL1 device, or verified access to third-party platforms.
+
+The interactive Charge Core reads that source dynamically and displays
+provenance on selection; `config/global-ontology.json` registers the research
+domain, and the Biological Data Center links to it as a separately versioned,
+non-telemetry-sharing architecture. Validate through
+`python3 scripts/validate_cl1_rsi_ontology.py` and
+`.github/workflows/cl1-ontology.yml`.

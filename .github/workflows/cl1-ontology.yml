@@ -1,0 +1,68 @@
+name: GPT-DOUG-LLM CL1 Ontology v2 Gate
+
+on:
+  pull_request:
+    paths:
+      - 'docs/cl1-rsi-lab/**'
+      - 'docs/biological-data-center/**'
+      - 'config/global-ontology.json'
+      - 'ecosystem/registry.v4.json'
+      - 'config/gpt-doug-singularity-governance.json'
+      - 'scripts/validate_cl1_rsi_ontology.py'
+      - 'tests/test_cl1_rsi_ontology.py'
+      - 'tests/cl1_rsi_lab.test.mjs'
+      - '.github/workflows/cl1-ontology.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/cl1-rsi-lab/**'
+      - 'docs/biological-data-center/**'
+      - 'config/global-ontology.json'
+      - 'ecosystem/registry.v4.json'
+      - 'scripts/validate_cl1_rsi_ontology.py'
+      - 'tests/test_cl1_rsi_ontology.py'
+      - 'tests/cl1_rsi_lab.test.mjs'
+      - '.github/workflows/cl1-ontology.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ontology-source-of-truth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read only GPT-DOUG-LLM source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Validate canonical CL1 v2 and surrounding governance
+        run: |
+          python scripts/validate_cl1_rsi_ontology.py
+          python scripts/validate_ecosystem_v4.py
+          python scripts/validate_singularity_governance.py
+          python -m unittest tests.test_cl1_rsi_ontology -v
+      - name: Verify the actual interactive ontology client and real numeric model
+        run: |
+          python -m json.tool docs/cl1-rsi-lab/ontology.json >/dev/null
+          node --check docs/cl1-rsi-lab/model-core.mjs
+          node --check docs/cl1-rsi-lab/studio.mjs
+          node --test tests/cl1_rsi_lab.test.mjs
+      - name: Verify the existing 30-node biological data center remains stable
+        run: |
+          python -m unittest tests.test_xunia_biological_data_center -v
+          node --test tests/xunia_bio_canvas.test.cjs
+      - name: Assert the static-site ontology graph can deploy
+        run: |
+          test -s docs/cl1-rsi-lab/ontology.json
+          grep -q 'id="ontology-state"' docs/cl1-rsi-lab/index.html
+          grep -q 'id="node-source"' docs/cl1-rsi-lab/index.html
+          grep -q 'CL1 Charge Core / RSI Ontology' docs/biological-data-center/index.html
+          git diff --exit-code

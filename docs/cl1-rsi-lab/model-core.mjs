@@ -15,6 +15,37 @@ export const ONTOLOGY=Object.freeze([
 ]);
 export const ONTOLOGY_EDGES=Object.freeze([["source","neural"],["source","decoder"],["decoder","denoiser"],["decoder","metrics"],["denoiser","metrics"],["metrics","rsi"],["ci","rsi"]]);
 
+export const ONTOLOGY_SCHEMA="gpt-doug-llm/cl1-rsi-ontology/v2";
+export const REQUIRED_ONTOLOGY_OBJECTS=Object.freeze(["control","source","neural","waveform","decoder","denoiser","metrics","sweep","evidence","ci","holdout","rsi","agent","rollback","operator","biocenter","simulator","export"]);
+export const ONTOLOGY_TRUTHS=Object.freeze(["SYNTHETIC","CALCULATED_SYNTHETIC","ILLUSTRATIVE","HISTORICAL_PUBLIC_CI","PUBLIC_WORKFLOW_STATUS","LOCAL_NOT_CONNECTED","HUMAN_GATED","DECLARED_ARCHITECTURE"]);
+export function validateOntologyGraph(graph){
+ if(!graph||graph.schema!==ONTOLOGY_SCHEMA||graph.version!=="2.0.0"||graph.canonical_root!=="sonoxo/gpt-doug-llm")throw new TypeError("CL1 ontology schema, version or canonical control root mismatch");
+ if(!graph.device_state||Object.values(graph.device_state).some(value=>value!==false))throw new TypeError("physical CL1 or autonomous improvement cannot be declared connected");
+ if(!graph.governance||graph.governance.approval_required!==true||graph.governance.side_effects!=="NONE_IN_PUBLIC_BROWSER")throw new TypeError("governed RSI boundary missing");
+ if(graph.parent_registry!=="ecosystem/registry.v4.json"||graph.parent_global_ontology!=="config/global-ontology.json")throw new TypeError("canonical ontology parent drifted");
+ if(!Array.isArray(graph.nodes)||graph.nodes.length!==REQUIRED_ONTOLOGY_OBJECTS.length||!Array.isArray(graph.edges)||graph.edges.length<REQUIRED_ONTOLOGY_OBJECTS.length||graph.edges.length>72)throw new RangeError("invalid CL1 ontology size");
+ const ids=new Set();
+ for(const node of graph.nodes){
+  if(!node||typeof node.id!=="string"||!REQUIRED_ONTOLOGY_OBJECTS.includes(node.id)||ids.has(node.id))throw new TypeError("duplicate or unknown CL1 node");
+  ids.add(node.id);
+  if(typeof node.name!=="string"||!node.name.trim()||node.name.length>55||typeof node.kind!=="string"||!node.kind.trim()||typeof node.detail!=="string"||!node.detail.trim())throw new TypeError("incomplete ontology entity");
+  if(!ONTOLOGY_TRUTHS.includes(node.truth)||node.source_state!=="VERIFIED_IN_REPOSITORY"||node.connected_hardware!==false)throw new TypeError("unverified ontology lineage");
+  if(typeof node.source_path!=="string"||!/^\.?[a-zA-Z0-9_./-]+$/.test(node.source_path)||node.source_path.startsWith("/")||node.source_path.split("/").includes(".."))throw new TypeError("unsafe ontology source path");
+  if(!Array.isArray(node.xy)||node.xy.length!==2||node.xy.some(v=>!Number.isInteger(v))||node.xy[0]<40||node.xy[0]>740||node.xy[1]<40||node.xy[1]>345)throw new TypeError("out-of-range graph coordinate");
+ }
+ if(ids.size!==REQUIRED_ONTOLOGY_OBJECTS.length)throw new TypeError("required ontology entities missing");
+ const keys=new Set();
+ for(const edge of graph.edges){
+  if(!edge||!ids.has(edge.from)||!ids.has(edge.to)||edge.from===edge.to||typeof edge.type!=="string"||!/^[a-z0-9-]{3,60}$/.test(edge.type))throw new TypeError("invalid directed ontology relationship");
+  const key=edge.from+"→"+edge.to+"→"+edge.type;
+  if(keys.has(key))throw new TypeError("duplicate ontology relationship");
+  keys.add(key);
+ }
+ const links=graph.connected_external_ontologies;
+ if(!Array.isArray(links)||links.length!==1||links[0].id!=="xunia-cl1-biological-data-center"||links[0].reference!=="docs/biological-data-center/ontology.json"||links[0].relationship!=="ARCHITECTURAL_LINK_ONLY"||links[0].telemetry_shared!==false||links[0].hardware_connected!==false)throw new TypeError("external ontology bridge is overstated");
+ return graph;
+}
+
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 export function validateConfig(input={}){
  if(input===null||typeof input!=="object"||Array.isArray(input))throw new TypeError("config must be an object");

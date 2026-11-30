@@ -235,5 +235,31 @@
     ],
     "validation_gate": ".github/workflows/singularity-governance-gate.yml",
     "external_execution": "EXPLICIT_HUMAN_AUTHORIZATION_REQUIRED"
+  },
+  "cl1_rsi_subgraph": {
+    "schema": "gpt-doug-llm/cl1-rsi-ontology/v2",
+    "canonical_agent": "GPT-DOUG-LLM",
+    "parent_plane": "black-house",
+    "domain": "synthetic-neural-computational-research",
+    "repository": "sonoxo/gpt-doug-llm",
+    "ontology": "docs/cl1-rsi-lab/ontology.json",
+    "public_route": "https://xunia.org/cl1-rsi-lab/",
+    "biological_data_center": "docs/biological-data-center/ontology.json",
+    "singularity_governance": "config/gpt-doug-singularity-governance.json",
+    "state": "VERSIONED_PUBLIC_REPOSITORY_SUBGRAPH",
+    "external_hardware": "NOT_CONNECTED",
+    "data_semantics": [
+      "SYNTHETIC",
+      "CALCULATED_SYNTHETIC",
+      "ILLUSTRATIVE",
+      "HISTORICAL_PUBLIC_CI",
+      "PUBLIC_WORKFLOW_STATUS",
+      "LOCAL_NOT_CONNECTED",
+      "HUMAN_GATED",
+      "DECLARED_ARCHITECTURE"
+    ],
+    "autonomous_deployment": false,
+    "requires_human_approval": true,
+    "validation_gate": ".github/workflows/cl1-ontology.yml"
   }
 }

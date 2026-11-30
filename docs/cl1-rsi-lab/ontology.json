@@ -1,0 +1,452 @@
+{
+  "schema": "gpt-doug-llm/cl1-rsi-ontology/v2",
+  "version": "2.0.0",
+  "title": "GPT-DOUG-LLM / CL1 CHARGE CORE — GOVERNED RSI ONTOLOGY",
+  "canonical_root": "sonoxo/gpt-doug-llm",
+  "parent_registry": "ecosystem/registry.v4.json",
+  "parent_global_ontology": "config/global-ontology.json",
+  "public_route": "https://xunia.org/cl1-rsi-lab/",
+  "device_state": {
+    "physical_cl1_connected": false,
+    "biological_measurements": false,
+    "hardware_actuation": false,
+    "autonomous_improvement": false
+  },
+  "governance": {
+    "policy": "config/gpt-doug-singularity-governance.json",
+    "approval_required": true,
+    "side_effects": "NONE_IN_PUBLIC_BROWSER",
+    "allowed_data_kinds": [
+      "SYNTHETIC",
+      "CALCULATED_SYNTHETIC",
+      "ILLUSTRATIVE",
+      "HISTORICAL_PUBLIC_CI",
+      "PUBLIC_WORKFLOW_STATUS",
+      "LOCAL_NOT_CONNECTED",
+      "HUMAN_GATED",
+      "DECLARED_ARCHITECTURE"
+    ]
+  },
+  "connected_external_ontologies": [
+    {
+      "id": "xunia-cl1-biological-data-center",
+      "reference": "docs/biological-data-center/ontology.json",
+      "relationship": "ARCHITECTURAL_LINK_ONLY",
+      "telemetry_shared": false,
+      "hardware_connected": false
+    }
+  ],
+  "sources": [
+    {
+      "id": "public-ci-history",
+      "path": "docs/cl1-rsi-lab/ci-evidence.json",
+      "kind": "HISTORICAL_PUBLIC_CI"
+    },
+    {
+      "id": "local-simulator",
+      "path": "docs/cl1-rsi-lab/model-core.mjs",
+      "kind": "SYNTHETIC"
+    },
+    {
+      "id": "github-actions-workflow",
+      "path": ".github/workflows/cl1-rsi.yml",
+      "kind": "PUBLIC_WORKFLOW_STATUS"
+    },
+    {
+      "id": "independent-evaluator",
+      "path": "scripts/cl1_rsi_heldout.py",
+      "kind": "LOCAL_TEST_ONLY"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "control",
+      "name": "GPT-DOUG-LLM ROOT",
+      "kind": "governance",
+      "truth": "DECLARED_ARCHITECTURE",
+      "source_path": "config/gpt-doug-singularity-governance.json",
+      "detail": "Canonical governance root for bounded observe / propose / test / review / authorize / deploy / verify / learn; no unattended production authority.",
+      "xy": [
+        65,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "source",
+      "name": "SYNTHETIC INPUT",
+      "kind": "generated",
+      "truth": "SYNTHETIC",
+      "source_path": "docs/cl1-rsi-lab/model-core.mjs",
+      "detail": "Deterministic 256-bin two-state synthetic rate generator with explicit seed, Gaussian noise, and planted synthetic labels.",
+      "xy": [
+        194,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "neural",
+      "name": "CL1 VISUAL TWIN",
+      "kind": "illustrative",
+      "truth": "ILLUSTRATIVE",
+      "source_path": "docs/cl1-rsi-lab/studio.mjs",
+      "detail": "Projected animated 104-node visual neural field driven by local generated signals. No actual biological network or electrodes.",
+      "xy": [
+        323,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "waveform",
+      "name": "SIGNAL OSCILLOSCOPE",
+      "kind": "visualization",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "docs/cl1-rsi-lab/studio.mjs",
+      "detail": "Real Canvas traces of generated sample rates, threshold, planted state, errors, and current frame, not a recorded CL1 signal.",
+      "xy": [
+        452,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "decoder",
+      "name": "BASELINE DECODER",
+      "kind": "model",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "agents/cl1_rsi_policy.py",
+      "detail": "Published threshold baseline: classify one bounded synthetic rate at a time using a multiple of its baseline.",
+      "xy": [
+        581,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "denoiser",
+      "name": "THREE-BIN FILTER",
+      "kind": "model",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "agents/cl1_rsi_policy.py",
+      "detail": "Three-bin temporal majority filter removes isolated one-bin readout errors without changing input values.",
+      "xy": [
+        710,
+        67
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "metrics",
+      "name": "BALANCED ACCURACY",
+      "kind": "evaluation",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "docs/cl1-rsi-lab/model-core.mjs",
+      "detail": "Sensitivity, specificity, true/false positives/negatives, error rate, and calculated balanced accuracy.",
+      "xy": [
+        65,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "sweep",
+      "name": "NOISE ROBUSTNESS",
+      "kind": "evaluation",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "docs/cl1-rsi-lab/model-core.mjs",
+      "detail": "Six generated noise levels by six seeded scenarios, recomputed when inputs change.",
+      "xy": [
+        194,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "evidence",
+      "name": "PUBLIC CI LEDGER",
+      "kind": "provenance",
+      "truth": "HISTORICAL_PUBLIC_CI",
+      "source_path": "docs/cl1-rsi-lab/ci-evidence.json",
+      "detail": "Two historical attributed Actions benchmark scores. Static CI measurements are not affected by user sliders.",
+      "xy": [
+        323,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "ci",
+      "name": "GITHUB ACTIONS",
+      "kind": "public",
+      "truth": "PUBLIC_WORKFLOW_STATUS",
+      "source_path": ".github/workflows/cl1-rsi.yml",
+      "detail": "Read-only public workflow status via GitHub API, fail-closed if unavailable; not a CL1 hardware data feed.",
+      "xy": [
+        452,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "holdout",
+      "name": "PRIVATE HOLDOUT",
+      "kind": "evaluation",
+      "truth": "LOCAL_NOT_CONNECTED",
+      "source_path": "scripts/prepare_cl1_rsi_evaluator.py",
+      "detail": "Per-installation private synthetic seed suite on the operator's Mac. The public website does not read these local challenge seeds.",
+      "xy": [
+        581,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "rsi",
+      "name": "RSI REVIEW GATE",
+      "kind": "governance",
+      "truth": "HUMAN_GATED",
+      "source_path": "rsi_supervisor.py",
+      "detail": "Bounded recursive software-improvement evaluation requiring independent benchmarks, rollback, and human review.",
+      "xy": [
+        710,
+        187
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "agent",
+      "name": "ZYRA CODE AGENT",
+      "kind": "execution",
+      "truth": "LOCAL_NOT_CONNECTED",
+      "source_path": "zyra_agent.py",
+      "detail": "Local Ollama-assisted coding is an opt-in separate command. Merely opening the site does not start this agent.",
+      "xy": [
+        65,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "rollback",
+      "name": "CHECKPOINT / STOP",
+      "kind": "guardrail",
+      "truth": "HUMAN_GATED",
+      "source_path": "ai_killswitch.py",
+      "detail": "Repository-local emergency stop and rollback mechanism for cooperating agents; not control of third-party infrastructure.",
+      "xy": [
+        194,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "operator",
+      "name": "HUMAN APPROVAL",
+      "kind": "governance",
+      "truth": "HUMAN_GATED",
+      "source_path": "config/gpt-doug-singularity-governance.json",
+      "detail": "Consequential deployment, production writes, external device operations and external system interactions require operator authorization.",
+      "xy": [
+        323,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "biocenter",
+      "name": "BIO DATA CENTER",
+      "kind": "bridge",
+      "truth": "DECLARED_ARCHITECTURE",
+      "source_path": "docs/biological-data-center/ontology.json",
+      "detail": "Separate public 30-node CL1 architectural metaphor. This is a documented ontology link, not an active hardware connection.",
+      "xy": [
+        452,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "simulator",
+      "name": "CL1 SDK BRIDGE",
+      "kind": "research",
+      "truth": "LOCAL_NOT_CONNECTED",
+      "source_path": "research_lab/cl1_simulator_bridge.py",
+      "detail": "Independent local optional CL SDK simulator-only recording bridge; this public Charge Core does not invoke it.",
+      "xy": [
+        581,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    },
+    {
+      "id": "export",
+      "name": "ATTRIBUTED EXPORT",
+      "kind": "artifact",
+      "truth": "CALCULATED_SYNTHETIC",
+      "source_path": "docs/cl1-rsi-lab/studio.mjs",
+      "detail": "Download JSON model parameters, computed outcomes, source status, and ontology lineage; no secret or hardware data.",
+      "xy": [
+        710,
+        307
+      ],
+      "source_state": "VERIFIED_IN_REPOSITORY",
+      "connected_hardware": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "control",
+      "to": "rsi",
+      "type": "governs"
+    },
+    {
+      "from": "control",
+      "to": "operator",
+      "type": "requires-authorization"
+    },
+    {
+      "from": "control",
+      "to": "biocenter",
+      "type": "declares-architecture"
+    },
+    {
+      "from": "source",
+      "to": "neural",
+      "type": "drives-illustration"
+    },
+    {
+      "from": "source",
+      "to": "waveform",
+      "type": "plots-generated-input"
+    },
+    {
+      "from": "source",
+      "to": "decoder",
+      "type": "feeds"
+    },
+    {
+      "from": "decoder",
+      "to": "denoiser",
+      "type": "postprocesses"
+    },
+    {
+      "from": "decoder",
+      "to": "metrics",
+      "type": "evaluated-by"
+    },
+    {
+      "from": "denoiser",
+      "to": "metrics",
+      "type": "evaluated-by"
+    },
+    {
+      "from": "metrics",
+      "to": "sweep",
+      "type": "compared-across-noise"
+    },
+    {
+      "from": "metrics",
+      "to": "rsi",
+      "type": "proposes-evidence"
+    },
+    {
+      "from": "sweep",
+      "to": "rsi",
+      "type": "supplies-simulation-evidence"
+    },
+    {
+      "from": "evidence",
+      "to": "rsi",
+      "type": "reports-historical-ci"
+    },
+    {
+      "from": "ci",
+      "to": "rsi",
+      "type": "reports-public-workflow-state"
+    },
+    {
+      "from": "holdout",
+      "to": "rsi",
+      "type": "independent-local-evaluation"
+    },
+    {
+      "from": "agent",
+      "to": "rsi",
+      "type": "proposes-local-changes"
+    },
+    {
+      "from": "rsi",
+      "to": "rollback",
+      "type": "checkpoint-gated"
+    },
+    {
+      "from": "rsi",
+      "to": "operator",
+      "type": "requires-approval"
+    },
+    {
+      "from": "operator",
+      "to": "export",
+      "type": "reviews-evidence"
+    },
+    {
+      "from": "metrics",
+      "to": "export",
+      "type": "serializes-generated-metrics"
+    },
+    {
+      "from": "evidence",
+      "to": "export",
+      "type": "cites-public-ci"
+    },
+    {
+      "from": "biocenter",
+      "to": "neural",
+      "type": "references-illustrative-model"
+    },
+    {
+      "from": "simulator",
+      "to": "biocenter",
+      "type": "separate-optional-simulator"
+    },
+    {
+      "from": "waveform",
+      "to": "export",
+      "type": "summarizes-generated-signal"
+    },
+    {
+      "from": "ci",
+      "to": "evidence",
+      "type": "distinct-provenance-from"
+    },
+    {
+      "from": "holdout",
+      "to": "evidence",
+      "type": "independent-challenge-from"
+    },
+    {
+      "from": "neural",
+      "to": "metrics",
+      "type": "visualizes-synthetic-output-not-observation"
+    }
+  ]
+}

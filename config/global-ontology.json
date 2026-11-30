@@ -18,7 +18,12 @@
     "USER_AUTHORIZED_ADMIN"
   ],
   "cross_domain_record": {
-    "required": ["id", "domain", "source", "retrieved_at"],
+    "required": [
+      "id",
+      "domain",
+      "source",
+      "retrieved_at"
+    ],
     "recommended": [
       "version",
       "valid_from",
@@ -36,7 +41,13 @@
   "domains": {
     "global_languages": {
       "purpose": "Represent human language, script, region, locale, translation and transliteration without treating one language or culture as the default.",
-      "identifiers": ["BCP47_LANGUAGE_TAG", "ISO_639_WHERE_APPLICABLE", "SCRIPT", "REGION", "LOCALE"],
+      "identifiers": [
+        "BCP47_LANGUAGE_TAG",
+        "ISO_639_WHERE_APPLICABLE",
+        "SCRIPT",
+        "REGION",
+        "LOCALE"
+      ],
       "capabilities": [
         "language_detection",
         "translation",
@@ -60,8 +71,17 @@
     },
     "global_money": {
       "purpose": "Represent currencies, monetary units, exchange-rate observations and settlement references with timestamps and provenance.",
-      "identifiers": ["ISO_4217_ALPHA", "ISO_4217_NUMERIC", "MINOR_UNIT"],
-      "asset_classes": ["fiat_currency", "fund", "precious_metal_code", "digital_asset_reference"],
+      "identifiers": [
+        "ISO_4217_ALPHA",
+        "ISO_4217_NUMERIC",
+        "MINOR_UNIT"
+      ],
+      "asset_classes": [
+        "fiat_currency",
+        "fund",
+        "precious_metal_code",
+        "digital_asset_reference"
+      ],
       "exchange_rate_record": [
         "base_asset",
         "quote_asset",
@@ -233,6 +253,32 @@
           "name": "WHO_HEALTH_SYSTEM_BUILDING_BLOCKS",
           "url": "https://www.who.int/publications/b/31426"
         }
+      ]
+    },
+    "cl1_rsi_computational_research": {
+      "purpose": "Cross-register the GPT-DOUG-LLM CL1 synthetic signal research and governed recursive software improvement as a software ontology, not biological telemetry.",
+      "subgraph": "docs/cl1-rsi-lab/ontology.json",
+      "canonical_registry": "ecosystem/registry.v4.json",
+      "type": "DECLARED_SIMULATION_AND_REPOSITORY_PROVENANCE",
+      "object_classes": [
+        "SyntheticTrace",
+        "VisualTwin",
+        "SignalDecoder",
+        "TemporalFilter",
+        "Metric",
+        "NoiseSweep",
+        "HeldOutEvaluation",
+        "CiEvidence",
+        "AuthorizationGate",
+        "ArchitectureBridge"
+      ],
+      "rules": [
+        "Keep generated neural signals distinct from real electrophysiology.",
+        "An animated neuron is not an observed biological object.",
+        "GitHub workflow status is software CI evidence, not a physical CL1 device status.",
+        "Do not expose private local held-out seeds in public exports.",
+        "Code proposals may only be promoted after independent tests and human review.",
+        "Link to the Biological Data Center structurally; never infer shared telemetry."
       ]
     }
   },

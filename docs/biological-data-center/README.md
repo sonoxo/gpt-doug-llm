@@ -67,3 +67,16 @@ GitHub Pages deployment is a separate step. This branch alone does not activate 
 - No bank integrations, financial actions, Glass Onion private-vault unlocking or privileged system controls.
 - No invented service health: public Pages reports STATIC / NOT LIVE.
 - No claim of production deployment until GitHub Pages actually publishes the branch.
+
+## CL1 Charge Core RSI ontology bridge
+
+This 30-node/43-relationship Biological Data Center links to the separate
+[`GPT-DOUG-LLM CL1 Charge Core`](../cl1-rsi-lab/), an interactive synthetic
+signal and RSI research model. Its versioned 18-object subgraph lives at
+`docs/cl1-rsi-lab/ontology.json` and is referenced under the
+`externalOntologies` section of this file's `ontology.json`.
+
+The link is **architectural and navigational only**. No live organoid,
+sensor, local telemetry, neural signal, or runtime instance is shared between
+the public websites. Public GitHub CI status is not physical CL1 telemetry.
+The bridge is checked by `scripts/validate_cl1_rsi_ontology.py`.
