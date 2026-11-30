@@ -492,7 +492,7 @@ async function init(){
   $("simulation-mode").textContent="SOURCE ERROR / NOT STARTED";
   $("body-state").textContent="UNAVAILABLE";
   renderEmpty("VALIDATED BODY SOURCE UNAVAILABLE");
-  $("system-description").textContent=e instanceof Error?e.message:"Model source unavailable";
+  $("system-description").textContent="Required source ontology unavailable. Interactive body disabled; no synthetic substitute was fabricated. "+(e instanceof Error?e.message:"Unknown source failure");
   for(const b of document.querySelectorAll("button,input,select"))if(b.id!=="refresh-ci")b.disabled=true;
  }
 }
