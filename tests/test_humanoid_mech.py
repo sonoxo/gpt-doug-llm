@@ -1,8 +1,8 @@
 """Full GPT-DOUG-LLM human+mechanical embodiment source contract tests."""
 from __future__ import annotations
 
-from copy import deepcopy
 import unittest
+from copy import deepcopy
 
 from scripts import validate_humanoid_mech as gate
 
