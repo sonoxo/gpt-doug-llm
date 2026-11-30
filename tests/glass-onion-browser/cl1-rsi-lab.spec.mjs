@@ -34,8 +34,8 @@ test("immersive CL1 software renders computed charts and source-provenanced CI",
  expect(pixels.alpha).toBe(255);expect(pixels.rgb).toBeGreaterThan(10);
  const chart=await page.locator("#signal-canvas").evaluate(c=>c.getContext("2d").getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data[3]);
  expect(chart).toBe(255);
- await page.locator("#ontology-buttons button").filter({hasText:"RSI GATE"}).click();
- await expect(page.locator("#node-title")).toHaveText("RSI GATE");
+ await page.locator("#ontology-buttons button").filter({hasText:"RSI REVIEW GATE"}).click();
+ await expect(page.locator("#node-title")).toHaveText("RSI REVIEW GATE");
  await expect(page.locator("#node-source")).toHaveAttribute("href",/rsi_supervisor\.py$/);
  await page.locator("#pause").click();
  await expect(page.locator("#simulation-status")).toHaveText("PAUSED · SYNTHETIC");
