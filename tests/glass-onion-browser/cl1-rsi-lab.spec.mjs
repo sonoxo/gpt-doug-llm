@@ -25,7 +25,8 @@ test("immersive CL1 software renders computed charts and source-provenanced CI",
  await expect(page.locator("#evidence-chart .evidence-row")).toHaveCount(2);
  await expect(page.locator("#evidence-chart")).toContainText("80.85%");
  await expect(page.locator("#evidence-chart")).toContainText("87.71%");
- await expect(page.locator("#ontology-buttons button")).toHaveCount(7);
+ await expect(page.locator("#ontology-buttons button")).toHaveCount(18);
+ await expect(page.locator("#ontology-state")).toContainText("18 OBJECTS / 27 DIRECTED LINKS");
  const pixels=await page.locator("#neural-canvas").evaluate(canvas=>{
   const ctx=canvas.getContext("2d"),p=ctx.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data;
   return {rgb:p[0]+p[1]+p[2],alpha:p[3]};
@@ -35,6 +36,7 @@ test("immersive CL1 software renders computed charts and source-provenanced CI",
  expect(chart).toBe(255);
  await page.locator("#ontology-buttons button").filter({hasText:"RSI GATE"}).click();
  await expect(page.locator("#node-title")).toHaveText("RSI GATE");
+ await expect(page.locator("#node-source")).toHaveAttribute("href",/rsi_supervisor\.py$/);
  await page.locator("#pause").click();
  await expect(page.locator("#simulation-status")).toHaveText("PAUSED · SYNTHETIC");
  await expect(page.locator("#pause")).toHaveAttribute("aria-pressed","true");
@@ -73,4 +75,14 @@ test("mobile, source outages, reduced motion and camera controls remain truthful
  await expect(page.locator("#filtered-score")).not.toHaveText("—");
  const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+6);
  expect(fits).toBe(true);
+});
+
+test("unavailable versioned ontology visibly fails closed to the seven-object legacy graph",async({page})=>{
+ await mockCi(page);
+ await page.route("**/cl1-rsi-lab/ontology.json",route=>route.abort("failed"));
+ await page.goto("/cl1-rsi-lab/");
+ await expect(page.locator("#ontology-state")).toContainText("FALLBACK");
+ await expect(page.locator("#ontology-buttons button")).toHaveCount(7);
+ await expect(page.locator("#node-title")).toHaveText("SYNTHETIC INPUT");
+ await expect(page.locator("#ci-status")).toHaveText("SUCCESS");
 });
