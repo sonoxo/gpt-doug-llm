@@ -23,6 +23,13 @@ export function validateBody(body,cl1){
   for(const a of c.axes_limits_deg){if(typeof a.axis!=="string"||!Number.isFinite(a.min)||!Number.isFinite(a.max)||a.min>=a.max)throw new TypeError("Malformed modeled joint range");}
  }
  if(Math.abs(body.components.reduce((sum,c)=>sum+c.mass_fraction_of_skeleton,0)-1)>1e-7)throw new TypeError("Mechanical mass fractions changed");
+ if(body.canonical_ecosystem_registry!=="ecosystem/registry.v4.json"||!Array.isArray(body.ecosystem_planes)||body.ecosystem_planes.length!==8)throw new TypeError("Canonical eight-division XUNIA ecosystem map missing");
+ const expectedPlanes=new Set(["black-house","xunia-hq","xunia-domain-root","zyra","red-house","green-house","orange-house","glass-onion-spatial"]);
+ const named=new Set();
+ for(const plane of body.ecosystem_planes){
+  if(!expectedPlanes.has(plane.id)||named.has(plane.id)||!byId.has(plane.body_segment)||plane.link_state!=="DECLARED_ARCHITECTURAL_EMBODIMENT"||typeof plane.repo!=="string"||!plane.repo.startsWith("sonoxo/"))throw new TypeError("Noncanonical embodied ecosystem plane");
+  named.add(plane.id);
+ }
  const roots=body.components.filter(c=>c.parent===null);
  if(roots.length!==1||roots[0].id!=="pelvis")throw new TypeError("Mechanical root must be pelvis");
  for(const c of body.components){
@@ -91,5 +98,6 @@ export function mechanicalSnapshot(body,frame,selectedId,signalQuality,ci){
  return {schema:BODY_SCHEMA,exported_at:new Date().toISOString(),simulation_only:true,origin:"LOCAL_BROWSER_SOURCE_DERIVED_PROCEDURAL_BODY",physical_hardware_connected:false,biological_measurements:false,
   canonical_mechanics_source:body.canonical_mechanics_source,canonical_cl1_ontology:body.canonical_ontology_source,
   pose:frame.pose,intensity:frame.intensity,selected_segment:c?{id:c.id,parent:c.parent,ontology_id:c.ontology_id,axes_limits_deg:c.axes_limits_deg,nominal_length_m:c.nominal_length_m}:null,
+  embodied_ecosystem_planes:body.ecosystem_planes.map(p=>({id:p.id,body_segment:p.body_segment,link_state:p.link_state})),
   simulated_angles_deg:frame.angles,synthetic_quality:signalQuality,public_github_workflow:ci||{status:"UNAVAILABLE"},note:"Body movement and neural activity are synthetic. Source segment lengths/masses are illustrative, not certified biomechanics."};
 }
