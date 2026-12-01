@@ -22,7 +22,7 @@ function openNode(id){
  if(!node)return;
  app.selected=id;
  const source=sourceById(id),url=source?.url||ROOT+node.path;
- $("inspect-kind").textContent=(source?.kind||node.type).replaceAll("_"," ").toUpperCase()+" / "+(source?.evidence_grade||node.action);
+ $("inspect-kind").textContent=(source?.kind||node.type).replaceAll("_"," ").toUpperCase()+" / "+String(source?.evidence_grade||node.action).replaceAll("_"," ").toUpperCase();
  $("inspect-title").textContent=source?.title||id.replaceAll("-"," ").toUpperCase();
  $("inspect-claim").textContent=source?.claim||"Existing GPT-DOUG-LLM source module. This node is a documented research connection, not proof that its service is currently running or authorized.";
  $("inspect-limit").textContent=source?.limitation||"Declared repository integration only. Changes must pass isolated benchmarks, policy checks, regression testing and human approval.";
