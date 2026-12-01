@@ -1,0 +1,72 @@
+name: GPT-DOUG-LLM RSI Evidence and Provenance Gate
+
+on:
+  pull_request:
+    paths:
+      - 'intel/sources/rsi-singularity-2026-12-01.json'
+      - 'ontology/rsi-external-evidence-2026-12.json'
+      - 'docs/rsi-evidence/**'
+      - 'docs/cl1-rsi-lab/**'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - 'config/gpt-doug-singularity-governance.json'
+      - 'scripts/validate_rsi_evidence.py'
+      - 'tests/test_rsi_evidence.py'
+      - '.github/workflows/rsi-evidence.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'intel/sources/rsi-singularity-2026-12-01.json'
+      - 'ontology/rsi-external-evidence-2026-12.json'
+      - 'docs/rsi-evidence/**'
+      - 'docs/cl1-rsi-lab/**'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - 'scripts/validate_rsi_evidence.py'
+      - 'tests/test_rsi_evidence.py'
+      - '.github/workflows/rsi-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-rsi-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - name: Read verified sources without writing to repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Free Python runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Free Node runtime
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Verify curated research source provenance and ontology edge closure
+        run: |
+          python scripts/validate_rsi_evidence.py
+          python -m unittest tests.test_rsi_evidence -v
+      - name: Verify existing canonical ontology and governance invariants
+        run: |
+          python scripts/validate_ecosystem_v4.py
+          python scripts/validate_singularity_governance.py
+          python scripts/validate_cl1_rsi_ontology.py
+      - name: Validate static evidence explorer and freeze catalog as data
+        run: |
+          python -m json.tool intel/sources/rsi-singularity-2026-12-01.json >/dev/null
+          python -m json.tool ontology/rsi-external-evidence-2026-12.json >/dev/null
+          test -s docs/rsi-evidence/index.html
+          test -s docs/rsi-evidence/app.mjs
+          test -s docs/rsi-evidence/style.css
+          node --check docs/rsi-evidence/app.mjs
+          node --test tests/rsi_evidence_web.test.mjs
+          git diff --exit-code
