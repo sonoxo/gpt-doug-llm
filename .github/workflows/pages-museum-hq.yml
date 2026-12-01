@@ -330,14 +330,24 @@ jobs:
           grep -q 'ZYRA-CTE' _site/cte/index.html
           test ! -e _site/eye-mouse
 
-      - name: Upload Pages artifact
+      # An Actions job retry must not create a second artifact with the same
+      # "github-pages" name; deploy-pages refuses ambiguous metadata.
+      - name: Upload uniquely named Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
+
+      # Avoid an immediate metadata lookup before the uploaded artifact is
+      # visible to GitHub's separate Pages deployment API.
+      - name: Settle Pages artifact metadata
+        run: sleep 10
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
   verify-ecosystem-observatory-live:
     if: github.event_name != 'pull_request'
