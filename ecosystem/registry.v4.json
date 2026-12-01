@@ -282,5 +282,35 @@
     "actuation_enabled": false,
     "security": "READ_ONLY_DISPLAY_WITH_LOCAL_SYNTHETIC_CONTROLS",
     "validation_gate": "scripts/validate_humanoid_mech.py"
+  },
+  "rsi_external_evidence": {
+    "schema": "gpt-doug-llm/rsi-external-evidence-ontology/v1",
+    "ontology": "ontology/rsi-external-evidence-2026-12.json",
+    "source_catalog": "intel/sources/rsi-singularity-2026-12-01.json",
+    "canonical_control_root": "sonoxo/gpt-doug-llm",
+    "parent_plane": "black-house",
+    "scope": "BOUNDED_PUBLIC_RESEARCH_RECORDS",
+    "source_records": 13,
+    "ontology_objects": 19,
+    "ontology_relations": 19,
+    "validators": [
+      "scripts/validate_rsi_evidence.py",
+      ".github/workflows/rsi-evidence.yml"
+    ],
+    "internal_links": [
+      "rsi_supervisor.py",
+      "scripts/cl1_rsi_heldout.py",
+      "docs/cl1-rsi-lab/ontology.json",
+      "universal_hive/ontology.json",
+      "config/gpt-doug-singularity-governance.json"
+    ],
+    "auto_execute": false,
+    "auto_install": false,
+    "auto_merge": false,
+    "external_action_authorized": false,
+    "singularity_proven": false,
+    "live_inference": false,
+    "physical_biological_connection": false,
+    "notes": "Research URLs and summaries only; no downloaded weights, source code, datasets, untrusted instructions, or active remote services."
   }
 }

@@ -75,3 +75,30 @@ python3 -m py_compile rsi_supervisor.py agents/cl1_rsi_policy.py scripts/cl1_rsi
 ```
 
 **Limitations:** This benchmark demonstrates reproducible improvement only on its own synthetic software challenge. The static AST restriction and isolated Python mode do not make malicious candidate code safe to run. Evaluate reviewed code in an isolated environment. No actual CL1 biological data is collected.
+
+
+## December 2026 independent RSI / singularity evidence intake
+
+The source-verified research **catalog metadata** is in
+\`intel/sources/rsi-singularity-2026-12-01.json\`, with a 19-object,
+19-relationship external evidence graph at
+\`ontology/rsi-external-evidence-2026-12.json\`, and a free static evidence
+viewer at \`docs/rsi-evidence/\`. These materials index 13 selected
+public references including METR's independent assessments, AIDE²,
+AI4AI-Bench, RecurSciBench and RSIBench-Data.
+
+**Important:** The November 30 Fox Business interview's singularity
+framing is a media claim, not experimental verification of AGI or
+unbounded RSI. External benchmark outcomes are not measurements of
+GPT-DOUG-LLM. All links are references only; no external source content,
+code, weights or training assets were automatically downloaded or executed.
+
+The evidence subgraph is read-only and does **not** expand
+\`rsi_supervisor.py\`'s mutation allowlist, increase cycle limits,
+permit auto-merge, relax held-out checks, expose private seeds or remove
+human review. Validate separately using:
+
+\`\`\`bash
+python3 scripts/validate_rsi_evidence.py
+python3 -m unittest tests.test_rsi_evidence -v
+\`\`\`
