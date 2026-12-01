@@ -295,6 +295,26 @@
         "No third-party cloud or paid API required",
         "GitHub CI status is public repository evidence, not body telemetry"
       ]
+    },
+    "rsi_external_evidence_research": {
+      "purpose": "Curated dated public sources examining AI R&D acceleration and bounded recursive software improvement, with explicit claims, methods, limitations and versioned cross-ontology links.",
+      "ontology": "ontology/rsi-external-evidence-2026-12.json",
+      "catalog": "intel/sources/rsi-singularity-2026-12-01.json",
+      "classification": "RESEARCH_ONLY_NOT_LIVE_TELEMETRY",
+      "canonical_root": "sonoxo/gpt-doug-llm",
+      "integrates_with": [
+        "rsi_supervisor.py",
+        "scripts/cl1_rsi_heldout.py",
+        "docs/cl1-rsi-lab/ontology.json"
+      ],
+      "governance": [
+        "Public headlines and forecasts are hypotheses, not demonstrated singularity or AGI.",
+        "Evidence provenance and uncertainty remain attached to every source.",
+        "Third-party links are not code execution or approval to download proprietary artifacts.",
+        "Any software modification stays within existing authorized allowlists, offline evaluation and human review.",
+        "No physical CL1 hardware, model-weight update, or live remote execution is implied."
+      ],
+      "state": "REGISTERED_METADATA_ONLY"
     }
   },
   "governance": {
