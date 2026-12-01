@@ -104,7 +104,7 @@ async function main(){
   $("total-count").textContent=String(catalog.source_records.length);
   $("node-count").textContent=String(ontology.nodes.length);
   $("edge-count").textContent=String(ontology.edges.length);
-  $("fetch-status").textContent="SOURCE VERIFIED";
+  $("fetch-status").textContent="CATALOG VALIDATED";
   $("fetch-status").style.fontSize="clamp(14px,1.6vw,25px)";
   $("source-search").addEventListener("input",renderCards);
   $("kind-filter").addEventListener("change",renderCards);
