@@ -18,6 +18,8 @@ REGISTRY = ROOT / "ecosystem/registry.v4.json"
 GLOBAL = ROOT / "config/global-ontology.json"
 POLICY = ROOT / "config/gpt-doug-singularity-governance.json"
 CL1 = ROOT / "docs/cl1-rsi-lab/ontology.json"
+PUBLIC_CATALOG = ROOT / "docs/rsi-evidence/catalog.json"
+PUBLIC_GRAPH = ROOT / "docs/rsi-evidence/graph.json"
 
 EXPECTED_HOSTS = {"metr.org", "arxiv.org", "github.com", "forecastingresearch.org", "money.whatfinger.com"}
 EXPECTED_SOURCE_IDS = {
@@ -195,8 +197,11 @@ def validate(catalog: dict, graph: dict, registry: dict, global_ontology: dict,
 
 def main() -> int:
     try:
-        errors = validate(load(CATALOG), load(GRAPH), load(REGISTRY),
+        catalog, graph = load(CATALOG), load(GRAPH)
+        errors = validate(catalog, graph, load(REGISTRY),
                           load(GLOBAL), load(POLICY), load(CL1))
+        if load(PUBLIC_CATALOG) != catalog or load(PUBLIC_GRAPH) != graph:
+            errors.append("Published GitHub Pages evidence differs from canonical source-of-truth")
     except (ValueError, OSError, TypeError) as exc:
         print("RSI EVIDENCE GATE FAIL:", exc)
         return 1
