@@ -349,6 +349,31 @@ jobs:
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
+  verify-rsi-evidence-live:
+    if: github.event_name != 'pull_request'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the new source-backed atlas is publicly published
+        env:
+          CACHE_BUST: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 15); do
+            if curl -fsSL --max-time 12 "https://xunia.org/rsi-evidence/?v=${CACHE_BUST}" -o /tmp/rsi-atlas.html \
+              && grep -q 'RSI EVIDENCE ATLAS' /tmp/rsi-atlas.html \
+              && curl -fsSL --max-time 12 "https://xunia.org/rsi-evidence/catalog.json?v=${CACHE_BUST}" -o /tmp/rsi-catalog.json \
+              && curl -fsSL --max-time 12 "https://xunia.org/rsi-evidence/graph.json?v=${CACHE_BUST}" -o /tmp/rsi-graph.json \
+              && python3 -c 'import json; c=json.load(open("/tmp/rsi-catalog.json")); g=json.load(open("/tmp/rsi-graph.json")); assert c["schema"]=="gpt-doug-llm/rsi-evidence-catalog/v1" and len(c["source_records"])==13; assert g["schema"]=="gpt-doug-llm/rsi-external-evidence-ontology/v1" and len(g["nodes"])==19 and len(g["edges"])==19'; then
+              echo RSI_EVIDENCE_ATLAS_LIVE=PASS
+              exit 0
+            fi
+            sleep 6
+          done
+          echo RSI_EVIDENCE_ATLAS_LIVE=UNVERIFIED >&2
+          exit 1
+
   verify-ecosystem-observatory-live:
     if: github.event_name != 'pull_request'
     needs: deploy
