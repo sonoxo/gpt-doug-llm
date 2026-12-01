@@ -3,7 +3,7 @@ import {test,expect} from "@playwright/test";
 test("13 research records, 19-node evidence graph, source inspection and typed filters",async({page})=>{
  await page.setViewportSize({width:1450,height:950});
  await page.goto("/rsi-evidence/");
- await expect(page.locator("#fetch-status")).toHaveText("SOURCE VERIFIED");
+ await expect(page.locator("#fetch-status")).toHaveText("CATALOG VALIDATED");
  await expect(page.locator("#total-count")).toHaveText("13");
  await expect(page.locator("#node-count")).toHaveText("19");
  await expect(page.locator("#edge-count")).toHaveText("19");
@@ -39,7 +39,7 @@ test("mobile and reduced-motion remain usable with factual labelling",async({pag
  await page.setViewportSize({width:390,height:844});
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/rsi-evidence/");
- await expect(page.locator("#fetch-status")).toHaveText("SOURCE VERIFIED");
+ await expect(page.locator("#fetch-status")).toHaveText("CATALOG VALIDATED");
  await expect(page.locator(".source-card")).toHaveCount(13);
  await expect(page.locator("body")).toContainText("not a crawl of the entire internet");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+6)).toBe(true);
