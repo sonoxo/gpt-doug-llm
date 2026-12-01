@@ -1,0 +1,264 @@
+{
+  "schema": "gpt-doug-llm/rsi-external-evidence-ontology/v1",
+  "version": "1.0.0",
+  "canonical_control_root": "sonoxo/gpt-doug-llm",
+  "as_of": "2026-12-01",
+  "source_catalog": "intel/sources/rsi-singularity-2026-12-01.json",
+  "parent_global_ontology": "config/global-ontology.json",
+  "cl1_parent": "docs/cl1-rsi-lab/ontology.json",
+  "scope": "RESEARCH_ONLY_PUBLIC_METADATA_NOT_RUNTIME_TELEMETRY",
+  "invariants": {
+    "auto_execute": false,
+    "auto_install": false,
+    "auto_merge": false,
+    "claim_singularity_proven": false,
+    "physical_cl1_connected": false,
+    "requires_human_review": true,
+    "benchmark_isolation": true
+  },
+  "nodes": [
+    {
+      "id": "singularity-governance",
+      "type": "governance",
+      "path": "config/gpt-doug-singularity-governance.json",
+      "action": "REVIEW_ONLY"
+    },
+    {
+      "id": "rsi-supervisor",
+      "type": "local_software",
+      "path": "rsi_supervisor.py",
+      "action": "HUMAN_REVIEWED_CANDIDATE_ONLY"
+    },
+    {
+      "id": "heldout-evaluation",
+      "type": "independent_evaluation",
+      "path": "scripts/cl1_rsi_heldout.py",
+      "action": "OFFLINE_TEST_ONLY"
+    },
+    {
+      "id": "cl1-rsi-ontology",
+      "type": "research_ontology",
+      "path": "docs/cl1-rsi-lab/ontology.json",
+      "action": "READ_ONLY_LINK"
+    },
+    {
+      "id": "universal-hive",
+      "type": "ecosystem",
+      "path": "universal_hive/ontology.json",
+      "action": "DECLARED_LINK_NO_RUNTIME"
+    },
+    {
+      "id": "source-catalog",
+      "type": "evidence",
+      "path": "intel/sources/rsi-singularity-2026-12-01.json",
+      "action": "METADATA_ONLY"
+    },
+    {
+      "id": "source:fox-lipson-20261130",
+      "type": "external_evidence",
+      "source_id": "fox-lipson-20261130",
+      "url": "https://money.whatfinger.com/2026/11/30/ai-singularity-has-arrived-and-is-accelerating-engineering-professor-warns/",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:metr-acceleration-20261105",
+      "type": "external_evidence",
+      "source_id": "metr-acceleration-20261105",
+      "url": "https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:metr-fixed-task-20261130",
+      "type": "external_evidence",
+      "source_id": "metr-fixed-task-20261130",
+      "url": "https://metr.org/notes/2026-11-30-measuring-ai-uplift-on-a-fixed-research-task/",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:metr-capability-20261120",
+      "type": "external_evidence",
+      "source_id": "metr-capability-20261120",
+      "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:forecasting-rsi-202611",
+      "type": "external_evidence",
+      "source_id": "forecasting-rsi-202611",
+      "url": "https://forecastingresearch.org/research/recursive-self-improvement",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:aide2-20260922",
+      "type": "external_evidence",
+      "source_id": "aide2-20260922",
+      "url": "https://arxiv.org/abs/2609.26457",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:ai4ai-paper-20260820",
+      "type": "external_evidence",
+      "source_id": "ai4ai-paper-20260820",
+      "url": "https://arxiv.org/abs/2608.20318",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:ai4ai-repo-2026",
+      "type": "external_evidence",
+      "source_id": "ai4ai-repo-2026",
+      "url": "https://github.com/Einsia/AI4AI-Bench",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:recursci-20261124",
+      "type": "external_evidence",
+      "source_id": "recursci-20261124",
+      "url": "https://arxiv.org/abs/2611.32508",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:rsibench-data-20260728",
+      "type": "external_evidence",
+      "source_id": "rsibench-data-20260728",
+      "url": "https://arxiv.org/abs/2607.25886",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:rsibench-data-repo-2026",
+      "type": "external_evidence",
+      "source_id": "rsibench-data-repo-2026",
+      "url": "https://github.com/evolvent-ai/RSIBench-Data",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:rebenc-deprecated-2026",
+      "type": "external_evidence",
+      "source_id": "rebenc-deprecated-2026",
+      "url": "https://github.com/METR/RE-Bench",
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "id": "source:rsi-evidence-audit-202610",
+      "type": "external_evidence",
+      "source_id": "rsi-evidence-audit-202610",
+      "url": "https://arxiv.org/abs/2610.27610",
+      "status": "REFERENCE_ONLY"
+    }
+  ],
+  "edges": [
+    {
+      "from": "source:fox-lipson-20261130",
+      "to": "singularity-governance",
+      "relationship": "CLAIM_TO_ASSESS",
+      "execution_authority": false
+    },
+    {
+      "from": "source:metr-acceleration-20261105",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:metr-fixed-task-20261130",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:metr-capability-20261120",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:forecasting-rsi-202611",
+      "to": "singularity-governance",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:aide2-20260922",
+      "to": "rsi-supervisor",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:ai4ai-paper-20260820",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:ai4ai-repo-2026",
+      "to": "rsi-supervisor",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:recursci-20261124",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:rsibench-data-20260728",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:rsibench-data-repo-2026",
+      "to": "rsi-supervisor",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:rebenc-deprecated-2026",
+      "to": "heldout-evaluation",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source:rsi-evidence-audit-202610",
+      "to": "singularity-governance",
+      "relationship": "EVIDENCE_INFORMS_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "source-catalog",
+      "to": "cl1-rsi-ontology",
+      "relationship": "CATALOG_INDEXES_EXISTING_ONTOLOGY",
+      "execution_authority": false
+    },
+    {
+      "from": "rsi-supervisor",
+      "to": "heldout-evaluation",
+      "relationship": "REQUIRES_INDEPENDENT_TESTS",
+      "execution_authority": false
+    },
+    {
+      "from": "rsi-supervisor",
+      "to": "singularity-governance",
+      "relationship": "REQUIRES_HUMAN_REVIEW",
+      "execution_authority": false
+    },
+    {
+      "from": "universal-hive",
+      "to": "singularity-governance",
+      "relationship": "INHERITS_DECLARED_GOVERNANCE",
+      "execution_authority": false
+    },
+    {
+      "from": "cl1-rsi-ontology",
+      "to": "universal-hive",
+      "relationship": "DECLARES_RESEARCH_INTEROP_ONLY",
+      "execution_authority": false
+    },
+    {
+      "from": "source-catalog",
+      "to": "singularity-governance",
+      "relationship": "NOT_A_RUNTIME_SIGNAL",
+      "execution_authority": false
+    }
+  ]
+}
