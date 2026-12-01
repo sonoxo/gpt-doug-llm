@@ -5,8 +5,8 @@
 const $=id=>document.getElementById(id);
 const NS="http://www.w3.org/2000/svg";
 const ROOT="https://github.com/sonoxo/gpt-doug-llm/blob/main/";
-const CATALOG="../../intel/sources/rsi-singularity-2026-12-01.json";
-const GRAPH="../../ontology/rsi-external-evidence-2026-12.json";
+const CATALOG="./catalog.json";
+const GRAPH="./graph.json";
 const app={catalog:null,graph:null,selected:null};
 function svg(name,attrs={}){
  const el=document.createElementNS(NS,name);
