@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "eden-montel-key-establishment",
+      "purpose": "key_establishment",
+      "algorithm": "ML-KEM-1024-P384",
+      "criticality": "high",
+      "retention_years": 10,
+      "hardware_bound": false,
+      "evidence": "unknown",
+      "depends_on": []
+    },
+    {
+      "id": "eden-montel-model-signatures",
+      "purpose": "signature",
+      "algorithm": "ML-DSA-87-ED448",
+      "criticality": "high",
+      "retention_years": 5,
+      "hardware_bound": false,
+      "evidence": "unknown",
+      "depends_on": []
+    }
+  ]
+}
