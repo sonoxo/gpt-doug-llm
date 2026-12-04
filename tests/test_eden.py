@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("cryptography")
 
-from eden import EdenError, MAX_MESSAGE, export_key, generate_key, import_key, rotate, seal, unseal
+from eden import EdenError, MAX_MESSAGE, export_key, generate_key, import_key, rotate, seal, unseal  # noqa: E402
 
 
 def test_round_trip_and_randomization():

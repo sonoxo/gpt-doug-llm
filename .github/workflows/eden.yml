@@ -1,0 +1,49 @@
+name: EDEN authenticated encryption gate
+
+on:
+  pull_request:
+    paths:
+      - 'eden/**'
+      - 'tests/test_eden.py'
+      - 'gpt_doug_max.py'
+      - 'pyproject.toml'
+      - 'ontology/eden-max.json'
+      - '.github/workflows/eden.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'eden/**'
+      - 'tests/test_eden.py'
+      - 'gpt_doug_max.py'
+      - 'pyproject.toml'
+      - 'ontology/eden-max.json'
+      - '.github/workflows/eden.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install local crypto and test dependencies
+        run: python -m pip install -e '.[eden,test]'
+      - name: Run EDEN security regression tests
+        run: |
+          python -c 'import cryptography, eden'
+          python -m pytest tests/test_eden.py -q
+          eden status
+          python -m py_compile gpt_doug_max.py
+          python -m json.tool ontology/eden-max.json >/dev/null
