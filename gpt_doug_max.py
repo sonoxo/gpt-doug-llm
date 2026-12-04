@@ -866,7 +866,7 @@ class MaxShell:
         print(
             """Commands
   /nedu                    GPT-NEDU beginner learning menu (q returns)
-  /eden [status|seal|open|rotate|pq-selftest]  local authenticated encryption; prompts for secrets
+  /eden [status|seal|open|rotate|pq-selftest|montel-selftest]  local authenticated encryption; prompts for secrets
   /status                  system + git + provider + visual-state health
   /brain                   provider health + master-prompt status
   /prompt                  show master-prompt wiring status
@@ -920,8 +920,8 @@ converted into a shell command.
             finally:
                 self.set_state("IDLE", "returned from GPT-NEDU")
         elif cmd == "/eden":
-            if rest not in {"", "status", "seal", "open", "rotate", "pq-selftest"}:
-                print("usage: /eden [status|seal|open|rotate|pq-selftest] (no secrets on command line)")
+            if rest not in {"", "status", "seal", "open", "rotate", "pq-selftest", "montel-selftest"}:
+                print("usage: /eden [status|seal|open|rotate|pq-selftest|montel-selftest] (no secrets on command line)")
             else:
                 try:
                     from eden.cli import main as eden_main

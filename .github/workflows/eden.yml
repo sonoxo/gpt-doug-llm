@@ -6,6 +6,7 @@ on:
       - 'eden/**'
       - 'tests/test_eden.py'
       - 'tests/test_eden_pq.py'
+      - 'tests/test_eden_montel.py'
       - 'gpt_doug_max.py'
       - 'pyproject.toml'
       - 'ontology/eden-max.json'
@@ -16,6 +17,7 @@ on:
       - 'eden/**'
       - 'tests/test_eden.py'
       - 'tests/test_eden_pq.py'
+      - 'tests/test_eden_montel.py'
       - 'gpt_doug_max.py'
       - 'pyproject.toml'
       - 'ontology/eden-max.json'
@@ -44,9 +46,10 @@ jobs:
         run: python -m pip install -e '.[eden-pq,test]'
       - name: Run EDEN security regression tests
         run: |
-          python -c 'import cryptography, eden, eden.pq'
-          python -m pytest tests/test_eden.py tests/test_eden_pq.py -q
+          python -c 'import cryptography, eden, eden.pq, eden.montel'
+          python -m pytest tests/test_eden.py tests/test_eden_pq.py tests/test_eden_montel.py -q
           eden status
           eden pq-selftest
+          eden montel-selftest
           python -m py_compile gpt_doug_max.py
           python -m json.tool ontology/eden-max.json >/dev/null

@@ -18,8 +18,18 @@ def _hidden(prompt: str) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="EDEN local authenticated encryption")
-    parser.add_argument("action", choices=["status", "keygen", "seal", "open", "rotate", "pq-selftest"], nargs="?", default="status")
+    parser.add_argument("action", choices=["status", "keygen", "seal", "open", "rotate", "pq-selftest", "montel-selftest"], nargs="?", default="status")
     args = parser.parse_args(argv)
+    if args.action == "montel-selftest":
+        try:
+            from cryptography.exceptions import UnsupportedAlgorithm
+
+            from eden.montel import max_selftest
+            print(json.dumps(max_selftest()))
+            return 0
+        except (ImportError, UnsupportedAlgorithm, EdenError, ValueError):
+            print("GPT-MONTEL MAX unavailable or self-test failed; no fallback.", file=sys.stderr)
+            return 1
     if args.action == "pq-selftest":
         try:
             from cryptography.exceptions import UnsupportedAlgorithm

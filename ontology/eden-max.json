@@ -1,6 +1,6 @@
 {
   "id": "eden-max-v1",
-  "version": 2,
+  "version": 3,
   "status": "local-operator-opt-in",
   "objects": [
     {
@@ -64,6 +64,22 @@
     {
       "id": "trusted-peer",
       "type": "ExternallyAuthenticatedPublicKeys"
+    },
+    {
+      "id": "gpt-montel-max",
+      "type": "ModelSecurityProfile",
+      "path": "eden/montel.py",
+      "status": "adapter-not-model-runtime",
+      "kem": "ML-KEM-1024+P-384",
+      "signatures": [
+        "ML-DSA-87",
+        "Ed448"
+      ]
+    },
+    {
+      "id": "montel-manifest",
+      "type": "SignedModelArtifactManifest",
+      "hash": "SHA-512"
     }
   ],
   "relationships": [
@@ -126,6 +142,21 @@
       "from": "max",
       "to": "eden-pq",
       "type": "runs_synthetic_selftest"
+    },
+    {
+      "from": "eden",
+      "to": "gpt-montel-max",
+      "type": "explicit_opt_in_profile"
+    },
+    {
+      "from": "gpt-montel-max",
+      "to": "montel-manifest",
+      "type": "signs_and_verifies"
+    },
+    {
+      "from": "max",
+      "to": "gpt-montel-max",
+      "type": "runs_synthetic_selftest"
     }
   ],
   "policy": {
@@ -133,6 +164,7 @@
     "cloud_required": false,
     "agent_key_access": false,
     "plaintext_telemetry": false,
-    "pq_classical_fallback": false
+    "pq_classical_fallback": false,
+    "montel_automatic_model_encryption": false
   }
 }
