@@ -1,6 +1,6 @@
 {
   "id": "eden-max-v1",
-  "version": 1,
+  "version": 2,
   "status": "local-operator-opt-in",
   "objects": [
     {
@@ -41,6 +41,29 @@
       "id": "rsi",
       "type": "ResearchSupervisor",
       "path": "rsi_supervisor.py"
+    },
+    {
+      "id": "eden-pq",
+      "type": "HybridPostQuantumCryptographicService",
+      "path": "eden/pq.py"
+    },
+    {
+      "id": "pq-envelope",
+      "type": "SignedHybridHPKEEnvelope",
+      "kem": "ML-KEM-768+X25519",
+      "aead": "AES-256-GCM"
+    },
+    {
+      "id": "dual-signatures",
+      "type": "MandatoryDualSignatures",
+      "algorithms": [
+        "ML-DSA-65",
+        "Ed25519"
+      ]
+    },
+    {
+      "id": "trusted-peer",
+      "type": "ExternallyAuthenticatedPublicKeys"
     }
   ],
   "relationships": [
@@ -78,12 +101,38 @@
       "from": "rsi",
       "to": "eden",
       "type": "proposed_consumer_no_key_access"
+    },
+    {
+      "from": "eden",
+      "to": "eden-pq",
+      "type": "explicit_opt_in_profile"
+    },
+    {
+      "from": "eden-pq",
+      "to": "pq-envelope",
+      "type": "encrypts_and_verifies"
+    },
+    {
+      "from": "pq-envelope",
+      "to": "dual-signatures",
+      "type": "requires_both"
+    },
+    {
+      "from": "eden-pq",
+      "to": "trusted-peer",
+      "type": "requires_out_of_band_trust"
+    },
+    {
+      "from": "max",
+      "to": "eden-pq",
+      "type": "runs_synthetic_selftest"
     }
   ],
   "policy": {
     "automatic_encryption": false,
     "cloud_required": false,
     "agent_key_access": false,
-    "plaintext_telemetry": false
+    "plaintext_telemetry": false,
+    "pq_classical_fallback": false
   }
 }

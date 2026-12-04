@@ -18,8 +18,18 @@ def _hidden(prompt: str) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="EDEN local authenticated encryption")
-    parser.add_argument("action", choices=["status", "keygen", "seal", "open", "rotate"], nargs="?", default="status")
+    parser.add_argument("action", choices=["status", "keygen", "seal", "open", "rotate", "pq-selftest"], nargs="?", default="status")
     args = parser.parse_args(argv)
+    if args.action == "pq-selftest":
+        try:
+            from cryptography.exceptions import UnsupportedAlgorithm
+
+            from eden.pq import selftest
+            print(json.dumps(selftest()))
+            return 0
+        except (ImportError, UnsupportedAlgorithm, EdenError, ValueError):
+            print("EDEN-PQ unavailable or self-test failed; no fallback.", file=sys.stderr)
+            return 1
     if args.action == "status":
         print(json.dumps({"module": "EDEN", "version": 1, "suite": SUITE,
                           "mode": "local-manual", "automatic_encryption": False}))
