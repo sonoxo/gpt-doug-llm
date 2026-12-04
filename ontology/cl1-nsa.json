@@ -1,0 +1,77 @@
+{
+  "id": "cl1-nsa-assurance",
+  "version": 1,
+  "objects": [
+    {
+      "id": "cl1-nsa",
+      "type": "OfflineAssuranceEngine",
+      "path": "cl1_nsa/__init__.py"
+    },
+    {
+      "id": "cnsa-reference",
+      "type": "PublicAlgorithmBaseline",
+      "url": "https://www.nsa.gov/Resources/CNSA-Suite/"
+    },
+    {
+      "id": "inventory",
+      "type": "DeclaredCryptographicInventory"
+    },
+    {
+      "id": "report",
+      "type": "MigrationTriageReport"
+    },
+    {
+      "id": "max",
+      "type": "OperatorTerminal",
+      "path": "gpt_doug_max.py"
+    },
+    {
+      "id": "eden",
+      "type": "ProposedIntegration",
+      "status": "separate PR 558"
+    },
+    {
+      "id": "montel",
+      "type": "ProposedIntegration",
+      "status": "adapter only"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "cl1-nsa",
+      "to": "cnsa-reference",
+      "type": "references"
+    },
+    {
+      "from": "cl1-nsa",
+      "to": "inventory",
+      "type": "assesses"
+    },
+    {
+      "from": "cl1-nsa",
+      "to": "report",
+      "type": "produces"
+    },
+    {
+      "from": "max",
+      "to": "cl1-nsa",
+      "type": "invokes_demo"
+    },
+    {
+      "from": "inventory",
+      "to": "eden",
+      "type": "may_describe"
+    },
+    {
+      "from": "inventory",
+      "to": "montel",
+      "type": "may_describe"
+    }
+  ],
+  "policy": {
+    "network": false,
+    "automatic_discovery": false,
+    "automatic_remediation": false,
+    "certification": false
+  }
+}
