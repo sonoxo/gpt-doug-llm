@@ -1,0 +1,89 @@
+{
+  "id": "eden-max-v1",
+  "version": 1,
+  "status": "local-operator-opt-in",
+  "objects": [
+    {
+      "id": "eden",
+      "type": "CryptographicService",
+      "path": "eden/__init__.py"
+    },
+    {
+      "id": "max",
+      "type": "OperatorTerminal",
+      "path": "gpt_doug_max.py"
+    },
+    {
+      "id": "envelope",
+      "type": "AuthenticatedMessage",
+      "suite": "AES-256-GCM+HKDF-SHA256"
+    },
+    {
+      "id": "key",
+      "type": "OperatorOwnedMasterKey",
+      "bits": 256
+    },
+    {
+      "id": "context",
+      "type": "AuthenticationContext"
+    },
+    {
+      "id": "green-house",
+      "type": "ContainmentBoundary",
+      "status": "conceptual"
+    },
+    {
+      "id": "glass-onion",
+      "type": "SecurityMonitoring",
+      "status": "conceptual"
+    },
+    {
+      "id": "rsi",
+      "type": "ResearchSupervisor",
+      "path": "rsi_supervisor.py"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "max",
+      "to": "eden",
+      "type": "explicitly_invokes"
+    },
+    {
+      "from": "eden",
+      "to": "envelope",
+      "type": "seals_and_authenticates"
+    },
+    {
+      "from": "eden",
+      "to": "key",
+      "type": "requires_operator_supplied"
+    },
+    {
+      "from": "envelope",
+      "to": "context",
+      "type": "authenticates"
+    },
+    {
+      "from": "green-house",
+      "to": "eden",
+      "type": "proposed_review_boundary"
+    },
+    {
+      "from": "glass-onion",
+      "to": "eden",
+      "type": "proposed_metadata_monitoring"
+    },
+    {
+      "from": "rsi",
+      "to": "eden",
+      "type": "proposed_consumer_no_key_access"
+    }
+  ],
+  "policy": {
+    "automatic_encryption": false,
+    "cloud_required": false,
+    "agent_key_access": false,
+    "plaintext_telemetry": false
+  }
+}
