@@ -1,0 +1,27 @@
+name: EDEN AEGIS PQ defense tests
+on:
+  pull_request:
+    paths: ['eden_aegis/**','tests/test_eden_aegis.py','requirements-aegis.txt','ontology/eden-aegis.json','.github/workflows/eden-aegis.yml']
+  push:
+    branches: [main]
+    paths: ['eden_aegis/**','tests/test_eden_aegis.py','requirements-aegis.txt','ontology/eden-aegis.json','.github/workflows/eden-aegis.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11','3.12']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-aegis.txt
+      - run: python -m unittest tests.test_eden_aegis -v
+      - run: python -m eden_aegis.cli selftest
+      - run: python -m json.tool ontology/eden-aegis.json >/dev/null
