@@ -1,0 +1,11 @@
+# GPT-MONTEL MAX — EDEN security adapter
+
+No existing GPT-MONTEL model runtime was located in this repository. This module provides an explicit integration API, not a model or a deployed security perimeter. Install `python -m pip install -e '.[eden-pq,test]'`; run `eden montel-selftest` or MAX `/eden montel-selftest`.
+
+Classical-only: existing EDEN AES-256-GCM/HKDF-SHA256 shared-key API, selected explicitly. Hybrid MAX: ML-KEM-1024 + ECDH P-384 via library HPKE, HKDF-SHA512, AES-256-GCM, mandatory ML-DSA-87 and Ed448 signatures. NIST category 5 refers to the individual ML algorithms, not a certification or blanket strength rating of the whole protocol. No classical fallback. HPKE hybrid algorithm specifications are evolving; application-specific envelope is not a standardized wire format.
+
+`eden.montel.generate_recipient()` and `generate_signer()` return private-key pairs. Authenticate both public components out of band, retain keys securely, and use `seal(recipient_public, signer_private, bytes, context=...)` and `unseal(recipient_private, trusted_signer_public, envelope, context=...)`. 1 MiB payload bound; not whole-model encryption. The separate classical profile is not quantum public-key encryption.
+
+Model artifact integrity: `sign_model(signer, binary_stream, release=..., artifact=...)` and `verify_model(trusted_signer, binary_stream, signatures, release=..., artifact=...)` stream SHA-512 over the bytes from the current position, bind model identity, release, artifact name and length, and require both signatures. Open streams at offset zero; ensure the exact verified immutable bytes are what the loader consumes. Verification does not automatically intercept model loading, prevent rollback, or establish release authorization; callers must enforce these. No automatic key storage, key exchange trust establishment, network transport, forward secrecy for static recipients, replay defense, zeroization, or FIPS certification. Do not put keys in model prompts, repositories or logs. Review before production.
+
+References: https://csrc.nist.gov/pubs/fips/203/final ; https://csrc.nist.gov/pubs/fips/204/final ; https://cryptography.io/en/50.0.2/hazmat/primitives/hpke/ .
