@@ -76,8 +76,8 @@ def robot(f,u,selected,phase):
         f.box(x-.12*s,y+.17*s,1.37*s,.24*s,.03,.10*s,6)
     f.label((x,y,(2.1 if u.kind=='drone' else 1.8*s)+.15),('>' if selected else '')+u.name,6 if selected else 5)
 
-def scene(world,w,h,yaw=-.60,zoom=1,follow=False,phase=0):
-    f=Frame(w,h,yaw,zoom,world.u.pos if follow else ((e.W-1)/2,(e.H-1)/2))
+def scene(world,w,h,yaw=-.60,zoom=1,follow=False,phase=0,center=None):
+    f=Frame(w,h,yaw,zoom,center if center is not None else (world.u.pos if follow else ((e.W-1)/2,(e.H-1)/2)))
     for y in range(-3,e.H+3):
         for x in range(-3,e.W+3):
             inside=0<=x<e.W and 0<=y<e.H
