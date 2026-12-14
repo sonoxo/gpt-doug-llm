@@ -73,7 +73,7 @@ def render(w,h,angle,phase,color=False):
     ca,sa=math.cos(angle),math.sin(angle)
     def local(x,y,z): return (ca*x-sa*z,y,sa*x+ca*z)
     d=local(0,0,1)
-    scale=min(w/5.8,h/3.2*2)
+    scale=min(w/3.6,h/3.2*2)
     chars=[[' ']*w for _ in range(h)]
     depth=[[float('inf')]*w for _ in range(h)]
     rgb=[[(0,0,0)]*w for _ in range(h)]
