@@ -1,0 +1,26 @@
+name: CL1-NSA offline assurance gate
+on:
+  pull_request:
+    paths: ['cl1_nsa/**', 'tests/test_cl1_nsa.py', 'gpt_doug_max.py', 'pyproject.toml', 'ontology/cl1-nsa.json', '.github/workflows/cl1-nsa.yml']
+  push:
+    branches: [main]
+    paths: ['cl1_nsa/**', 'tests/test_cl1_nsa.py', 'gpt_doug_max.py', 'pyproject.toml', 'ontology/cl1-nsa.json', '.github/workflows/cl1-nsa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.9', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m unittest tests.test_cl1_nsa -v
+          python -m cl1_nsa.cli demo
+          python -m json.tool ontology/cl1-nsa.json >/dev/null

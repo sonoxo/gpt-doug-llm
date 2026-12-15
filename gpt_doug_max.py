@@ -866,6 +866,7 @@ class MaxShell:
         print(
             """Commands
   /nedu                    GPT-NEDU beginner learning menu (q returns)
+  /cl1-nsa                 offline cryptographic assurance demo
   /status                  system + git + provider + visual-state health
   /brain                   provider health + master-prompt status
   /prompt                  show master-prompt wiring status
@@ -918,6 +919,12 @@ converted into a shell command.
                 nedu_main([])
             finally:
                 self.set_state("IDLE", "returned from GPT-NEDU")
+        elif cmd == "/cl1-nsa":
+            if rest:
+                print("usage: /cl1-nsa (synthetic demo)")
+            else:
+                from cl1_nsa.cli import main as cl1_nsa_main
+                cl1_nsa_main(["demo"])
         elif cmd == "/status":
             self.cmd_status()
         elif cmd == "/brain":
