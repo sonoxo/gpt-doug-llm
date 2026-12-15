@@ -1,0 +1,170 @@
+{
+  "id": "eden-max-v1",
+  "version": 3,
+  "status": "local-operator-opt-in",
+  "objects": [
+    {
+      "id": "eden",
+      "type": "CryptographicService",
+      "path": "eden/__init__.py"
+    },
+    {
+      "id": "max",
+      "type": "OperatorTerminal",
+      "path": "gpt_doug_max.py"
+    },
+    {
+      "id": "envelope",
+      "type": "AuthenticatedMessage",
+      "suite": "AES-256-GCM+HKDF-SHA256"
+    },
+    {
+      "id": "key",
+      "type": "OperatorOwnedMasterKey",
+      "bits": 256
+    },
+    {
+      "id": "context",
+      "type": "AuthenticationContext"
+    },
+    {
+      "id": "green-house",
+      "type": "ContainmentBoundary",
+      "status": "conceptual"
+    },
+    {
+      "id": "glass-onion",
+      "type": "SecurityMonitoring",
+      "status": "conceptual"
+    },
+    {
+      "id": "rsi",
+      "type": "ResearchSupervisor",
+      "path": "rsi_supervisor.py"
+    },
+    {
+      "id": "eden-pq",
+      "type": "HybridPostQuantumCryptographicService",
+      "path": "eden/pq.py"
+    },
+    {
+      "id": "pq-envelope",
+      "type": "SignedHybridHPKEEnvelope",
+      "kem": "ML-KEM-768+X25519",
+      "aead": "AES-256-GCM"
+    },
+    {
+      "id": "dual-signatures",
+      "type": "MandatoryDualSignatures",
+      "algorithms": [
+        "ML-DSA-65",
+        "Ed25519"
+      ]
+    },
+    {
+      "id": "trusted-peer",
+      "type": "ExternallyAuthenticatedPublicKeys"
+    },
+    {
+      "id": "gpt-montel-max",
+      "type": "ModelSecurityProfile",
+      "path": "eden/montel.py",
+      "status": "adapter-not-model-runtime",
+      "kem": "ML-KEM-1024+P-384",
+      "signatures": [
+        "ML-DSA-87",
+        "Ed448"
+      ]
+    },
+    {
+      "id": "montel-manifest",
+      "type": "SignedModelArtifactManifest",
+      "hash": "SHA-512"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "max",
+      "to": "eden",
+      "type": "explicitly_invokes"
+    },
+    {
+      "from": "eden",
+      "to": "envelope",
+      "type": "seals_and_authenticates"
+    },
+    {
+      "from": "eden",
+      "to": "key",
+      "type": "requires_operator_supplied"
+    },
+    {
+      "from": "envelope",
+      "to": "context",
+      "type": "authenticates"
+    },
+    {
+      "from": "green-house",
+      "to": "eden",
+      "type": "proposed_review_boundary"
+    },
+    {
+      "from": "glass-onion",
+      "to": "eden",
+      "type": "proposed_metadata_monitoring"
+    },
+    {
+      "from": "rsi",
+      "to": "eden",
+      "type": "proposed_consumer_no_key_access"
+    },
+    {
+      "from": "eden",
+      "to": "eden-pq",
+      "type": "explicit_opt_in_profile"
+    },
+    {
+      "from": "eden-pq",
+      "to": "pq-envelope",
+      "type": "encrypts_and_verifies"
+    },
+    {
+      "from": "pq-envelope",
+      "to": "dual-signatures",
+      "type": "requires_both"
+    },
+    {
+      "from": "eden-pq",
+      "to": "trusted-peer",
+      "type": "requires_out_of_band_trust"
+    },
+    {
+      "from": "max",
+      "to": "eden-pq",
+      "type": "runs_synthetic_selftest"
+    },
+    {
+      "from": "eden",
+      "to": "gpt-montel-max",
+      "type": "explicit_opt_in_profile"
+    },
+    {
+      "from": "gpt-montel-max",
+      "to": "montel-manifest",
+      "type": "signs_and_verifies"
+    },
+    {
+      "from": "max",
+      "to": "gpt-montel-max",
+      "type": "runs_synthetic_selftest"
+    }
+  ],
+  "policy": {
+    "automatic_encryption": false,
+    "cloud_required": false,
+    "agent_key_access": false,
+    "plaintext_telemetry": false,
+    "pq_classical_fallback": false,
+    "montel_automatic_model_encryption": false
+  }
+}
