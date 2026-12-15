@@ -2,6 +2,7 @@
 """XUNIA MATRIX — original offline ASCII urban digital twin. Standard library only."""
 import argparse
 import math
+import heapq
 import random
 import time
 from collections import deque
@@ -50,6 +51,7 @@ class World:
         self.tick = 0.0; self.matrix = True; self.camera = 0; self.first = False
         self.collected = set(); self.deliveries = 0; self.samples = 0
         self.inventory = {}; self.audit = []
+        self.rsi = None; self.nav_cache = None; self.nav_cells = None
         self.log = deque(['CL1 pilot online. Find N and Q samples; deliver to C.'], maxlen=4)
         self.entities = [
             {'id':'ZYRA-A01', 'kind':'ANDROID', 'path':[(14.5, 14.5),(38.5,14.5),(38.5,38.5),(14.5,38.5)],'s':3.,'speed':2.0},
@@ -115,6 +117,135 @@ class World:
         back=3.8; c,s=math.cos(self.yaw),math.sin(self.yaw)
         while back>.3 and not self.free(self.x-c*back,self.y-s*back): back-=.2
         return self.x-c*back,self.y-s*back,self.yaw,2.1
+
+
+# RSI LAB: bounded, deterministic policy search. No source changes, network or model training.
+def passable(world):
+    if world.nav_cells is None:
+        world.nav_cells={(x,y) for x in range(SIZE) for y in range(SIZE)
+                         if world.free(x+.5,y+.5)}
+    return world.nav_cells
+
+
+def route_search(cells, start, goal, weight):
+    """Weighted A* on the simulated city; return path and expanded-node count."""
+    if start not in cells or goal not in cells: return [],0
+    def h(p): return abs(p[0]-goal[0])+abs(p[1]-goal[1])
+    queue=[(weight*h(start),h(start),0,start)]
+    best={start:0}; prev={}; expanded=0
+    while queue:
+        _,_,cost,p=heapq.heappop(queue)
+        if cost!=best[p]: continue
+        expanded+=1
+        if p==goal:
+            path=[p]
+            while p in prev: p=prev[p]; path.append(p)
+            return path[::-1],expanded
+        for q in ((p[0]-1,p[1]),(p[0]+1,p[1]),(p[0],p[1]-1),(p[0],p[1]+1)):
+            if q not in cells or cost+1>=best.get(q,math.inf): continue
+            best[q]=cost+1; prev[q]=p
+            heapq.heappush(queue,(cost+1+weight*h(q),h(q),cost+1,q))
+    return [],expanded
+
+
+def benchmark_routes(cells,cases,weight,reference=None):
+    counts=[]; lengths=[]; valid=True
+    for i,(start,goal) in enumerate(cases):
+        path,expanded=route_search(cells,start,goal,weight)
+        length=len(path)-1
+        valid &= bool(path) and path[0]==start and path[-1]==goal
+        valid &= all(p in cells for p in path) and all(
+            abs(a[0]-b[0])+abs(a[1]-b[1])==1 for a,b in zip(path,path[1:]))
+        if reference is not None: valid &= length==reference[i]
+        counts.append(expanded); lengths.append(length)
+    return {'valid':bool(valid),'expanded':sum(counts),'lengths':lengths}
+
+
+def rsi_optimize(world, generations=4):
+    """Generate, train, validate, accept; independent final test gates promotion."""
+    cells=passable(world); points=sorted(cells); rng=random.Random(731130)
+    groups=[[],[],[]]; seen=set()
+    for group in groups:
+        for attempt in range(10000):
+            if len(group)>=8: break
+            start,goal=rng.sample(points,2)
+            pair=tuple(sorted((start,goal)))
+            if pair in seen or abs(start[0]-goal[0])+abs(start[1]-goal[1])<18: continue
+            path,_=route_search(cells,start,goal,1.0)
+            if not path: continue
+            seen.add(pair); group.append((start,goal))
+        if len(group)!=8: raise RuntimeError("Insufficient distinct reachable scenarios")
+    train,validation,test=groups
+    btrain,bval,btest=[benchmark_routes(cells,c,0.0) for c in groups]
+    assert btrain['valid'] and bval['valid'] and btest['valid']
+    weight=0.0; tbest=btrain; vbest=bval; history=[]
+    for generation in range(min(4,max(1,generations))):
+        delta=(.5,.5,.25,.125)[generation]
+        candidates=sorted({max(0,min(2.0,weight+change)) for change in (-delta,delta,2*delta)}-{weight})
+        scores=[(benchmark_routes(cells,train,w,btrain['lengths']),w) for w in candidates]
+        viable=[(s,w) for s,w in scores if s['valid'] and s['expanded']<tbest['expanded']]
+        accepted=False; proposed=weight
+        if viable:
+            score,proposed=min(viable,key=lambda sw:(sw[0]['expanded'],sw[1]))
+            val=benchmark_routes(cells,validation,proposed,bval['lengths'])
+            if val['valid'] and val['expanded']<=vbest['expanded']:
+                weight,tbest,vbest,accepted=proposed,score,val,True
+        history.append({'generation':generation+1,'candidates':len(candidates),
+                        'proposed':proposed,'weight':weight,'accepted':accepted,
+                        'train':tbest['expanded'],'validation':vbest['expanded']})
+    final=benchmark_routes(cells,test,weight,btest['lengths'])
+    promoted=final['valid'] and final['expanded']<btest['expanded']
+    if not promoted: weight=0.; final=btest
+    return {'weight':weight,'promoted':bool(promoted),'history':history,
+            'baseline':btest['expanded'],'final':final['expanded'],
+            'steps':sum(btest['lengths']),'cases':len(test),
+            'train_baseline':btrain['expanded'],'validation_baseline':bval['expanded']}
+
+
+def mission_route(world):
+    """Pilot remains in control. New routes require equal length to optimal A*."""
+    cells=passable(world)
+    target=next((n for n in NODES if n[0] not in world.collected and n[0] in 'NQ'),NODES[2])
+    start=(int(world.x),int(world.y)); goal=(int(target[2]),int(target[3]))
+    if start not in cells: return [],0,False
+    weight=world.rsi['weight'] if world.rsi and world.rsi['promoted'] else 1.0
+    key=(start,goal,weight)
+    if world.nav_cache and world.nav_cache[0]==key: return world.nav_cache[1]
+    path,work=route_search(cells,start,goal,weight)
+    optimal,reference_work=route_search(cells,start,goal,1.)
+    adopted=bool(path and len(path)==len(optimal) and work<=reference_work)
+    result=(path,work,True) if adopted else (optimal,reference_work,False)
+    world.nav_cache=(key,result)
+    return result
+
+
+def rsi_lines(report):
+    before,after=report['baseline'],report['final']
+    gain=(1-after/before)*100 if before else 0
+    def bar(v): return '#' * max(1,round(28*v/max(1,before)))
+    out=[
+        '       .--------------.      .--------------.',
+        '       |   OBSERVE    |----->|   CANDIDATE  |',
+        "       '------.-------'      '-------.------'",
+        '              ^                     |',
+        '              |    [VALIDATION] <---+',
+        '              |          |',
+        '              +--- [ACCEPT / RETAIN] +----> CL1 MAP',
+        '',
+        '   GENERATION  CANDIDATES   WEIGHT     TRAIN EXPANDED',
+    ]
+    for g in report['history']:
+        out.append(f"     {g['generation']:02d}           {g['candidates']}        {g['weight']:5.3f}       {g['train']:6d}  "+('ACCEPT' if g['accepted'] else 'RETAIN'))
+    out.extend(['',
+        '   WITHHELD FINAL TEST / 8 ROUTES (DIJKSTRA BASELINE)',
+        f'   BEFORE {bar(before):28s} {before:6d}',
+        f'   AFTER  {bar(after):28s} {after:6d}',
+        f'   Search expansions reduced: {gain:.1f}%  |  Path steps: {report["steps"]} (unchanged)',
+        '   POLICY: '+('PROMOTED' if report['promoted'] else 'BASELINE RETAINED')+f'  |  weight={report["weight"]:.3f}',
+        '   + = validated route on city map',
+        '   Offline simulated optimization; not LLM weight training or a singularity.',
+    ])
+    return out
 
 
 class Frame:
@@ -238,6 +369,9 @@ def minimap(world,w=25,h=13):
         rows.append(row)
     def place(x,y,label):
         i,j=min(w-1,int(x*w/SIZE)),min(h-1,int(y*h/SIZE)); rows[j][i]=label
+    if world.rsi:
+        route,_,_=mission_route(world)
+        for x,y in route: place(x+.5,y+.5,'+')
     for key,name,x,y,c in NODES: place(x,y,key)
     for e in world.entities: place(*world.location(e),'o')
     place(world.x,world.y,'@')
@@ -261,7 +395,7 @@ def compose(world,w,h):
         my=max(4,min(13,h-14))+3
         for j,(key,name,*_) in enumerate(NODES):
             if my+j<h-4: frame.text(sx,my+j,key+' '+name,GOLD if key in world.collected else CYAN)
-        if my+5<h-4: frame.text(sx,my+5,'@ PILOT  o ROBOT',WHITE)
+        if my+5<h-4: frame.text(sx,my+5,'@ PILOT o ROBOT + ROUTE' if world.rsi else '@ PILOT  o ROBOT',WHITE)
         if my+7<h-4:
             frame.text(sx,my+7,'DIRECTION TO NODE',CYAN)
             target=next((n for n in NODES if n[0] not in world.collected and n[0] in 'NQ'), NODES[2])
@@ -277,7 +411,7 @@ def compose(world,w,h):
     frame.text(0,h-4,status[:w],GOLD)
     frame.text(0,h-3,world.log[-1][:w],NEON)
     frame.text(0,h-2,'WASD move | arrows rotate/move | E interact | M Matrix | V view | 0-4 CCTV'[:w],WHITE)
-    frame.text(0,h-1,'F map | I data ontology | B pilot | Q quit  //  OFFLINE SYNTHETIC WORLD'[:w],DIM)
+    frame.text(0,h-1,'R RSI lab | F map | I ontology | B pilot | Q quit // OFFLINE SIM'[:w],DIM)
     return frame
 
 
@@ -295,6 +429,14 @@ def check():
     assert math.isclose(sum(x*x for x in w.audit[0]['samples']['Q']['amplitudes']),1)
     p=w.location(w.entities[0]); w.update(.5); assert p!=w.location(w.entities[0])
     assert '@' in ''.join(minimap(w))
+    w.rsi=rsi_optimize(w)
+    assert w.rsi['promoted'] and w.rsi['final']<w.rsi['baseline']
+    assert all(a['train']>=b['train'] for a,b in zip(w.rsi['history'],w.rsi['history'][1:]))
+    route,_,_=mission_route(w)
+    assert route and all(p in passable(w) for p in route)
+    assert len(route)==len(route_search(passable(w),route[0],route[-1],1.0)[0])
+    assert '+' in ''.join(minimap(w,72,36))
+    print('PASS: RSI candidate generation, train/validation/final test, optimal route guard, map overlay')
     print('PASS: ASCII geometry, five cameras, matrix overlay, movement, ontology mission, robot telemetry, map')
 
 
@@ -314,7 +456,7 @@ def ui(scr):
         palette=[curses.COLOR_GREEN,curses.COLOR_WHITE,curses.COLOR_CYAN,curses.COLOR_YELLOW,curses.COLOR_MAGENTA,curses.COLOR_BLUE,curses.COLOR_WHITE,curses.COLOR_WHITE]
         for i,col in enumerate(palette,1):
             if i<curses.COLOR_PAIRS: curses.init_pair(i,col,bg)
-    w=World(); last=time.monotonic(); full=False; inspect=False
+    w=World(); last=time.monotonic(); full=False; inspect=False; lab=False
     def out(row,col,s,color):
         try:
             attr=curses.color_pair(color) if curses.has_colors() and color<curses.COLOR_PAIRS else 0
@@ -327,6 +469,19 @@ def ui(scr):
         h,ww=scr.getmaxyx(); ww-=1
         scr.erase()
         if h<18 or ww<60: out(0,0,'Resize terminal to at least 61 x 18; Q quits.',WHITE)
+        elif lab and w.rsi:
+            out(0,0,'XUNIA // RSI SINGULARITY LAB | VERIFIED POLICY SEARCH',CYAN)
+            lines=rsi_lines(w.rsi)
+            if h<25:
+                lines=['GENERATE -> VALIDATE -> ACCEPT OR RETAIN','',
+                       f"Withheld test: {w.rsi['baseline']} -> {w.rsi['final']} search expansions",
+                       f"Path steps: {w.rsi['steps']} (unchanged)",
+                       f"Policy weight: {w.rsi['weight']:.3f}",
+                       'Result: '+('PROMOTED' if w.rsi['promoted'] else 'BASELINE RETAINED'),
+                       '','GEN  CANDIDATES  TRAIN EXPANSIONS  DECISION']+[f"{g['generation']:02d}   {g['candidates']}           {g['train']:6d}           "+('ACCEPT' if g['accepted'] else 'RETAIN') for g in w.rsi['history']]+['','Classical route optimization; no LLM training.']
+            for i,line in enumerate(lines[:h-2]):
+                out(i+1,0,line[:ww],GOLD if 'BEFORE' in line or 'AFTER' in line else NEON)
+            out(h-1,0,'R return  |  B city  |  F route map  |  Q quit',WHITE)
         elif inspect:
             out(0,0,'XUNIA // NQ ONTOLOGY INSPECTOR  |  I to return',CYAN)
             lines=['  [NeuralSample]----.', '                    +----[CL1]----[AuditEvent]', "  [QuantumSample]---'",'',
@@ -353,6 +508,7 @@ def ui(scr):
                     out(j,i,''.join(row[i:end]),c); i=end
         scr.refresh(); k=scr.getch()
         if k in (ord('q'),ord('Q'),27): return
+        if (lab or inspect or full) and k in (ord('w'),ord('W'),ord('a'),ord('A'),ord('s'),ord('S'),ord('d'),ord('D'),curses.KEY_UP,curses.KEY_DOWN,curses.KEY_LEFT,curses.KEY_RIGHT,ord('e'),ord('E')): continue
         if k in (ord('w'),ord('W'),curses.KEY_UP): w.move(.65)
         elif k in (ord('s'),ord('S'),curses.KEY_DOWN): w.move(-.65)
         elif k in (ord('a'),ord('A')): w.move(side=-.65)
@@ -361,16 +517,23 @@ def ui(scr):
         elif k==curses.KEY_RIGHT: w.yaw+=.13
         elif k in (ord('e'),ord('E')): w.interact()
         elif k in (ord('m'),ord('M')): w.matrix=not w.matrix
-        elif k in (ord('v'),ord('V')): w.first=not w.first; w.camera=0; full=False
-        elif k in (ord('f'),ord('F')): full=not full; inspect=False
-        elif k in (ord('i'),ord('I')): inspect=not inspect; full=False
-        elif k in (ord('b'),ord('B')): w.camera=0; full=False; inspect=False
-        elif ord('0')<=k<=ord('4'): w.camera=k-ord('0'); full=False; inspect=False
+        elif k in (ord('v'),ord('V')): w.first=not w.first; w.camera=0; full=False; inspect=False; lab=False
+        elif k in (ord('f'),ord('F')): full=not full; inspect=False; lab=False
+        elif k in (ord('i'),ord('I')): inspect=not inspect; full=False; lab=False
+        elif k in (ord('r'),ord('R')):
+            lab=not lab; full=False; inspect=False
+            if lab and w.rsi is None:
+                scr.erase(); out(0,0,'RSI // Testing bounded candidate policies...',CYAN); scr.refresh()
+                w.rsi=rsi_optimize(w); w.nav_cache=None
+                w.log.append('RSI: verified route policy ready. F shows route.' if w.rsi['promoted'] else 'RSI: baseline retained.')
+        elif k in (ord('b'),ord('B')): w.camera=0; full=False; inspect=False; lab=False
+        elif ord('0')<=k<=ord('4'): w.camera=k-ord('0'); full=False; inspect=False; lab=False
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--self-test',action='store_true'); p.add_argument('--preview',action='store_true'); p.add_argument('--normal',action='store_true',help='show normal palette in preview'); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--self-test',action='store_true'); p.add_argument('--rsi-benchmark',action='store_true'); p.add_argument('--preview',action='store_true'); p.add_argument('--normal',action='store_true',help='show normal palette in preview'); a=p.parse_args()
     if a.self_test: check(); return
+    if a.rsi_benchmark: print('XUNIA // RSI SINGULARITY LAB'); print('\n'.join(rsi_lines(rsi_optimize(World())))); return
     if a.preview:
         w=World(); w.matrix=not a.normal; print('\n'.join(compose(w,132,43).lines())); return
     import curses
