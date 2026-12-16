@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import socket
 import stat
@@ -38,12 +39,39 @@ def free(path):
 def fmt(n):
     return f"{n/GIB:.2f} GiB"
 
+BLOB_NAME = re.compile(r"sha256-[0-9a-f]{64}\Z")
+FILE_KINDS = ("file", "manifest_link")
+
+def manifest_alias(root, path, rel, link_stat):
+    """Ollama v0.40+ aliases are relative links to content-addressed manifest blobs.
+    Permit ONLY this exact internal layout; never dereference an outside or chained link.
+    """
+    parts=Path(rel).parts
+    if len(parts)<5 or parts[0]!="manifests-v2":
+        raise GuardError(f"Unexpected symbolic link outside manifests-v2: {path}")
+    raw=os.readlink(path)
+    if os.path.isabs(raw):
+        raise GuardError(f"Absolute manifest link needs manual review: {path}")
+    root_abs=Path(os.path.abspath(root))
+    target=Path(os.path.abspath(path.parent/raw))
+    blobs=root_abs/"blobs"
+    if target.parent!=blobs or not BLOB_NAME.fullmatch(target.name):
+        raise GuardError(f"Manifest alias does not point into the canonical blobs directory: {path}")
+    if not stat.S_ISDIR(blobs.lstat().st_mode):
+        raise GuardError("Canonical blobs directory is not a real directory.")
+    ts=target.lstat()
+    if not stat.S_ISREG(ts.st_mode):
+        raise GuardError(f"Manifest alias target is not a regular file: {path}")
+    # Link metadata and raw target are included in the source snapshot for mutation detection.
+    return ("manifest_link",ts.st_size,link_stat.st_mtime_ns,link_stat.st_ino,link_stat.st_dev,
+            raw,str(target.relative_to(root_abs)))
+
 def inventory(root):
-    """Do not follow links or touch unusual files; detect mutations during copy."""
+    """Snapshot regular contents and narrowly approved Ollama v2 manifest aliases."""
     if not root.is_dir() or root.is_symlink():
         raise GuardError(f"Expected a real directory: {root}")
-    result = {}
-    for dirpath, dirs, files in os.walk(root, followlinks=False, onerror=lambda e: (_ for _ in ()).throw(e)):
+    result={}
+    for dirpath, dirs, files in os.walk(root,followlinks=False,onerror=lambda e: (_ for _ in ()).throw(e)):
         here=Path(dirpath)
         for name in sorted(dirs + files):
             path=here/name
@@ -53,8 +81,10 @@ def inventory(root):
                 result[rel]=("dir",0,s.st_mtime_ns,s.st_ino,s.st_dev)
             elif stat.S_ISREG(s.st_mode):
                 result[rel]=("file",s.st_size,s.st_mtime_ns,s.st_ino,s.st_dev)
+            elif stat.S_ISLNK(s.st_mode):
+                result[rel]=manifest_alias(root,path,rel,s)
             else:
-                raise GuardError(f"Unexpected link or special file: {path}")
+                raise GuardError(f"Unexpected special file: {path}")
     return result
 
 def file_digest(path):
@@ -78,9 +108,11 @@ def copy_verified(src, dest, original, guard, event):
     total=sum(v[1] for v in original.values())
     done=0
     for rel,v in sorted(original.items()):
-        if v[0]!="file":
+        if v[0] not in FILE_KINDS:
             continue
-        source=src/rel
+        # Materialize verified v2 aliases as regular-file manifests. Ollama supports
+        # this fallback on drives such as exFAT which cannot store POSIX symlinks.
+        source=src/(v[6] if v[0]=="manifest_link" else rel)
         target=dest/rel
         for attempt in range(2):
             guard()
@@ -97,6 +129,10 @@ def copy_verified(src, dest, original, guard, event):
                     out.flush()
                     os.fsync(out.fileno())
                 guard()
+                if v[0]=="manifest_link":
+                    expected=Path(v[6]).name.removeprefix("sha256-")
+                    if h.hexdigest()!=expected:
+                        raise GuardError(f"Manifest alias backing blob does not match its content-addressed digest: {rel}")
                 if target.stat().st_size==v[1] and file_digest(target)==h.hexdigest():
                     hashes[rel]=h.hexdigest()
                     break
@@ -119,9 +155,10 @@ def verify_tree(dest, original, hashes, guard, *, deep):
     if set(current)!=set(original):
         raise GuardError("Destination file/directory set differs from source.")
     for rel,v in original.items():
-        if current[rel][:2]!=v[:2]:
+        expected=("file" if v[0]=="manifest_link" else v[0],v[1])
+        if current[rel][:2]!=expected:
             raise GuardError(f"Destination type or size differs: {rel}")
-        if deep and v[0]=="file":
+        if deep and v[0] in FILE_KINDS:
             guard()
             if file_digest(dest/rel)!=hashes[rel]:
                 raise GuardError(f"Destination checksum changed: {rel}")
@@ -315,9 +352,10 @@ def main():
         raise GuardError("The model store is not on the Mac data volume. No internal-space migration needed.")
     original=inventory(src)
     total=sum(v[1] for v in original.values())
-    if not total or not any(v[0]=="file" and p.startswith("manifests/") for p,v in original.items()):
+    if not total or not any(v[0] in FILE_KINDS and p.startswith(("manifests/","manifests-v2/")) for p,v in original.items()):
         raise GuardError("No recognized Ollama manifests in source. Stop.")
-    say(f"Model store: {fmt(total)} logical bytes across {sum(v[0]=='file' for v in original.values())} files.")
+    say(f"Model store: {fmt(total)} logical bytes across {sum(v[0] in FILE_KINDS for v in original.values())} files.")
+    say(f"Verified-path v2 aliases detected: {sum(v[0]=='manifest_link' for v in original.values())}; portable manifest copies will preserve their content.")
     say("Preserved: .git, .config, .gpt-doug, .openclaw, Documents, other app data.")
     if not args.apply:
         say("PLAN ONLY — no writes. Run again with --apply when ready.")
@@ -384,7 +422,7 @@ def main():
     if candidate!=ref:
         raise GuardError("External Ollama model names or IDs differ. Original retained.")
     say(f"PASS: all {len(ref)} model names and IDs match the original.")
-    event("external_verified",models=len(ref),files=len(hashes),logical_bytes=total)
+    event("external_verified",models=len(ref),files=len(hashes),logical_bytes=total,materialized_aliases=sum(v[0]=="manifest_link" for v in original.values()))
     ensure_idle()
     if inventory(src)!=original:
         raise GuardError("Original model store changed before switch. Original retained.")
@@ -460,16 +498,26 @@ def self_test():
         (src/"blobs").mkdir();(src/"manifests").mkdir()
         (src/"blobs"/"sha256-fixture").write_bytes(b"hello XUNIA"*100)
         (src/"manifests"/"custom").write_bytes(b"custom model test")
+        manifest=b'{"schemaVersion":2,"layers":[]}'
+        digest=hashlib.sha256(manifest).hexdigest()
+        blob=src/"blobs"/("sha256-"+digest)
+        blob.write_bytes(manifest)
+        v2=src/"manifests-v2"/"ollama.com"/"library"/"custom"/"latest"
+        v2.parent.mkdir(parents=True)
+        v2.symlink_to(os.path.relpath(blob,v2.parent))
         original=inventory(src)
+        assert original[str(v2.relative_to(src))][0]=="manifest_link"
         target=root/"external"
         events=[]
         hashes=copy_verified(src,target,original,lambda:None,lambda k,**v:events.append(k))
         verify_tree(target,original,hashes,lambda:None,deep=True)
+        copied=target/v2.relative_to(src)
+        assert copied.is_file() and not copied.is_symlink() and copied.read_bytes()==manifest
         backup=root/"backup"
         switch_link(src,target,backup)
         assert src.is_symlink() and (src/"manifests"/"custom").read_bytes()==b"custom model test"
         restore_link(src,target,backup)
-        assert not src.is_symlink() and not backup.exists()
+        assert not src.is_symlink() and not backup.exists() and v2.is_symlink() and v2.read_bytes()==manifest
         f=target/"blobs"/"sha256-fixture"
         f.write_bytes(b"x"*f.stat().st_size)
         try:
@@ -498,7 +546,35 @@ def self_test():
             pass
         else:
             raise AssertionError("unexpected link was not rejected")
-        say("PASS: verified copy, model-path swap, rollback, same-size corruption rejection, bounded copy retry, link guard; user data untouched.")
+        # Reject lookalike aliases with an outside/chained target or an invalid digest.
+        outside=root/"outside";outside.write_bytes(b"outside data")
+        escape=v2.parent/"escape"
+        escape.symlink_to(os.path.relpath(outside,escape.parent))
+        try:
+            inventory(src)
+        except GuardError:
+            pass
+        else:
+            raise AssertionError("external symlink was accepted")
+        escape.unlink()
+        chained=src/"blobs"/("sha256-"+"0"*64)
+        chained.symlink_to(blob)
+        escape.symlink_to(os.path.relpath(chained,escape.parent))
+        try:
+            inventory(src)
+        except GuardError:
+            pass
+        else:
+            raise AssertionError("chained manifest link was accepted")
+        escape.unlink();chained.unlink()
+        blob.write_bytes(b"x"*len(manifest))
+        try:
+            copy_verified(src,root/"bad-digest",inventory(src),lambda:None,lambda k,**v:events.append(k))
+        except GuardError:
+            pass
+        else:
+            raise AssertionError("forged content-addressed manifest was accepted")
+        say("PASS: regular files + Ollama manifests-v2, portable aliases, verified copy, rollback, malformed/outside/chained link rejection, content-digest guard, bounded retry; user data untouched.")
 
 if __name__=="__main__":
     try:
