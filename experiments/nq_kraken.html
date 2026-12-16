@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XUNIA / KRAKEN — Matrix City</title>
+<style>
+:root{color-scheme:dark;--green:#82ffb4;--cyan:#85dfe3;--muted:#6b9588;--line:#234237;--black:#030907}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--black);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c9e5dc}
+body{display:flex;flex-direction:column}.top{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:#06100d;gap:12px}.wordmark{font-weight:850;font-size:17px;letter-spacing:3px;color:#e1fff2}.sub{font-size:10px;color:var(--muted);letter-spacing:1.8px;margin-top:4px}.topright{display:flex;align-items:center;gap:12px;color:var(--green);font-size:11px}.lamp{height:7px;width:7px;background:var(--green);box-shadow:0 0 12px var(--green);display:inline-block;border-radius:50%;margin-right:8px}
+.screen{position:relative;flex:1;min-height:0;overflow:hidden;background:#030907}#scene{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0001,transparent 20%,transparent 65%,#0006);box-shadow:inset 0 0 80px #0008}.overlay{position:absolute;z-index:1;pointer-events:none}
+.left{top:20px;left:20px;width:238px;padding:12px 13px;background:#06100de0;border:1px solid var(--line);border-left:2px solid #68f4ac}.right{top:20px;right:20px;width:226px;background:#06100de8;border:1px solid var(--line);padding:12px}.eyebrow{color:var(--muted);font-size:10px;letter-spacing:1.3px;margin-bottom:8px}.mission{font-size:13px;line-height:1.5;color:#e2fff4}.section{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}.kpi{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;white-space:nowrap}.kpi span{color:var(--muted)}.kpi b{color:var(--green);font-weight:500}.progress{height:3px;background:#1a342a;margin:5px 0 10px}.progress div{height:100%;background:var(--green);transition:width .2s}.events{font-size:10px;line-height:1.5;color:#a2c2b4;word-break:break-word}.events div{margin:6px 0}.events div:last-child{color:var(--green)}#map{width:200px;height:150px;display:block;margin:7px 0}.legend{font-size:10px;color:var(--muted);line-height:1.6}.location{bottom:18px;left:20px;display:flex;gap:12px;align-items:end}.locname{font-size:clamp(15px,2.3vw,30px);font-weight:800;color:#e7fff0;letter-spacing:2px;text-shadow:0 0 16px #60ffab66}.locinfo{font-size:10px;color:#98cdb6;margin-top:4px}.crosshair{top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;color:#8dffda5c;text-align:center;font-size:20px}
+.footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#06100d;border-top:1px solid var(--line);flex-wrap:wrap}.actions{display:flex;gap:6px;flex-wrap:wrap}button{font-size:11px;font-family:inherit;border:1px solid #325b48;background:#0a1b15;color:#bfe5d3;padding:9px 10px;cursor:pointer;border-radius:2px;white-space:nowrap}button:hover,button:focus-visible{border-color:#85ffb7;color:white;outline:none}button.on{border-color:#77ffad;color:#a1ffbd;background:#123221}button.primary{background:#9effbb;color:#042011;font-weight:bold;border-color:#afffc6}.keys{color:#769f8e;font-size:10px;letter-spacing:.1px}.key{color:#c1e7d1}.tour .left,.tour .right{opacity:.72}.hidehud .left,.hidehud .right,.hidehud .location,.hidehud .crosshair{display:none}
+.modal{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:16px;background:#020704de}.modal[hidden]{display:none}.modalbox{width:min(740px,96vw);max-height:95%;overflow:auto;border:1px solid #4f916d;background:#07130e;padding:20px;box-shadow:0 20px 100px #000}.modalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.modalhead h2{font-size:15px;color:#a3ffd1;margin:0;letter-spacing:2px}.modal pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;color:#98f8be;margin:0}.hint{font-size:10px;color:var(--muted);margin-top:12px}
+@media(max-width:700px){.top{padding:0 10px}.wordmark{font-size:13px;letter-spacing:1px}.sub,.topright #fps{display:none}.left{left:8px;top:8px;width:155px;padding:8px;font-size:10px}.right{right:8px;top:8px;width:128px;padding:8px}.right #map{width:110px;height:98px}.events{display:none}.location{left:8px;bottom:8px}.footer{padding:6px}.keys{display:none}button{padding:7px;font-size:10px}.right .legend{font-size:9px}.mission{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="wordmark">XUNIA / KRAKEN</div><div class="sub">NQ–CL1 / SOVEREIGN DIGITAL TWIN</div></div><div class="topright"><span><i class="lamp"></i><span id="status">SIMULATION</span></span><span id="fps">-- FPS</span><button id="full" title="Fullscreen">FULLSCREEN</button></div></header>
+<main class="screen" id="screen">
+<canvas id="scene" aria-label="Interactive ASCII Matrix City"></canvas>
+<div class="left overlay"><div class="eyebrow">KRAKEN / COORDINATION</div><div class="mission" id="mission">Route neural and quantum samples to CL1.</div><div class="section"><div class="kpi"><span>SWARM UNITS</span><b id="units">4 / 4</b></div><div class="kpi"><span>LINKS VALIDATED</span><b id="links">0</b></div><div class="kpi"><span>RSI POLICY</span><b id="policy">A* / GUARD</b></div><div class="progress"><div id="progress" style="width:0%"></div></div><div class="eyebrow">EVENT TRACE</div><div class="events" id="events"></div></div></div>
+<div class="right overlay"><div class="eyebrow">CITY GRID / NORTH</div><canvas id="map" width="200" height="150"></canvas><div class="legend">@ pilot &nbsp; + swarm route<br>N neural &nbsp; Q quantum<br>C CL1 &nbsp; O ontology &nbsp; X cloud</div><div class="section"><div class="kpi"><span>GRID</span><b id="coords">--</b></div><div class="kpi"><span>VIEW</span><b id="view">PILOT</b></div></div></div>
+<div class="crosshair overlay">+</div><div class="location overlay"><div><div class="locname" id="locname">MATRIX CITY</div><div class="locinfo" id="locinfo">CL1 // THIRD PERSON · FREE ROAM</div></div></div>
+<div class="modal" id="modal" hidden><div class="modalbox"><div class="modalhead"><h2>NQ / ONTOLOGY & RSI</h2><button id="close">CLOSE</button></div><pre id="inspector"></pre><div class="hint">All entities, data and cameras are synthetic and operate entirely in this browser.</div></div></div>
+</main>
+<footer class="footer"><div class="actions"><button id="release" class="primary">PAUSE KRAKEN</button><button id="tour" class="on">CINEMATIC</button><button id="camera">CAMERA</button><button id="matrix" class="on">MATRIX</button><button id="inspect">ONTOLOGY / RSI</button><button id="hud">HUD</button></div><div class="keys"><span class="key">WASD</span> move · <span class="key">← → / DRAG</span> look · <span class="key">1–4</span> CCTV · <span class="key">0</span> pilot</div></footer>
+<script>
+'use strict';
+const SIZE=84, BLOCK=14, TAU=Math.PI*2;
+const nodes=[
+ {id:'N',name:'NEURAL ARCHIVE',x:30.5,y:16.5,c:'#7effd0'},
+ {id:'Q',name:'QUANTUM LAB',x:58.5,y:16.5,c:'#bd9dff'},
+ {id:'O',name:'ONTOLOGY GATE',x:16.5,y:44.5,c:'#d6e49b'},
+ {id:'X',name:'NXYZ CLOUD',x:72.5,y:44.5,c:'#72c8ff'},
+ {id:'C',name:'CL1 CORE',x:44.5,y:44.5,c:'#afffd4'}
+];
+const droneArt=['  .-o-+-o-.  ','<=|[ NQ ]|=>','  \\_o===o_/  '];
+const androidArt=['  .--.  ','  |[]|  ',' /|==|\\ ','o |<>| o','  |==|  ','  /  \\  ',' _|  |_ '];
+const mechArt=['        .-======-.        ','       /__|NQ|__\\       ','       |[]|==|[]|        ','     __\\__|--|__/__      ','  .-\'/==|======|==\\\'-.   ',' /##/||_|[CL1]_|_||\\##\\  ','|##| ||/|==<>==|\\|| |##|','|##|  \\|==||==|//  |##|','|OO|   \'|:====:|\'   |OO|','|::|   /|______|\\   |::|',' \'--\' /###\\__/###\\ \'--\' ','      |###|  |###|       ','      |:::|  |:::|       ','     _|###|  |###|_      ','    /____/    \\____\\    '];
+const rng=(seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296})(129119);
+const grid=Array.from({length:SIZE},()=>Array(SIZE).fill(null));
+let buildingID=0;
+for(let by=0;by<SIZE;by+=BLOCK)for(let bx=0;bx<SIZE;bx+=BLOCK){
+  const central=bx>=28&&bx<=56&&by>=14&&by<=56;
+  const plans=[[6,6,4,7],[11,6,3,3],[11,10,3,4]];
+  for(const [ox,oy,sx,sy] of plans){
+    if(rng()<.16)continue;
+    const b={id:++buildingID,height:4+rng()*11+(central?6:0),tone:Math.floor(rng()*4),x:bx+ox,y:by+oy};
+    for(let y=by+oy;y<Math.min(SIZE,by+oy+sy);y++)for(let x=bx+ox;x<Math.min(SIZE,bx+ox+sx);x++)grid[y][x]=b;
+  }
+}
+// Open CL1 civic plaza creates a broad cinematic skyline and continuous floor.
+function plaza(x,y){return x>=24&&x<42&&y>=27&&y<49}
+for(let y=27;y<49;y++)for(let x=24;x<42;x++)grid[y][x]=null;
+function block(x,y){return x>=0&&y>=0&&x<SIZE&&y<SIZE?grid[Math.floor(y)][Math.floor(x)]:null}
+function road(x,y){return x%BLOCK<5||y%BLOCK<5}
+function free(x,y){return x>.65&&y>.65&&x<SIZE-.65&&y<SIZE-.65&&[[0,0],[.25,0],[-.25,0],[0,.25],[0,-.25]].every(([a,b])=>!block(x+a,y+b))}
+const idx=(x,y)=>y*SIZE+x, xy=k=>[k%SIZE,Math.floor(k/SIZE)];
+const pass=new Uint8Array(SIZE*SIZE);
+for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)pass[idx(x,y)]=free(x+.5,y+.5)?1:0;
+// Binary heap for deterministic, efficient A*.
+class Heap{constructor(){this.a=[]}push(n){let i=this.a.length;this.a.push(n);while(i){let p=(i-1)>>1;if(this.a[p][0]<=n[0])break;this.a[i]=this.a[p];i=p}this.a[i]=n}pop(){let a=this.a,r=a[0],last=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&a[j+1][0]<a[j][0])j++;if(a[j][0]>=last[0])break;a[i]=a[j];i=j}a[i]=last}return r}get length(){return this.a.length}}
+function search(start,goal,weight=1){
+ const s=idx(Math.floor(start.x),Math.floor(start.y)),g=idx(Math.floor(goal.x),Math.floor(goal.y));
+ if(!pass[s]||!pass[g])return {path:[],expanded:0};
+ const cost=new Int32Array(SIZE*SIZE).fill(1e9),prev=new Int32Array(SIZE*SIZE).fill(-1),open=new Heap();
+ const [gx,gy]=xy(g),h=k=>{const [x,y]=xy(k);return Math.abs(x-gx)+Math.abs(y-gy)};
+ cost[s]=0;open.push([weight*h(s),s,0]);let expanded=0;
+ while(open.length){const [,p,c]=open.pop();if(c!==cost[p])continue;expanded++;if(p===g){let route=[];for(let t=p;t!==-1;t=prev[t]){const [x,y]=xy(t);route.push({x:x+.5,y:y+.5});}return {path:route.reverse(),expanded}}
+  let [x,y]=xy(p);for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){if(nx<0||ny<0||nx>=SIZE||ny>=SIZE)continue;let k=idx(nx,ny);if(!pass[k]||c+1>=cost[k])continue;cost[k]=c+1;prev[k]=p;open.push([c+1+weight*h(k)+h(k)*1e-5,k,c+1])}
+ }
+ return {path:[],expanded};
+}
+const core=nodes[4], units=nodes.slice(0,4).map((n,i)=>({id:['ZYRA-A01','VIRGINIA-D01','TITAN-M02','DOUG-A04'][i],kind:['ANDROID','DRONE','MECH','ANDROID'][i],home:n,x:n.x,y:n.y,c:n.c,speed:i===1?7:4.5,route:[],at:0,leg:'DELIVER',links:0}));
+const player={x:30.5,y:37.5,a:-Math.PI/2};
+const world={active:true,cinematic:true,matrix:true,camera:0,hud:true,t:0,links:0,audit:[],events:[],weight:1,baseline:0,optimized:0,steps:0,guardPass:true};
+const $=id=>document.getElementById(id);
+function event(msg){world.events.push(msg);world.events=world.events.slice(-4);$('events').replaceChildren(...world.events.map(s=>{const div=document.createElement('div');div.textContent='> '+s;return div}))}
+function validPath(route){return route.length>0&&route.every((p,i)=>free(p.x,p.y)&&(!i||Math.abs(p.x-route[i-1].x)+Math.abs(p.y-route[i-1].y)===1))}
+function plan(unit,goal){
+ const candidate=search(unit,goal,world.weight),reference=search(unit,goal,1);
+ const safe=validPath(candidate.path)&&candidate.path.length===reference.path.length;
+ unit.route=(safe?candidate:reference).path;unit.at=1;return safe;
+}
+function bench(){
+ const points=[];for(let k=0;k<pass.length;k++)if(pass[k]){let [x,y]=xy(k);points.push({x:x+.5,y:y+.5})}
+ let seed=934512;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const seen=new Set(),groups=[[],[],[]],sizes=[6,6,8];
+ for(let i=0;i<groups.length;i++){for(let k=0;k<10000&&groups[i].length<sizes[i];k++){let a=points[Math.floor(rnd()*points.length)],b=points[Math.floor(rnd()*points.length)];let id=[idx(a.x|0,a.y|0),idx(b.x|0,b.y|0)].sort((x,y)=>x-y).join(':');if(seen.has(id)||Math.abs(a.x-b.x)+Math.abs(a.y-b.y)<18||!search(a,b,1).path.length)continue;seen.add(id);groups[i].push([a,b])}if(groups[i].length!==sizes[i])throw Error('Insufficient simulated route scenarios')}
+ const score=(cases,w,ref)=>{let rs=cases.map(([a,b])=>search(a,b,w));return {expanded:rs.reduce((s,r)=>s+r.expanded,0),lengths:rs.map(r=>r.path.length),valid:rs.every((r,i)=>validPath(r.path)&&(!ref||r.path.length===ref.lengths[i]))}};
+ const base=groups.map(g=>score(g,0));let wt=0,tbest=base[0],vbest=base[1];world.history=[];
+ for(const [i,delta] of [.5,.5,.25,.125].entries()){
+  const candidates=[...new Set([-delta,delta,delta*2].map(d=>Math.max(0,Math.min(2,wt+d))))].filter(w=>w!==wt);
+  const options=candidates.map(w=>({w,s:score(groups[0],w,base[0])})).filter(o=>o.s.valid&&o.s.expanded<tbest.expanded).sort((a,b)=>a.s.expanded-b.s.expanded||a.w-b.w);
+  let accepted=false;if(options.length){let p=options[0],v=score(groups[1],p.w,base[1]);if(v.valid&&v.expanded<=vbest.expanded){wt=p.w;tbest=p.s;vbest=v;accepted=true}}
+  world.history.push({gen:i+1,weight:wt,accepted,train:tbest.expanded,candidates:candidates.length});
+ }
+ const test=score(groups[2],wt,base[2]),promoted=test.valid&&test.expanded<base[2].expanded;
+ world.weight=promoted?wt:0;world.guardPass=promoted;world.baseline=base[2].expanded;world.optimized=(promoted?test:base[2]).expanded;world.steps=base[2].lengths.reduce((s,n)=>s+n-1,0);return promoted;
+}
+bench();units.forEach(u=>plan(u,core));event('Kraken simulation launched.');event('Four virtual units assigned local routes.');
+function update(dt){
+ world.t+=dt;if(!world.active)return;
+ for(const u of units){let travel=u.speed*dt;
+  while(travel>0&&u.at<u.route.length){const p=u.route[u.at],d=Math.hypot(p.x-u.x,p.y-u.y);if(d<=travel+1e-8){u.x=p.x;u.y=p.y;u.at++;travel-=d}else{u.x+=(p.x-u.x)*travel/d;u.y+=(p.y-u.y)*travel/d;travel=0}}
+  if(u.route.length&&u.at>=u.route.length){if(u.leg==='DELIVER'){u.links++;world.links++;world.audit.push({unit:u.id,object:u.home.id,edge:u.home.name+' -> CL1 -> AuditEvent',tick:Math.round(world.t)});world.audit=world.audit.slice(-64);event(u.id+' linked '+u.home.id+' to CL1');u.leg='RETURN';plan(u,u.home)}else{u.leg='DELIVER';plan(u,core)}}
+ }
+}
+const canvas=$('scene'),ctx=canvas.getContext('2d',{alpha:false}),map=$('map'),mx=map.getContext('2d',{alpha:false});
+let W=0,H=0,C=0,R=0,cw=0,ch=0,dpr=1,colors=[],glyphs=[],depth;
+const bg='#040c09', palette=['#1b4534','#286247','#469975','#73daa2','#86ffb5','#11535c','#54d7dc','#d5ffed','#596b76','#7e88a0','#c1a2f3','#9fb885','#426356'];
+function resize(){const b=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=b.width;H=b.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const font=Math.max(8,Math.min(14,Math.floor(W/118)));cw=font*.602;ch=font*1.19;C=Math.max(24,Math.floor(W/cw));R=Math.max(12,Math.floor(H/ch));ctx.font=font+'px ui-monospace,monospace';ctx.textBaseline='top';depth=new Float32Array(C*R);colors=new Uint8Array(C*R);glyphs=new Array(C*R)}
+function put(x,y,g,c,d=0){x=x|0;y=y|0;if(x<0||y<0||x>=C||y>=R)return;const k=y*C+x;if(d<=depth[k]){glyphs[k]=g;colors[k]=c;depth[k]=d}}
+function text(x,y,s,c,d=0){for(let i=0;i<s.length;i++)put(x+i,y,s[i],c,d)}
+function* trace(x,y,dx,dy){let ix=Math.floor(x),iy=Math.floor(y),sx=dx>0?1:-1,sy=dy>0?1:-1,ddx=Math.abs(1/(dx||1e-10)),ddy=Math.abs(1/(dy||1e-10)),tx=(sx>0?ix+1-x:x-ix)*ddx,ty=(sy>0?iy+1-y:y-iy)*ddy,old=null;for(let n=0;n<180;n++){let t,axis;if(tx<ty){t=tx;tx+=ddx;ix+=sx;axis=0}else{t=ty;ty+=ddy;iy+=sy;axis=1}if(t>65||ix<0||iy<0||ix>=SIZE||iy>=SIZE)return;const b=grid[iy][ix];if(b!==old&&b&&t>.12)yield[t,b,axis];old=b}}
+const cams=[{name:'NEURAL DISTRICT',x:30.5,y:25,a:-Math.PI/2,eye:6.2},{name:'QUANTUM DISTRICT',x:49,y:16.5,a:0,eye:6.2},{name:'CL1 CORE',x:44.5,y:56,a:-Math.PI/2,eye:7.2},{name:'NXYZ CLOUD',x:60,y:44.5,a:0,eye:6.5}];
+function camera(){if(world.camera>0)return cams[world.camera-1];if(world.cinematic){const t=world.t;let a=player.a+Math.sin(t*.13)*.25,back=8;while(back>.6&&!free(player.x-Math.cos(a)*back,player.y-Math.sin(a)*back))back-=.2;return {x:player.x-Math.cos(a)*back,y:player.y-Math.sin(a)*back,a,eye:2.85,name:'CINEMATIC / CL1'}}const a=player.a;let back=6.6;while(back>.6&&!free(player.x-Math.cos(a)*back,player.y-Math.sin(a)*back))back-=.2;return{x:player.x-Math.cos(a)*back,y:player.y-Math.sin(a)*back,a,eye:2.5,name:'PILOT / CL1'}}
+function render(){
+ if(!C||!R)return;
+ depth.fill(1e9);colors.fill(0);glyphs.fill(' ');
+ const v=camera(),ca=Math.cos(v.a),sa=Math.sin(v.a),horizon=R*.36,fx=C*.56,fy=fx*cw/ch;
+ for(let col=0;col<C;col++){
+ const offset=(col-C/2)/fx,dx=ca-sa*offset,dy=sa+ca*offset;
+ for(let row=0;row<R;row++){
+  if(row<horizon){if(world.matrix&&col%5===0){const end=(Math.floor(world.t*9+col*19.7))%Math.max(1,Math.floor(horizon+12)),delta=(end-row+R)%R;if(delta<7){put(col,row,'01'[(col+row+Math.floor(world.t*3))%2],delta===0?3:0,1e8)}}else if((col*83+row*37)%399===0)put(col,row,'.',2,1e8);continue}
+  const z=(row-horizon);if(z<.1)continue;const t=v.eye*fy/z,px=v.x+dx*t,py=v.y+dy*t;if(px<0||py<0||px>=SIZE||py>=SIZE)continue;
+  let lx=px%BLOCK,ly=py%BLOCK,g=' ',color=0;
+  if(plaza(px,py)&&!road(px,py)){let a=px%3,b=py%3;g=a<.12&&b<.12?'+':a<.12?'|':b<.12?'-':(Math.floor(px*2+py*2)%9===0?'.':' ');color=2}
+  else if(road(px,py)){let lane=(Math.abs(lx-2.5)<.11&&ly>=5)||(Math.abs(ly-2.5)<.11&&lx>=5);let edge=(Math.abs(lx-4.95)<.14&&ly>=5)||(Math.abs(ly-4.95)<.14&&lx>=5);let crossing=(lx<5&&ly<5)&&((Math.abs(lx-.4)<.12||Math.abs(lx-4.6)<.12||Math.abs(ly-.4)<.12||Math.abs(ly-4.6)<.12));if(edge){g='.';color=2}else if(lane&&Math.floor(px+py)%3!==0){g='=';color=3}else if(crossing){g='-';color=2}else if((Math.floor(px*3)+Math.floor(py*3))%9===0){g='.';color=0}}
+  else{g=(Math.floor(px*2)%2===0&&Math.floor(py*2)%2===0)?'+':'.';color=1}
+  put(col,row,g,color,t)
+ }
+ for(const [d,b,axis] of trace(v.x,v.y,dx,dy)){
+   let top=Math.floor(horizon-(b.height-v.eye)*fy/d),bottom=Math.floor(horizon+v.eye*fy/d),hit=axis===0?v.y+dy*d:v.x+dx*d;
+   for(let row=Math.max(0,top);row<=Math.min(R-1,bottom);row++){
+    const height=v.eye+(horizon-row)*d/fy,level=height%1.5,along=hit%1,edge=along<.10||along>.92,window=level>.32&&level<1.16&&along>.18&&along<.82,lit=((Math.floor(hit*2)+Math.floor(height*1.7)+b.id)%5!==0);
+    let g=' ',color=d>35?0:1;
+    if(row===top){g='_';color=d<24?3:2}else if(row===bottom){g='_';color=axis?1:2}else if(edge){g='|';color=d<28?2:1}else if(level<.11){g='-';color=d<30?2:1}else if(window&&lit){g=world.matrix?('01'[(col+row+b.id+Math.floor(world.t*1.8))&1]):(d<13?'#':'+');color=d>40?1:(d>22?2:3);if(b.tone===2&&d<30)color=6;else if(b.tone===3&&d<20)color=10}else if(window){g=':';color=0}else if((col+row)%3===0){g='.';color=0}
+    put(col,row,g,color,d)
+   }
+ }
+ }
+ function project(x,y,z){const rx=x-v.x,ry=y-v.y,d=rx*ca+ry*sa;if(d<.4)return null;return [Math.round(C/2+(-rx*sa+ry*ca)*fx/d),Math.round(horizon-(z-v.eye)*fy/d),d]}
+ function sprite(x,y,z,art,height,color){const p=project(x,y,z);if(!p)return;const [sx,sy,d]=p;let n=Math.max(1,Math.min(art.length,Math.round(height*fy/d))),wid=Math.max(...art.map(s=>s.length)),ww=Math.max(2,Math.round(wid*n/art.length));for(let r=0;r<n;r++){let line=art[Math.min(art.length-1,Math.floor(r*art.length/n))].padEnd(wid);for(let j=0;j<ww;j++){let i=Math.min(wid-1,Math.floor(j*wid/ww)),g=line[i];if(g!==' '||line.slice(0,i).trim()&&line.slice(i+1).trim()&&r<n*.68)put(sx-Math.floor(ww/2)+j,sy-n+r,g,color,d-.04)}}}
+ for(const n of nodes){let p=project(n.x,n.y,.6);if(!p)continue;const [x,y,z]=p;if(z<40){text(x-2,y-3,'['+n.id+']',6,z-.02);text(x-1,y-2,'\\|/',4,z-.02);text(x-1,y-1,'-+-',6,z-.02);if(z<16)text(x-Math.floor(n.name.length/2),y-5,n.name,7,z-.02)}}
+ for(const u of units){const art=u.kind==='DRONE'?droneArt:u.kind==='MECH'?mechArt:androidArt;sprite(u.x,u.y,u.kind==='DRONE'?3.3:0,art,u.kind==='MECH'?3.3:2.3,u.kind==='DRONE'?6:4)}
+ sprite(player.x,player.y,0,mechArt,3.5,7);
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(let row=0;row<R;row++){let col=0;while(col<C){const i=row*C+col,c=colors[i];let end=col+1;while(end<C&&colors[row*C+end]===c)end++;let s=glyphs.slice(i,row*C+end).join('');if(s.trim()){ctx.fillStyle=palette[c]||palette[0];ctx.fillText(s,col*cw,row*ch)}col=end}}
+}
+function drawMap(){const w=map.width,h=map.height,sx=w/SIZE,sy=h/SIZE;mx.fillStyle='#07140e';mx.fillRect(0,0,w,h);for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){if(grid[y][x]){mx.fillStyle='#17352a';mx.fillRect(x*sx,y*sy,sx+.3,sy+.3)}}
+ mx.lineWidth=1;for(const u of units){mx.strokeStyle='#3f8861';mx.beginPath();mx.moveTo(u.x*sx,u.y*sy);for(const p of u.route.slice(u.at))mx.lineTo(p.x*sx,p.y*sy);mx.stroke();mx.fillStyle=u.c;mx.fillRect(u.x*sx-1.5,u.y*sy-1.5,3,3)}
+ mx.font='bold 10px monospace';mx.textAlign='center';for(const n of nodes){mx.fillStyle=n.c;mx.fillText(n.id,n.x*sx,n.y*sy-3)}mx.fillStyle='#fff';mx.fillText('@',player.x*sx,player.y*sy);mx.strokeStyle='#78ffc0';mx.beginPath();mx.moveTo(player.x*sx,player.y*sy);mx.lineTo((player.x+Math.cos(player.a)*6)*sx,(player.y+Math.sin(player.a)*6)*sy);mx.stroke()
+}
+const held=new Set();function move(dt){if($('modal').hidden===false)return;let f=(held.has('w')||held.has('arrowup')?1:0)-(held.has('s')||held.has('arrowdown')?1:0),s=(held.has('d')?1:0)-(held.has('a')?1:0),r=(held.has('arrowright')?1:0)-(held.has('arrowleft')?1:0);if(f||s||r){world.cinematic=false;world.camera=0;player.a+=r*dt*1.7;const c=Math.cos(player.a),z=Math.sin(player.a),speed=5.7*dt,nx=player.x+(f*c-s*z)*speed,ny=player.y+(f*z+s*c)*speed;if(free(nx,player.y))player.x=nx;if(free(player.x,ny))player.y=ny;sync()}}
+function sync(){ $('release').textContent=world.active?'PAUSE KRAKEN':'RELEASE KRAKEN';$('tour').classList.toggle('on',world.cinematic);$('matrix').classList.toggle('on',world.matrix);$('screen').classList.toggle('hidehud',!world.hud);$('screen').classList.toggle('tour',world.cinematic);$('status').textContent=world.active?'KRAKEN / SIM ACTIVE':'KRAKEN / SIM PAUSED';$('units').textContent=(world.active?4:0)+' / 4';$('links').textContent=world.links;$('progress').style.width=(world.links%4)*25+'%';$('coords').textContent=player.x.toFixed(1)+','+player.y.toFixed(1);$('view').textContent=world.camera?'CCTV 0'+world.camera:world.cinematic?'CINEMA':'PILOT';$('locname').textContent=world.camera?cams[world.camera-1].name:'MATRIX CITY';$('locinfo').textContent=world.camera?'VIRTUAL CCTV // SYNTHETIC FEED':world.cinematic?'CL1 // CINEMATIC FOLLOW':'CL1 // THIRD PERSON · FREE ROAM';$('policy').textContent=world.guardPass?'w='+world.weight.toFixed(3)+' / GUARD':'BASELINE'}
+function selectCam(i){world.camera=i;world.cinematic=false;sync()}
+function inspector(){const gain=world.baseline?100*(world.baseline-world.optimized)/world.baseline:0;$('inspector').textContent=[
+'   [NEURAL] -------.                 [NXYZ CLOUD]',
+'   [QUANTUM] ------+--> [CL1 CORE] <--[ONTOLOGY]',
+'                          |',
+'                     [AUDIT EVENT]','',
+'BOUNDED RSI / 8 WITHHELD TEST ROUTES',
+'  Dijkstra expansions:   '+world.baseline,
+'  Candidate expansions:  '+world.optimized,
+'  Reduction:             '+gain.toFixed(1)+'%',
+'  Reference path steps:  '+world.steps,
+'  Equal-length guard:    '+(world.guardPass?'PASS':'RETAIN BASELINE'),'','GEN  CANDIDATES  WEIGHT  TRAIN EXPANSIONS  DECISION',...world.history.map(g=>String(g.gen).padStart(2)+'      '+g.candidates+'        '+g.weight.toFixed(3)+'       '+String(g.train).padStart(5)+'       '+(g.accepted?'ACCEPT':'RETAIN')),'',
+'SWARM ENTITY STATE',
+...units.map(u=>u.id.padEnd(14)+' '+u.leg.padEnd(8)+' linked='+u.links+' route_remaining='+Math.max(0,u.route.length-u.at)),
+'','LATEST ONTOLOGY EVENTS',...(world.audit.length?world.audit.slice(-5).map(r=>r.unit+' | '+r.edge):['No delivered objects yet.']),
+'','N: illustrative neural object; Q: synthetic quantum object.',
+'This is a local classical simulation, not live quantum hardware or LLM training.'
+].join('\n')}
+$('release').onclick=()=>{world.active=!world.active;event(world.active?'Kraken resumed.':'Kraken paused.');sync()};
+$('tour').onclick=()=>{world.cinematic=!world.cinematic;world.camera=0;sync()};
+$('camera').onclick=()=>selectCam((world.camera+1)%5);
+$('matrix').onclick=()=>{world.matrix=!world.matrix;sync()};
+$('hud').onclick=()=>{world.hud=!world.hud;sync()};
+$('inspect').onclick=()=>{inspector();$('modal').hidden=false};$('close').onclick=()=>{$('modal').hidden=true};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){event('Fullscreen unavailable; use browser fullscreen.')}};
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&e.key===' ')return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();held.add(k);if(e.repeat)return;if('01234'.includes(k)&&k.length===1)selectCam(Number(k));else if(k==='m')$('matrix').click();else if(k==='r')$('release').click();else if(k==='i')$('inspect').click();else if(k==='escape')$('modal').hidden=true;else if(k==='h')$('hud').click();else if(k==='c')$('tour').click()});
+addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));addEventListener('blur',()=>held.clear());let drag=false,lastX=0;canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(drag){player.a+=(e.clientX-lastX)*.006;lastX=e.clientX;world.cinematic=false;world.camera=0;sync()}});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+new ResizeObserver(resize).observe(canvas);resize();sync();
+let last=performance.now(),paint=last,frames=0,rate=last,lastHUD=last;
+function loop(now){const dt=Math.min(.06,(now-last)/1000);last=now;move(dt);update(dt);if(now-paint>=32){render();paint=now;frames++}if(now-lastHUD>180){drawMap();sync();if(!$('modal').hidden)inspector();lastHUD=now}if(now-rate>1000){$('fps').textContent=Math.round(frames*1000/(now-rate))+' FPS';frames=0;rate=now}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+// Deterministic read-only diagnostics for local testing.
+window.KrakenDiagnostics=()=>({active:world.active,camera:world.camera,cinematic:world.cinematic,matrix:world.matrix,links:world.links,baseline:world.baseline,optimized:world.optimized,steps:world.steps,guard:world.guardPass,units:units.map(u=>({x:u.x,y:u.y,valid:validPath(u.route),links:u.links})),player:{...player},dimensions:[C,R]});
+</script>
+</body>
+</html>
