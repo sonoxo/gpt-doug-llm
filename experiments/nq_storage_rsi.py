@@ -71,12 +71,15 @@ def inventory(root):
     if not root.is_dir() or root.is_symlink():
         raise GuardError(f"Expected a real directory: {root}")
     result={}
+    root_device=root.stat().st_dev
     for dirpath, dirs, files in os.walk(root,followlinks=False,onerror=lambda e: (_ for _ in ()).throw(e)):
         here=Path(dirpath)
         for name in sorted(dirs + files):
             path=here/name
             s=path.lstat()
             rel=str(path.relative_to(root))
+            if s.st_dev!=root_device or (stat.S_ISDIR(s.st_mode) and os.path.ismount(path)):
+                raise GuardError(f'Nested filesystem is not part of the model store: {path}')
             if stat.S_ISDIR(s.st_mode):
                 result[rel]=("dir",0,s.st_mtime_ns,s.st_ino,s.st_dev)
             elif stat.S_ISREG(s.st_mode):
@@ -129,10 +132,11 @@ def copy_verified(src, dest, original, guard, event):
                     out.flush()
                     os.fsync(out.fileno())
                 guard()
-                if v[0]=="manifest_link":
-                    expected=Path(v[6]).name.removeprefix("sha256-")
+                digest_name=Path(v[6] if v[0]=="manifest_link" else rel)
+                if (v[0]=="manifest_link" or digest_name.parent==Path("blobs")) and BLOB_NAME.fullmatch(digest_name.name):
+                    expected=digest_name.name.removeprefix("sha256-")
                     if h.hexdigest()!=expected:
-                        raise GuardError(f"Manifest alias backing blob does not match its content-addressed digest: {rel}")
+                        raise GuardError(f"Source blob does not match its content-addressed digest: {rel}")
                 if target.stat().st_size==v[1] and file_digest(target)==h.hexdigest():
                     hashes[rel]=h.hexdigest()
                     break
@@ -162,6 +166,129 @@ def verify_tree(dest, original, hashes, guard, *, deep):
             guard()
             if file_digest(dest/rel)!=hashes[rel]:
                 raise GuardError(f"Destination checksum changed: {rel}")
+
+def disk_info(target):
+    return plistlib.loads(run(["/usr/sbin/diskutil","info","-plist",str(target)],timeout=15).stdout.encode())
+
+def mount_record(output, mount):
+    """Identify the exact mounted path and its backing raw disk. Reject ambiguous sources."""
+    matches=[]
+    for line in output.splitlines():
+        source, sep, rest=line.partition(" on ")
+        if not sep or not rest.endswith(")"):
+            continue
+        path, sep, flags=rest.rpartition(" (")
+        if not sep or path!=str(mount):
+            continue
+        match=re.fullmatch(r"(?:ntfs-3g[@:])?/dev/r?(disk[0-9]+s[0-9]+)",source)
+        opts=tuple(x.strip().lower() for x in flags[:-1].split(","))
+        if not match or not opts or opts[0] not in ("ntfs","macfuse","osxfuse","fusefs","macfusefs"):
+            raise GuardError(f"Cannot validate backing device or filesystem: {line}")
+        matches.append((match.group(1),opts))
+    if len(matches)!=1:
+        raise GuardError(f"Expected exactly one recognized mount record for {mount}")
+    return matches[0]
+
+def validate_ntfs(info, device, name, prior=None):
+    """Require actual external NTFS media, not a mounted folder or different drive."""
+    if info.get("Internal") is not False or info.get("DeviceIdentifier")!=device:
+        raise GuardError("Physical partition is not the verified external device.")
+    types=" ".join(str(info.get(k,"")) for k in ("Content","FilesystemType","FilesystemName","FileSystemPersonality","Type")).lower()
+    if "ntfs" not in types:
+        raise GuardError("The backing physical partition is not recognized as NTFS.")
+    actual=info.get("VolumeName")
+    if actual!=name and not (prior and not actual and prior.get("VolumeName")==name):
+        raise GuardError("NTFS partition's volume name could not be verified.")
+    if prior:
+        for key in ("DeviceIdentifier","VolumeUUID","DiskUUID","ParentWholeDisk","PartitionMapPartitionOffset","DiskSize"):
+            if prior.get(key) is not None and info.get(key) is not None and prior[key]!=info[key]:
+                raise GuardError(f"External partition identity changed: {key}")
+    return info
+
+def writable_flag(mount):
+    return not bool(os.statvfs(mount).f_flag & getattr(os,"ST_RDONLY",1))
+
+def mounty_record(mount, name, prior=None, expected_device=None):
+    if mount.is_symlink() or mount.parent.is_symlink() or not os.path.ismount(mount):
+        raise GuardError(f"Not a real mounted Mounty volume: {mount}")
+    device,opts=mount_record(run(["/sbin/mount"],timeout=15).stdout,mount)
+    if opts[0]=="ntfs" or "read-only" in opts or not writable_flag(mount):
+        raise GuardError("Mounty has not mounted the volume read/write.")
+    if expected_device and expected_device!=device:
+        raise GuardError("Mounty mounted a different device from the original Elements.")
+    info=validate_ntfs(disk_info("/dev/"+device),device,name,prior)
+    return device,info,opts
+
+def mounty_setup(volume):
+    """Install missing official dependencies, then wait for a user-approved remount.
+    Never enable kernel extensions, alter startup security, force mount, or repair a disk.
+    """
+    if not sys.stdin.isatty():
+        raise GuardError("Use an interactive Terminal for backup and remount confirmation.")
+    native=Path("/Volumes")/volume
+    mount=Path.home()/".mounty"/volume
+    say("MOUNTY // NTFS PREFLIGHT")
+    prior=None
+    device=None
+    if os.path.ismount(native) and not native.is_symlink():
+        prior=disk_info(native)
+        device=prior.get("DeviceIdentifier")
+        if not isinstance(device,str) or not re.fullmatch(r"disk[0-9]+s[0-9]+",device):
+            raise GuardError("Unrecognized external NTFS partition identifier.")
+        validate_ntfs(prior,device,volume)
+    elif os.path.ismount(mount):
+        device,prior,_=mounty_record(mount,volume)
+    else:
+        raise GuardError(f"Connect {volume} and mount it normally before proceeding.")
+    say(f"Verified external partition: {device} | volume: {volume}")
+    say("A verified independent backup of existing Elements files is required before NTFS writes.")
+    if input("Type BACKED UP only if those files are backed up elsewhere: ").strip()!="BACKED UP":
+        raise GuardError("Backup not confirmed. No driver install, remount, or model migration attempted.")
+    brew=shutil.which("brew")
+    if not brew:
+        raise GuardError("Homebrew not found; no automatic installation.")
+    # Keep all Homebrew security/trust prompts visible; never auto-approve.
+    env=dict(os.environ,HOMEBREW_NO_AUTO_UPDATE="1",HOMEBREW_NO_INSTALL_CLEANUP="1")
+    for kind,name in (("cask","macfuse"),("formula","gromgit/fuse/ntfs-3g-mac"),("cask","mounty")):
+        installed=run([brew,"list","--"+kind,"--versions",name],env=env,timeout=40,check=False)
+        if installed.returncode==0 and installed.stdout.strip():
+            say(f"PASS installed: {name}")
+            continue
+        if free(Path("/System/Volumes/Data"))<3*GIB:
+            raise GuardError("Less than 3 GiB available; free more internal space before installing drivers.")
+        say(f"INSTALL {name}; read and respond to Homebrew prompts.")
+        subprocess.run([brew,"install","--"+kind,name],env=env,check=True)
+    if not os.path.ismount(mount):
+        run(["/usr/bin/open","-a","Mounty"],timeout=15)
+        say("In Mounty's menu bar, select ONLY the verified Elements disk and choose Re-mount.")
+        say("If a security-policy downgrade, dirty-volume repair, or force-mount is requested, STOP.")
+        input("When Mounty reports a writable Elements mount, press Enter (or Ctrl-C to stop): ")
+    device_after,info,_=mounty_record(mount,volume,prior,device)
+    say(f"PASS: {device_after} at {mount} is a recognized writable external NTFS mount.")
+    return mount,prior,device_after
+
+def mounty_guard(mount, volume, prior, device):
+    """Reconfirm the exact FUSE mount and physical NTFS partition before any write."""
+    initial_device,info,options=mounty_record(mount,volume,prior,device)
+    st_dev=mount.stat().st_dev
+    identity=(st_dev,info.get("VolumeUUID"),initial_device)
+    def check():
+        if mount.is_symlink() or mount.parent.is_symlink() or not os.path.ismount(mount) or mount.stat().st_dev!=st_dev or not writable_flag(mount):
+            raise GuardError("Mounty disk disconnected, changed, or became read-only.")
+        current,opts=mount_record(run(["/sbin/mount"],timeout=15).stdout,mount)
+        if current!=initial_device or opts[0]!=options[0] or "read-only" in opts:
+            raise GuardError("Mounty backing device changed.")
+    def recheck():
+        check()
+        _,again,_=mounty_record(mount,volume,info,initial_device)
+        validate_ntfs(again,initial_device,volume,prior)
+    recheck()
+    with tempfile.NamedTemporaryFile(prefix=".xunia-write-test-",dir=mount) as probe:
+        probe.write(b"XUNIA storage guard")
+        probe.flush()
+        os.fsync(probe.fileno())
+    recheck()
+    return check,info,identity,recheck
 
 def volume_guard(mount):
     """Reject unmounted directories, alternate disks, read-only volumes, and unsafe paths."""
@@ -322,18 +449,19 @@ def main():
     parser.add_argument("--target-gib",type=float,default=18,help="stop after free-space target; default 18 GiB")
     parser.add_argument("--volume",default="Elements",help="external volume name under /Volumes")
     parser.add_argument("--self-test",action="store_true",help="test small synthetic store, no user files")
+    parser.add_argument("--mounty",action="store_true",help="install missing Mounty dependencies and migrate all models to verified NTFS mount")
     args=parser.parse_args()
     if args.self_test:
         self_test()
         return
-    if sys.platform!="darwin":
+    if sys.platform!="darwin" or os.geteuid()==0:
         raise GuardError("This workflow is for macOS; use --self-test on other platforms.")
     if not (1 <= args.target_gib<=200):
         raise GuardError("Target must be 1–200 GiB.")
     if not args.volume or args.volume in (".","..") or "/" in args.volume:
         raise GuardError("Volume must be a single volume name.")
     src=Path.home()/".ollama"/"models"
-    mount=Path("/Volumes")/args.volume
+    mount=Path.home()/".mounty"/args.volume if args.mounty else Path("/Volumes")/args.volume
     data=Path("/System/Volumes/Data")
     start=free(data)
     goal=int(args.target_gib*GIB)
@@ -343,9 +471,11 @@ def main():
     if src.is_symlink():
         say(f"Model store already linked to {src.resolve()}. No second migration.")
         return
-    if start>=goal:
+    if start>=goal and not args.mounty:
         say("Target reached already. No migration or deletion needed.")
         return
+    if src.parent.is_symlink():
+        raise GuardError("Ollama configuration directory is a symbolic link; manual review required.")
     if not src.is_dir():
         raise GuardError(f"Default Ollama model directory not found: {src}")
     if src.stat().st_dev!=data.stat().st_dev:
@@ -362,7 +492,16 @@ def main():
         return
     if not sys.stdin.isatty():
         raise GuardError("Use an interactive Terminal for explicit reclaim approval.")
-    guard,info,identity=volume_guard(mount)
+    if args.mounty:
+        mount,prior,device=mounty_setup(args.volume)
+        guard,info,identity,recheck=mounty_guard(mount,args.volume,prior,device)
+    else:
+        guard,info,identity=volume_guard(mount)
+        def recheck():
+            guard()
+            again=disk_info(mount)
+            if (again.get("VolumeUUID"),again.get("DeviceIdentifier"))!=identity[1:]:
+                raise GuardError("Volume identity changed.")
     if free(mount)<total+GIB:
         raise GuardError("External volume needs model size plus 1 GiB free.")
     check_default_configuration(src)
@@ -374,7 +513,9 @@ def main():
     if ref:
         say("Existing model inventory: "+", ".join(sorted(ref)))
     say("The Elements drive must remain connected to use Ollama after relocation.")
-    if input("Type MOVE to authorize package-cache cleanup, verified model copy and link: ").strip()!="MOVE":
+    prompt=("Type MOVE to authorize verified model copy and link: " if args.mounty
+            else "Type MOVE to authorize package-cache cleanup, verified model copy and link: ")
+    if input(prompt).strip()!="MOVE":
         say("Canceled before cleanup.")
         return
     # A distinct external session directory prevents overwriting any existing data.
@@ -393,8 +534,9 @@ def main():
             f.flush()
             os.fsync(f.fileno())
     event("start",free_bytes=start,target_bytes=goal,volume=str(mount),volume_uuid=identity[1])
-    cache_pass(data,goal,event)
-    if free(data)>=goal:
+    if not args.mounty:
+        cache_pass(data,goal,event)
+    if free(data)>=goal and not args.mounty:
         say("Target reached from caches; no model relocation needed.")
         event("complete",free_bytes=free(data))
         return
@@ -428,9 +570,7 @@ def main():
         raise GuardError("Original model store changed before switch. Original retained.")
     # Confirm a second disk identity lookup just before changing local paths.
     guard()
-    again=plistlib.loads(run(["/usr/sbin/diskutil","info","-plist",str(mount)]).stdout.encode())
-    if (again.get("VolumeUUID"),again.get("DeviceIdentifier"))!=identity[1:]:
-        raise GuardError("Volume identity changed.")
+    recheck()
     backup=src.with_name(f"models.xunia-backup-{token}")
     switched=False
     reclaim_started=False
@@ -446,7 +586,12 @@ def main():
         event("link_verified",backup=str(backup),destination=str(dest))
         say(f"Original still intact at {backup}.")
         say("Next step removes ONLY that verified original copy to reclaim internal storage.")
-        if input("Type RECLAIM to free the space, or anything else to restore the original: ").strip()!="RECLAIM":
+        backup_confirmed=True
+        if args.mounty:
+            say("To remove the internal copy safely, first back up all model files independently (especially custom models).")
+            say("Elements alone is not a backup. If you cannot confirm a second copy, preserve the original.")
+            backup_confirmed=input("Type MODELS BACKED UP only after verifying the independent model backup: ").strip()=="MODELS BACKED UP"
+        if not backup_confirmed or input("Type RECLAIM to free space, or anything else to restore original: ").strip()!="RECLAIM":
             restore_link(src,dest,backup)
             switched=False
             event("reclaim_declined",copy_retained=str(dest))
@@ -460,9 +605,7 @@ def main():
             raise GuardError("Backup changed. Stop.")
         say("Final full checksum pass on Elements before removing original...")
         verify_tree(dest,original,hashes,guard,deep=True)
-        again=plistlib.loads(run(["/usr/sbin/diskutil","info","-plist",str(mount)]).stdout.encode())
-        if (again.get("VolumeUUID"),again.get("DeviceIdentifier"))!=identity[1:]:
-            raise GuardError("Volume identity changed during final verification.")
+        recheck()
         run([shutil.which("sync") or "/bin/sync"],timeout=120)
         guard()
         ensure_idle()
@@ -492,6 +635,26 @@ def main():
                 say("Restart your normal Ollama service if needed.")
 
 def self_test():
+    m=Path("/Users/test/.mounty/Elements")
+    assert mount_record(f"/dev/disk4s1 on {m} (macfuse, local, nodev)",m)[0]=="disk4s1"
+    assert mount_record(f"ntfs-3g@/dev/rdisk4s1 on {m} (macfuse, local)",m)[0]=="disk4s1"
+    fixture={"Internal":False,"DeviceIdentifier":"disk4s1","Content":"Windows_NTFS","VolumeName":"Elements","VolumeUUID":"fixture"}
+    assert validate_ntfs(fixture,"disk4s1","Elements")==fixture
+    for bad in (
+        lambda: mount_record(f"/dev/disk4s1 on {m}X (macfuse, local)",m),
+        lambda: mount_record(f"fake on {m} (macfuse, local)",m),
+        lambda: mount_record(f"/dev/disk4s1 on {m} (smbfs, local)",m),
+        lambda: validate_ntfs(dict(fixture,Internal=True),"disk4s1","Elements"),
+        lambda: validate_ntfs(dict(fixture,VolumeName="Other"),"disk4s1","Elements"),
+        lambda: validate_ntfs(dict(fixture,VolumeUUID="different"),"disk4s1","Elements",fixture),
+    ):
+        try:
+            bad()
+        except GuardError:
+            pass
+        else:
+            raise AssertionError("Unsafe Mounty source accepted")
+    say("PASS: exact Mounty mount parser, external NTFS identity and replacement guards")
     with tempfile.TemporaryDirectory(prefix="xunia-test-") as t:
         root=Path(t)
         src=root/"original";src.mkdir()
