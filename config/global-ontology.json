@@ -315,6 +315,33 @@
         "No physical CL1 hardware, model-weight update, or live remote execution is implied."
       ],
       "state": "REGISTERED_METADATA_ONLY"
+    },
+    "authorized_network_observability": {
+      "purpose": "Minimized network topology and flow evidence for separately authorized analyzer sessions, with pseudonymized entities, relationships and sampled changes.",
+      "type": "DECLARED_ADAPTER_AND_SYNTHETIC_VERIFICATION",
+      "subgraph": "integrations/skydive/ontology.json",
+      "canonical_registry": "ecosystem/registry.v4.json",
+      "identifiers": [
+        "NETWORK_NODE",
+        "NETWORK_EDGE",
+        "FLOW_OBSERVATION",
+        "OBSERVABILITY_SNAPSHOT",
+        "SCHEMA_DRIFT",
+        "CHANGE_PROPOSAL"
+      ],
+      "capabilities": [
+        "bounded topology query",
+        "optional existing flow metadata",
+        "pseudonymized snapshot",
+        "sample comparison",
+        "schema-drift review"
+      ],
+      "rules": [
+        "No live analyzer connection is implied by registration.",
+        "No packet capture, injection, graph mutation, or autonomous deployment through this adapter.",
+        "Unknown schema fields produce review candidates, not new authority.",
+        "Do not publish private telemetry."
+      ]
     }
   },
   "governance": {
