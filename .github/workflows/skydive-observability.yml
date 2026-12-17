@@ -1,0 +1,38 @@
+name: Skydive observability gate
+on:
+  pull_request:
+    paths:
+      - 'integrations/skydive/**'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - '.github/workflows/skydive-observability.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/skydive/**'
+      - 'ecosystem/registry.v4.json'
+      - 'config/global-ontology.json'
+      - '.github/workflows/skydive-observability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-bridge-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test mock analyzer only
+        working-directory: integrations/skydive
+        run: python3 -m unittest -v test_skydive
+      - name: Validate canonical ontology
+        run: python3 integrations/skydive/validate_ontology.py
+      - name: Compare synthetic sample pair
+        working-directory: integrations/skydive
+        run: |
+          python3 skydive_observe.py demo > /tmp/skydive-a.json
+          python3 skydive_observe.py demo --variant changed > /tmp/skydive-b.json
+          python3 skydive_observe.py compare /tmp/skydive-a.json /tmp/skydive-b.json
