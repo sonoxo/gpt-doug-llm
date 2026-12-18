@@ -41,6 +41,12 @@ systems:
     repository: https://github.com/sonoxo/zyra
     role: github_compute_registry_evidence_audit
 externalPlanes:
+  - id: SKYDIVE_NETWORK_OBSERVABILITY_V1
+    codeState: read_only_bridge_synthetic_and_mock_tested
+    liveState: analyzer_unverified
+    manifest: integrations/skydive/ontology.json
+    execution: bounded_read_only_operator_authorized
+    approvalAuthority: ZYRA
   - id: SAFEHOUSE_EVERYDAYSPY_TRAINING_V1
     codeState: registered_plan_adapter
     liveState: training_execution_unverified

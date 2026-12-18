@@ -1,0 +1,179 @@
+{
+  "schema": "gpt-doug-llm/skydive-observability/v1",
+  "version": "1.0.0",
+  "canonical_root": "sonoxo/gpt-doug-llm",
+  "parent_registry": "ecosystem/registry.v4.json",
+  "parent_global_ontology": "config/global-ontology.json",
+  "upstream": "https://github.com/skydive-project/skydive",
+  "state": "SYNTHETIC_AND_MOCK_HTTP_TESTED_NO_LIVE_ANALYZER",
+  "runtime": "integrations/skydive/skydive_observe.py",
+  "capabilities": "integrations/skydive/capabilities.json",
+  "entities": [
+    {
+      "id": "network_node",
+      "schema": "snapshot.nodes[]",
+      "fields": [
+        "id",
+        "kind"
+      ]
+    },
+    {
+      "id": "network_edge",
+      "schema": "snapshot.edges[]",
+      "fields": [
+        "id",
+        "parent",
+        "child",
+        "relation"
+      ]
+    },
+    {
+      "id": "flow_observation",
+      "schema": "snapshot.flows[]",
+      "fields": [
+        "id",
+        "protocols",
+        "counters"
+      ]
+    },
+    {
+      "id": "observability_snapshot",
+      "schema": "gpt-doug-llm/skydive-snapshot/v1",
+      "fields": [
+        "schema",
+        "source",
+        "retrieved_at",
+        "sample_limit",
+        "scope_id",
+        "sha256",
+        "provenance"
+      ]
+    },
+    {
+      "id": "schema_drift",
+      "schema": "snapshot.unrecognized_fields",
+      "fields": [
+        "count",
+        "fingerprints"
+      ]
+    },
+    {
+      "id": "change_proposal",
+      "schema": "gpt-doug-llm/skydive-diff/v1",
+      "fields": [
+        "comparison",
+        "schema_drift",
+        "recommendation",
+        "authority"
+      ]
+    },
+    {
+      "id": "operator_authorization",
+      "schema": "local_cli_explicit_authorization",
+      "fields": [
+        "authorized",
+        "scope",
+        "analyzer"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "network_edge",
+      "to": "network_node",
+      "type": "links"
+    },
+    {
+      "from": "observability_snapshot",
+      "to": "network_node",
+      "type": "observes"
+    },
+    {
+      "from": "observability_snapshot",
+      "to": "network_edge",
+      "type": "observes"
+    },
+    {
+      "from": "observability_snapshot",
+      "to": "flow_observation",
+      "type": "optionally_observes"
+    },
+    {
+      "from": "observability_snapshot",
+      "to": "schema_drift",
+      "type": "records"
+    },
+    {
+      "from": "change_proposal",
+      "to": "observability_snapshot",
+      "type": "compares"
+    },
+    {
+      "from": "change_proposal",
+      "to": "schema_drift",
+      "type": "flags"
+    },
+    {
+      "from": "operator_authorization",
+      "to": "observability_snapshot",
+      "type": "bounds_live_query"
+    }
+  ],
+  "plane_contracts": [
+    {
+      "id": "black-house",
+      "role": "governance and evidence routing",
+      "runtime_connected": false
+    },
+    {
+      "id": "xunia-hq",
+      "role": "private dashboard consumer",
+      "runtime_connected": false
+    },
+    {
+      "id": "xunia-domain-root",
+      "role": "typed domain objects",
+      "runtime_connected": false
+    },
+    {
+      "id": "zyra",
+      "role": "approval and execution authority",
+      "runtime_connected": false
+    },
+    {
+      "id": "red-house",
+      "role": "defensive findings review",
+      "runtime_connected": false
+    },
+    {
+      "id": "green-house",
+      "role": "sandbox and test evaluation",
+      "runtime_connected": false
+    },
+    {
+      "id": "orange-house",
+      "role": "capacity scenario planning",
+      "runtime_connected": false
+    },
+    {
+      "id": "glass-onion-spatial",
+      "role": "private topology visualization",
+      "runtime_connected": false
+    }
+  ],
+  "governance": {
+    "authority": "zyra",
+    "policy": "config/gpt-doug-singularity-governance.json",
+    "live_analyzer_verified": false,
+    "operator_authorization_required": true,
+    "allowed_live_queries": [
+      "G.V().Limit(N)",
+      "G.E().Limit(N)",
+      "G.Flows().Limit(N)"
+    ],
+    "no_external_mutations": true,
+    "raw_payload_export": false,
+    "unknown_fields_policy": "HASH_FIELD_NAMES_AND_REVIEW_ONLY",
+    "no_autonomous_capture_or_deployment": true
+  }
+}

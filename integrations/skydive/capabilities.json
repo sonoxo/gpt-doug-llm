@@ -1,0 +1,259 @@
+{
+  "schema": "gpt-doug-llm/skydive-capabilities/v1",
+  "upstream": "https://github.com/skydive-project/skydive",
+  "source_docs": {
+    "overview": "https://skydive.network/",
+    "architecture": "https://skydive.network/documentation/",
+    "api": "https://skydive.network/documentation/api",
+    "query": "https://skydive.network/documentation/api-gremlin",
+    "cli": "https://skydive.network/documentation/cli",
+    "deployment": "https://skydive.network/documentation/deployment",
+    "python": "https://skydive.network/documentation/api-python",
+    "upstream": "https://github.com/skydive-project/skydive"
+  },
+  "status": "ADAPTER_TESTED_SYNTHETIC_LIVE_ANALYZER_UNVERIFIED",
+  "unknown_policy": "discover shapes, propose review, test in sandbox; do not assume or auto-enable unknown functions",
+  "coverage_note": "Selected documented capability families; not an exhaustive inventory of every upstream release, plugin, or future feature.",
+  "capabilities": [
+    {
+      "id": "topology_nodes",
+      "description": "Bounded topology node polling",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "topology_edges",
+      "description": "Bounded topology relationship polling",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api-gremlin"
+    },
+    {
+      "id": "flow_metadata",
+      "description": "Optional sampled flow counters and protocol families",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "snapshot_history",
+      "description": "Local versioned sample comparison (not upstream historical query)",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "schema_drift",
+      "description": "Local structural fingerprint comparison for unseen fields",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "redacted_evidence",
+      "description": "Local pseudonymized topology and evidence provenance",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "bounded_watch",
+      "description": "Finite periodic sample collection and difference reporting",
+      "coverage": "bridge",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "gremlin_traversal",
+      "description": "Topology traversal and filtering",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/api-gremlin"
+    },
+    {
+      "id": "historical_query",
+      "description": "Time-context historical topology or flows",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/api-gremlin"
+    },
+    {
+      "id": "path_tracking",
+      "description": "Correlate flows with network paths",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "flow_enhancement",
+      "description": "Link flows to topology context",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "graph_websocket",
+      "description": "Graph event notifications and subscriptions",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "flow_stream",
+      "description": "Flow WebSocket stream",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "distributed_agents",
+      "description": "Agent and analyzer collection architecture",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "topology_storage",
+      "description": "Graph history and storage backends",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "flow_storage",
+      "description": "Historical flow storage",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "interface_metrics",
+      "description": "Interface time-series counters",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "grafana",
+      "description": "Grafana metrics integration",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "web_ui",
+      "description": "Web visualization and exploration",
+      "coverage": "documented",
+      "source": "https://github.com/skydive-project/skydive"
+    },
+    {
+      "id": "cli",
+      "description": "CLI interface",
+      "coverage": "documented",
+      "source": "https://github.com/skydive-project/skydive"
+    },
+    {
+      "id": "python_client",
+      "description": "Python REST and graph client",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/api-python"
+    },
+    {
+      "id": "netlink",
+      "description": "Netlink topology discovery",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "netns",
+      "description": "Network namespace discovery",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "ovsdb",
+      "description": "Open vSwitch topology",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "lldp",
+      "description": "LLDP topology probe",
+      "coverage": "documented",
+      "source": "https://skydive.network/documentation/deployment"
+    },
+    {
+      "id": "docker",
+      "description": "Docker connector",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "kubernetes",
+      "description": "Kubernetes topology integration",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "openstack",
+      "description": "OpenStack connector",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "opencontrail",
+      "description": "OpenContrail connector",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "tunnels",
+      "description": "GRE, VXLAN, GENEVE and MPLS tunnel classification",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "l2_l4",
+      "description": "L2\u2013L4 classification",
+      "coverage": "documented",
+      "source": "https://skydive.network/"
+    },
+    {
+      "id": "sflow",
+      "description": "sFlow capture probe",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "afpacket",
+      "description": "AF_PACKET capture probe",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "pcap",
+      "description": "Packet capture and PCAP handling",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/"
+    },
+    {
+      "id": "capture_management",
+      "description": "Create, list or remove capture configurations (not exposed)",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/api"
+    },
+    {
+      "id": "alerting",
+      "description": "Topology or flow alert configuration",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/cli"
+    },
+    {
+      "id": "alert_webhooks",
+      "description": "Webhooks and script actions",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/cli"
+    },
+    {
+      "id": "topology_rules",
+      "description": "Graph mutation and rules",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/cli"
+    },
+    {
+      "id": "packet_injection",
+      "description": "Packet injection (not exposed)",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/cli"
+    },
+    {
+      "id": "deployment",
+      "description": "Agent/analyzer deployment to authorized infrastructure",
+      "coverage": "approval_gated",
+      "source": "https://skydive.network/documentation/deployment"
+    }
+  ]
+}
