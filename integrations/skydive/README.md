@@ -50,3 +50,7 @@ The three bounded queries run separately, so samples are not atomic or complete;
 ## Evidence and limits
 
 Reference: [official overview](https://skydive.network/), [architecture](https://skydive.network/documentation/), [API](https://skydive.network/documentation/api), [Gremlin](https://skydive.network/documentation/api-gremlin), [CLI](https://skydive.network/documentation/cli). Review upstream license, release/maintenance and vulnerability status before deployment. No upstream server package is bundled or installed here. Synthetic and mock-HTTP tests are not a live-network certification or a complete implementation of every Skydive feature.
+
+## Meta Quest 3S training
+
+See [Quest XR](quest-xr/README.md) for the original, synthetic WebXR spatial training client. It is not connected to live analyzers and does not train model weights or alter the network.
