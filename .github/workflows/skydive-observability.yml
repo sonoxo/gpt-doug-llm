@@ -36,3 +36,9 @@ jobs:
           python3 skydive_observe.py demo > /tmp/skydive-a.json
           python3 skydive_observe.py demo --variant changed > /tmp/skydive-b.json
           python3 skydive_observe.py compare /tmp/skydive-a.json /tmp/skydive-b.json
+      - name: Check Quest XR training state
+        working-directory: integrations/skydive/quest-xr
+        run: |
+          node --check dist/scene.js
+          node --check dist/training.js
+          node test_training.cjs
