@@ -1,0 +1,99 @@
+{
+  "training_examples": 48,
+  "baseline": {
+    "validation": {
+      "correct": 13,
+      "count": 14,
+      "accuracy": 0.9285714285714286,
+      "abstentions": 3
+    },
+    "heldout": {
+      "correct": 14,
+      "count": 14,
+      "accuracy": 1.0,
+      "abstentions": 2
+    }
+  },
+  "candidate_trials": [
+    {
+      "alpha": 0.25,
+      "bigrams": false,
+      "validation": {
+        "correct": 14,
+        "count": 14,
+        "accuracy": 1.0,
+        "abstentions": 2
+      },
+      "no_baseline_regression": true,
+      "selected_at_step": true
+    },
+    {
+      "alpha": 2.0,
+      "bigrams": false,
+      "validation": {
+        "correct": 7,
+        "count": 14,
+        "accuracy": 0.5,
+        "abstentions": 9
+      },
+      "no_baseline_regression": false,
+      "selected_at_step": false
+    },
+    {
+      "alpha": 0.25,
+      "bigrams": true,
+      "validation": {
+        "correct": 14,
+        "count": 14,
+        "accuracy": 1.0,
+        "abstentions": 2
+      },
+      "no_baseline_regression": true,
+      "selected_at_step": false
+    },
+    {
+      "alpha": 1.0,
+      "bigrams": true,
+      "validation": {
+        "correct": 13,
+        "count": 14,
+        "accuracy": 0.9285714285714286,
+        "abstentions": 3
+      },
+      "no_baseline_regression": true,
+      "selected_at_step": false
+    },
+    {
+      "alpha": 2.0,
+      "bigrams": true,
+      "validation": {
+        "correct": 8,
+        "count": 14,
+        "accuracy": 0.5714285714285714,
+        "abstentions": 8
+      },
+      "no_baseline_regression": false,
+      "selected_at_step": false
+    }
+  ],
+  "selected": {
+    "alpha": 0.25,
+    "bigrams": false,
+    "model_id": "cbe50f6dfe82de4d79d0b29fd3cdbaf726e9b0f5335a039b85361a70a6384b2d",
+    "validation": {
+      "correct": 14,
+      "count": 14,
+      "accuracy": 1.0,
+      "abstentions": 2
+    },
+    "heldout": {
+      "correct": 14,
+      "count": 14,
+      "accuracy": 1.0,
+      "abstentions": 2
+    }
+  },
+  "selection": "VALIDATION_ONLY_NO_BASELINE_REGRESSION",
+  "evaluation_scope": "small synthetic English intent benchmark; not LLM intelligence",
+  "deployment": "NONE"
+}
