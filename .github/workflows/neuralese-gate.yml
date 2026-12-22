@@ -8,6 +8,9 @@ on:
       - 'tests/test_neuralese.py'
       - 'scripts/nq_ops.py'
       - 'tests/test_nq_ops.py'
+      - 'scripts/nq_skydive_brain.py'
+      - 'integrations/skydive/**'
+      - 'tests/test_skydive_brain.py'
       - '.github/workflows/neuralese-gate.yml'
   push:
     branches: [main]
@@ -16,6 +19,9 @@ on:
       - 'tests/test_neuralese.py'
       - 'scripts/nq_ops.py'
       - 'tests/test_nq_ops.py'
+      - 'scripts/nq_skydive_brain.py'
+      - 'integrations/skydive/**'
+      - 'tests/test_skydive_brain.py'
       - '.github/workflows/neuralese-gate.yml'
 permissions:
   contents: read
@@ -29,6 +35,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p test_neuralese.py -v
       - name: Verify terminal operations renderer
         run: python3 -m unittest discover -s tests -p test_nq_ops.py -v
+      - name: Verify SKYDIVE Brain evidence and NQ review
+        run: python3 -m unittest discover -s tests -p test_skydive_brain.py -v
       - name: Compare both peer entrypoints
         run: |
           export GPT_DOUG_AI_STOP_DIR="$(mktemp -d)"
