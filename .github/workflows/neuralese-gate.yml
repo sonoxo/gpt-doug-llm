@@ -11,6 +11,8 @@ on:
       - 'scripts/nq_skydive_brain.py'
       - 'integrations/skydive/**'
       - 'tests/test_skydive_brain.py'
+      - 'scripts/nq_zswarm.py'
+      - 'tests/test_zswarm.py'
       - '.github/workflows/neuralese-gate.yml'
   push:
     branches: [main]
@@ -22,6 +24,8 @@ on:
       - 'scripts/nq_skydive_brain.py'
       - 'integrations/skydive/**'
       - 'tests/test_skydive_brain.py'
+      - 'scripts/nq_zswarm.py'
+      - 'tests/test_zswarm.py'
       - '.github/workflows/neuralese-gate.yml'
 permissions:
   contents: read
@@ -37,6 +41,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p test_nq_ops.py -v
       - name: Verify SKYDIVE Brain evidence and NQ review
         run: python3 -m unittest discover -s tests -p test_skydive_brain.py -v
+      - name: Verify ZSwarm Mind Hive evidence and local publication
+        run: python3 -m unittest discover -s tests -p test_zswarm.py -v
       - name: Compare both peer entrypoints
         run: |
           export GPT_DOUG_AI_STOP_DIR="$(mktemp -d)"
