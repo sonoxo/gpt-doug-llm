@@ -45,3 +45,15 @@ A multinomial naive Bayes model learns token statistics from 48 synthetic traini
 - `quantum` runs a two-qubit ideal H/CX Bell circuit on a classical state vector; it is a distinct demonstration, not a quantum speedup or an LLM inference backend.
 
 Run `python3 -m unittest discover -s tests -p test_neuralese.py -v` for the offline tests.
+
+## Terminal operations display
+
+Run from the updated checkout, including when old installed CLI wrappers still point to main:
+
+```sh
+python3 scripts/nq_ops.py --map
+```
+
+Left/right arrows or h/l switch sample inputs; E enters local text; B reruns the fixed synthetic benchmark; M switches topology/spatial lattice; P pauses animation; Q exits. Widen the terminal to at least 86 columns and 30 rows for both panels. For a plain, non-interactive ASCII frame use `python3 scripts/nq_ops.py --preview --map`. The graph, contours and link pulses are simulated; probability telemetry, benchmark and local disk usage are computed. No network, physical control, or real military feeds. Stop latch respected. No installed packages or paid APIs required. The terminal display is separate from the legacy shell entrypoints.
+
+To run tests: `python3 -m unittest discover -s tests -p 'test_n*.py' -v` (in this checkout).
