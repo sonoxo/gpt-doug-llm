@@ -39,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     health = sub.add_parser("health", help="read-only cross-module health matrix")
     health.add_argument("health_args", nargs=argparse.REMAINDER)
 
+    sub.add_parser("neuralese", help="Learned semantic codec and peer review.")
     sub.add_parser("status", help="show brain readiness without running a model")
     sub.add_parser("doctor", help="show detailed readiness diagnostics")
     return parser
@@ -56,6 +57,11 @@ def _error(kind: str, message: str) -> int:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "neuralese":
+        from gpt_chaos.neuralese import main as neuralese_main
+
+        return neuralese_main(sys.argv[2:] or ["demo"], peer="GPT_DOUG")
+
     # argparse.REMAINDER does not consume unknown option flags immediately
     # after a subcommand (e.g. "gpt-doug health --json"). Delegate before
     # parsing so each module owns its complete argument grammar.
