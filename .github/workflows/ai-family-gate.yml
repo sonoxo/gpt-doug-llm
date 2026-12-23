@@ -1,0 +1,26 @@
+name: XUNIA AI family validation
+on:
+  pull_request:
+    paths:
+      - 'integrations/ai-family/**'
+      - '.github/workflows/ai-family-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/ai-family/**'
+      - '.github/workflows/ai-family-gate.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test offline family ontology and mock dialogue
+        working-directory: integrations/ai-family
+        run: |
+          python3 -m unittest -v test_family
+          python3 family.py validate
+          python3 family.py ceremony > /tmp/xunia-ceremony.json
+          cmp ceremony.json /tmp/xunia-ceremony.json
