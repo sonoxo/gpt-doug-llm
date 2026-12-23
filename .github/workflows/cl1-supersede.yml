@@ -1,0 +1,26 @@
+name: CL1 SUPERSEDE evidence review
+on:
+  pull_request:
+    paths: ['cl1_supersede/**', 'tests/test_cl1_supersede.py', 'ontology/cl1-supersede.json', '.github/workflows/cl1-supersede.yml']
+  push:
+    branches: [main]
+    paths: ['cl1_supersede/**', 'tests/test_cl1_supersede.py', 'ontology/cl1-supersede.json', '.github/workflows/cl1-supersede.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          python -m unittest tests.test_cl1_supersede -v
+          python -m cl1_supersede.cli demo
+          python -m json.tool ontology/cl1-supersede.json >/dev/null

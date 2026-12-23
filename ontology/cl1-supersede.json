@@ -1,0 +1,56 @@
+{
+  "id": "cl1-supersede",
+  "version": 1,
+  "objects": [
+    {
+      "id": "supersede",
+      "type": "OfflineEvidenceReviewer",
+      "path": "cl1_supersede/__init__.py"
+    },
+    {
+      "id": "rsi-supervisor",
+      "type": "ExistingEvaluationProducer",
+      "path": "rsi_supervisor.py"
+    },
+    {
+      "id": "ledger",
+      "type": "OperatorMaintainedExperimentLedger"
+    },
+    {
+      "id": "review",
+      "type": "HumanReview"
+    },
+    {
+      "id": "eden",
+      "type": "ProposedSignatureVerification",
+      "status": "not integrated"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "rsi-supervisor",
+      "to": "ledger",
+      "type": "compatible_metric_schema_manual_export"
+    },
+    {
+      "from": "supersede",
+      "to": "ledger",
+      "type": "reviews"
+    },
+    {
+      "from": "supersede",
+      "to": "review",
+      "type": "reports"
+    },
+    {
+      "from": "eden",
+      "to": "ledger",
+      "type": "proposed_authentication"
+    }
+  ],
+  "policy": {
+    "automatic_promotion": false,
+    "model_modification": false,
+    "evidence_verified": false
+  }
+}
