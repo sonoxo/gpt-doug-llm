@@ -89,9 +89,13 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if host not in allowed or (origin and origin != f"http://{host}"):
             return self.fail(403, "Local access only")
-        if self.path in ("/", "/index.html"):
-            return self.send_bytes(200, (Path(__file__).parent / "index.html").read_bytes(),
-                                   "text/html; charset=utf-8")
+        static = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+                  "/global.html": ("global.html", "text/html"), "/global.js": ("global.js", "application/javascript"),
+                  "/ontology.js": ("ontology.js", "application/javascript")}
+        if self.path in static:
+            filename, mime = static[self.path]
+            return self.send_bytes(200, (Path(__file__).parent / filename).read_bytes(),
+                                   mime + "; charset=utf-8")
         try:
             url, ttl = resolve(self.path)
         except ValueError as e:
