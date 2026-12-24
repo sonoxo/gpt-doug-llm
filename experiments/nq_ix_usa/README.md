@@ -28,3 +28,17 @@ node experiments/nq_ix_usa/test.cjs
 Mocked WebGL/DOM and fixture tests cover city/android/rover missions, six connected world routes, emergency stop, camera changes, collisions, fail-closed planning, astronomy and public-feed parsing. Software-rendered frames were checked; actual GPU/browser performance and current external endpoint availability were not verified.
 
 NWS API documentation: https://www.weather.gov/documentation/services-web-api
+
+## Global operations / VR ontology
+
+Launch the same server and open **Global Ops / VR** in the header (opens a second tab), or visit http://127.0.0.1:8766/global.html directly. A rotatable schematic Earth shows seven civilian research/training region anchors. NASA EONET natural-event points and NOAA planetary Kp are read-only public observations. The inspector links conceptual GPT-DOUG, NQ, RSI, ZYRA, GLASS ONION, CL1, SKYDIVE, NXYZ and KRAKEN modules to simulated regions, observations and the IX vehicle twin. Select any node and export the full typed graph plus source timestamps and feed status as JSON.
+
+Keep the KRAKEN World tab open and enter the open-world mode to receive simulated IX samples (approximately twice per simulation second) over a same-origin BroadcastChannel. The channel cannot issue driving commands. Pausing or closing the source leaves the last sample visibly stale. Sources remain separately labeled; no invented public feed fallback.
+
+**Meta Quest 3S / WebXR:** On a secure HTTPS static host, serve `global.html`, `global.js` and `ontology.js` together. Include `index.html` if you also want the original simulator on that same origin. Open the page in a WebXR-compatible browser, select Enter immersive VR, and use controller rays/triggers to select visible regions or the in-world rotation/next-region buttons. Remain seated or stationary. On HTTPS static hosts, the observatory attempts direct documented public endpoints (subject to upstream CORS and availability). The local Mac bridge remains loopback-only; ordinary LAN HTTP is not sufficient for immersive VR on Quest. No public hosting or headset deployment is performed here. Actual headset behavior, GPU performance, and external feeds require on-device verification.
+
+```sh
+node experiments/nq_ix_usa/test-global.cjs
+```
+
+This validates typed ontology, malformed input rejection, sample staleness, public feed provenance and mocked rendering/VR lifecycle; existing driving tests remain separate. Geographic coastlines and simulated hub points are schematic, not GIS or actual operations centers.

@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),O=require('./ontology.js');
+const now=Date.now(),time=new Date(now).toISOString();
+const sample={time,source:'simulation',region:'VA',x:0,z:2,speed_kmh:14,battery:87,distance_km:1.2,heading_deg:270,phase:'DRIVING'};
+const valid=O.rover(sample,now);assert(valid);assert.equal(valid.type,'VehicleTwin');for(const change of [{source:'live'},{region:'ZZ'},{speed_kmh:Infinity},{battery:-1},{heading_deg:361},{time:new Date(now-60000).toISOString()}])assert.equal(O.rover({...sample,...change},now),null);
+assert.equal(O.status(time,5,now+6000),'STALE');
+const payload={events:[{id:'EONET_1',title:'Test natural event',categories:[{title:'Volcanoes'}],geometry:[{type:'Point',coordinates:[10,15],date:time}]},{id:'bad',geometry:[{type:'Point',coordinates:[1000,90],date:time}],categories:[]}]};
+const ev=O.events(payload);assert.equal(ev.length,1);assert.equal(ev[0].source,'NASA EONET public observation');assert.equal(ev[0].lat,15);assert.throws(()=>O.events({bad:[]}));
+const kp=O.kp([['time_tag','Kp'],['2026-12-24 12:00:00.000','4.33']]);assert.equal(kp.value,4.33);assert.throws(()=>O.kp([['bad','999']]));
+const g=O.graph(ev,valid,kp);assert.equal(O.hubs.length,7);assert.equal(new Set(g.entities.map(e=>e.id)).size,g.entities.length);for(const e of g.relationships)assert(g.entities.some(n=>n.id===e.from)&&g.entities.some(n=>n.id===e.to));assert.deepEqual(O.position(0,0),[0,0,1]);assert(Math.abs(O.position(90,0)[1]-1)<1e-8);
+console.log('PASS ontology, seven regions, provenance, validation, source age, graph integrity');
+(async()=>{
+ const nodes={};let draws=0,raf=[],xrFrames=[],messageHandler,events={},sessionEnded=false;
+ const context2d={createLinearGradient:()=>({addColorStop(){}}),measureText:s=>({width:s.length*13}),fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){},fillText(){}};
+ const noop=()=>{},gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:7,FLOAT:8,TEXTURE_2D:9,RGBA:10,UNSIGNED_BYTE:11,TEXTURE_MIN_FILTER:12,TEXTURE_MAG_FILTER:13,LINEAR:14,TEXTURE_WRAP_S:15,TEXTURE_WRAP_T:16,CLAMP_TO_EDGE:17,DEPTH_TEST:18,COLOR_BUFFER_BIT:19,DEPTH_BUFFER_BIT:32,FRAMEBUFFER:20,TEXTURE0:21,TRIANGLES:22,POINTS:23,LINES:24,TRIANGLE_STRIP:25,createShader:()=>({}),createProgram:()=>({}),createTexture:()=>({}),createBuffer:()=>({}),getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>0,drawArrays:(_,__,n)=>{assert(n>0);draws++;},makeXRCompatible:async()=>{}};
+ for(const k of ['shaderSource','compileShader','attachShader','linkProgram','bindBuffer','bufferData','bindTexture','texImage2D','texParameteri','enableVertexAttribArray','vertexAttribPointer','useProgram','uniformMatrix4fv','uniform4fv','uniform1f','uniform1i','activeTexture','disableVertexAttribArray','enable','clearColor','bindFramebuffer','viewport','clear','deleteTexture'])gl[k]=noop;
+ class El{constructor(id){this.id=id;this.children=[];this.clientWidth=1000;this.clientHeight=760;this.classList={toggle:noop};this.hidden=false;this.value='';this.handlers={};}getContext(t){return t==='webgl'?gl:context2d;}append(n){this.children.push(n);}replaceChildren(...v){this.children=v;}addEventListener(n,f){this.handlers[n]=f;}click(){this.onclick?.();}getBoundingClientRect(){return {width:1000,height:760,x:0,y:0};}setPointerCapture(){}get firstChild(){return {textContent:this.textContent};}}
+ const session={inputSources:[],updateRenderState:noop,requestReferenceSpace:async()=>({}),addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:f=>xrFrames.push(f),end:async()=>{sessionEnded=true;events.end?.();}};
+ const sandbox={XuniaOntology:O,document:{getElementById:id=>nodes[id]??=new El(id),createElement:id=>new El(id),hidden:false},location:{hostname:'localhost',protocol:'http:'},navigator:{xr:{isSessionSupported:async()=>true,requestSession:async()=>session}},XRWebGLLayer:class{constructor(){this.framebuffer={};}getViewport(){return {x:0,y:0,width:600,height:600};}},BroadcastChannel:class{set onmessage(fn){messageHandler=fn;}postMessage(){}},fetch:async url=>({ok:true,json:async()=>url.includes('events')?payload:[['time_tag','Kp'],['2026-12-24 12:00:00','2.5']]}),AbortController,setTimeout,clearTimeout,setInterval:noop,devicePixelRatio:1,requestAnimationFrame:f=>raf.push(f),console,Date,Math,URL,Blob};
+ vm.createContext(sandbox);
+ const script=fs.readFileSync(path.join(__dirname,'global.js'),'utf8');
+ vm.runInContext(script+'\n;globalThis.inspector={sim,select,graph:()=>graph,xr:()=>xr,markers,refresh};',sandbox);
+ await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+ assert.equal(nodes.vr.disabled,false);assert.equal(nodes['nasa-state'].textContent,'RECEIVED');assert.equal(nodes['noaa-state'].textContent,'RECEIVED');assert.equal(sandbox.inspector.sim.events.length,1);
+ messageHandler({data:{type:'sample',sample}});assert.equal(nodes.speed.textContent,'14.0 km/h');assert.equal(nodes.battery.textContent,'87%');assert(sandbox.inspector.graph().entities.some(e=>e.id==='asset:ix'));messageHandler({data:{type:'command',sample:{...sample,battery:0}}});assert.equal(nodes.battery.textContent,'87%');
+ nodes.region.value='hub:eu';nodes.region.onchange();assert.equal(nodes.focus.textContent,'Europe');assert.equal(sandbox.inspector.markers().length,8);
+ nodes.events.onclick();assert.equal(sandbox.inspector.markers().length,7);nodes.events.onclick();
+ assert(raf.length>0);raf.shift()(1000);assert(draws>=4);
+ await nodes.vr.onclick();assert.equal(sandbox.inspector.xr(),session);assert(session.updateRenderState);
+ const mat=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),view={projectionMatrix:mat,transform:{position:{x:0,y:1.6,z:0},inverse:{matrix:mat}}};let before=draws;xrFrames.shift()(1100,{getViewerPose:()=>({views:[view,view]})});assert(draws>before);await session.end();assert(sessionEnded);assert.equal(sandbox.inspector.xr(),null);assert.equal(nodes.vr.disabled,false);
+ console.log('PASS public fixture ingest, read-only bus, selection, desktop 3D draws, mocked stereo WebXR enter/render/exit');
+})().catch(e=>{console.error(e);process.exitCode=1;});
