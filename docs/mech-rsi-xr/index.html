@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#061116"><meta name="description" content="Local WebXR mech digital twin for Quest-class headsets, with bounded CL1 synthetic RSI experiments.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>GPT-DOUG / MECH RSI XR</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script>
+</head><body>
+<header><a class="brand" href="../"><span class="sigil">◈</span> GPT-DOUG<span class="mint">/</span>LLM</a><nav><a href="../humanoid-mech/">Human + Mech</a><a href="../cl1-rsi-lab/">CL1 Lab</a></nav><span class="tag"><i></i> LOCAL SIMULATION</span></header>
+<main>
+  <section class="intro"><div><p class="kicker">XUNIA · CL1 EMBODIMENT</p><h1>MECH <em>RSI</em><span> / XR</span></h1><p class="sub">Immersive mechanical digital twin with evidence-gated synthetic decoder improvement.</p></div>
+  <div class="launch"><button id="enter" disabled>ENTER IMMERSIVE VR ↗</button><p id="xr-status" role="status">Checking WebXR support…</p></div></section>
+  <section class="workspace">
+    <div class="visual panel"><div class="bar"><div><b>MECH DIGITAL TWIN</b><small>19 links · CL1 ontology</small></div><button class="ghost" id="pause" disabled>Pause motion</button></div>
+      <div class="stage"><canvas id="scene" aria-label="Interactive humanoid mech illustration"></canvas><div class="corner">VIRTUAL EMBODIMENT<br><span>NO PHYSICAL CONNECTION</span></div></div>
+      <div class="foot"><span>Drag to orbit · scroll to zoom</span><span>VR: aim trigger at joints or RSI button</span></div>
+    </div>
+    <aside class="panel inspector"><div class="bar"><b>BODY INSPECTOR</b></div>
+     <div class="inside">
+      <label for="joint">Component</label><select id="joint" disabled></select>
+      <label for="pose">Motion profile</label><select id="pose" disabled><option value="idle">Idle</option><option value="walk">Walk</option><option value="power">Power stance</option><option value="scan">Scan</option></select>
+      <div class="readout" id="component" aria-live="polite">Loading canonical ontology…</div>
+      <h3>Embodied ecosystem</h3><div id="planes" class="planes"></div>
+     </div>
+    </aside>
+  </section>
+  <section class="panel experiment"><div class="bar"><div><b>RECURSIVE IMPROVEMENT</b><small>Fixed train / validation / holdout partitions · max five rounds</small></div><span id="gate" class="tag">NOT RUN</span></div>
+   <div class="inside">
+    <div class="metrics"><div><label>Baseline holdout</label><strong id="baseline">—</strong><progress id="baseline-bar" max="100" value="0"></progress></div><div><label>Candidate holdout</label><strong id="candidate">—</strong><progress id="candidate-bar" max="100" value="0"></progress></div><div><label>Absolute gain</label><strong id="gain">—</strong><small id="active">Original decoder active</small><small id="preview">Loading separate synthetic preview…</small></div></div>
+    <div class="actions"><button id="run" disabled>RUN RSI EXPERIMENT</button><button class="ghost" id="approve" disabled>Approve local preview</button><button class="ghost" id="reset" disabled>Rollback</button><button class="ghost" id="export" disabled>Export evidence</button></div>
+    <div class="details"><div><h3>Training iterations</h3><ol id="rounds"><li>Run an experiment to generate evidence.</li></ol></div><div><h3>Validation and holdout gates</h3><ul id="checks"><li>Minimum gain: 0.5 pp</li><li>Maximum per-noise regression: 2 pp</li><li>Explicit human approval required</li></ul></div></div>
+    <p id="experiment-status" role="status" class="hint">The experiment tunes a deterministic synthetic decoder. It does not change model weights, source code, or real hardware.</p>
+   </div>
+  </section>
+  <footer>Software research only · No external API or paid service · No biometric measurements · No autonomous actuation <a href="https://github.com/sonoxo/gpt-doug-llm/tree/main/docs/mech-rsi-xr">Source ↗</a></footer>
+</main></body></html>
