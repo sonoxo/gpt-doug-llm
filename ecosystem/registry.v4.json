@@ -312,5 +312,22 @@
     "live_inference": false,
     "physical_biological_connection": false,
     "notes": "Research URLs and summaries only; no downloaded weights, source code, datasets, untrusted instructions, or active remote services."
+  },
+  "neuralese_peer_codec": {
+    "schema": "xunia/neuralese-intent/v1",
+    "parent_plane": "black-house",
+    "peers": [
+      "GPT_DOUG",
+      "GPT_CHAOS"
+    ],
+    "runtime": "gpt_chaos/neuralese.py",
+    "shared_space": "uap_matrix",
+    "documentation": "docs/NEURALESE_DOUG_CHAOS.md",
+    "benchmark": "docs/neuralese-benchmark.json",
+    "validation_gate": ".github/workflows/neuralese-gate.yml",
+    "classification": "SYNTHETIC_LEARNED_INTENT_CODEC",
+    "quantum": "CLASSICAL_TWO_QUBIT_SIMULATION",
+    "live_model_weights_changed": false,
+    "external_authority": false
   }
 }

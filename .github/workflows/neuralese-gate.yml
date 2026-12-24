@@ -1,0 +1,51 @@
+name: NQ Neuralese peer codec gate
+on:
+  pull_request:
+    paths:
+      - 'gpt_chaos/neuralese.py'
+      - 'gpt_chaos/cli.py'
+      - 'gpt_brain/cli.py'
+      - 'tests/test_neuralese.py'
+      - 'scripts/nq_ops.py'
+      - 'tests/test_nq_ops.py'
+      - 'scripts/nq_skydive_brain.py'
+      - 'integrations/skydive/**'
+      - 'tests/test_skydive_brain.py'
+      - 'scripts/nq_zswarm.py'
+      - 'tests/test_zswarm.py'
+      - '.github/workflows/neuralese-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'gpt_chaos/neuralese.py'
+      - 'tests/test_neuralese.py'
+      - 'scripts/nq_ops.py'
+      - 'tests/test_nq_ops.py'
+      - 'scripts/nq_skydive_brain.py'
+      - 'integrations/skydive/**'
+      - 'tests/test_skydive_brain.py'
+      - 'scripts/nq_zswarm.py'
+      - 'tests/test_zswarm.py'
+      - '.github/workflows/neuralese-gate.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify codec, UAP evidence, and stop latch
+        run: python3 -m unittest discover -s tests -p test_neuralese.py -v
+      - name: Verify terminal operations renderer
+        run: python3 -m unittest discover -s tests -p test_nq_ops.py -v
+      - name: Verify SKYDIVE Brain evidence and NQ review
+        run: python3 -m unittest discover -s tests -p test_skydive_brain.py -v
+      - name: Verify ZSwarm Mind Hive evidence and local publication
+        run: python3 -m unittest discover -s tests -p test_zswarm.py -v
+      - name: Compare both peer entrypoints
+        run: |
+          export GPT_DOUG_AI_STOP_DIR="$(mktemp -d)"
+          python3 -m gpt_brain.cli neuralese benchmark > /tmp/doug-nq.json
+          python3 -m gpt_chaos.cli neuralese benchmark > /tmp/chaos-nq.json
+          cmp /tmp/doug-nq.json /tmp/chaos-nq.json
