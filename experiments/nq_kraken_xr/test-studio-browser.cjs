@@ -36,7 +36,8 @@ const S=require("./dist/studio.js");
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:900});await page.goto(studio);
    await page.frameLocator("#preview").locator("h1").waitFor();
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),"editor overflow "+width);
+   const layout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll("body *")].filter(el=>{const b=el.getBoundingClientRect();return b.right>document.documentElement.clientWidth+1&&b.width>0;}).slice(0,15).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className),right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)}))}));
+   assert.ok(layout.scroll<=layout.width+1,"editor overflow "+width+" "+JSON.stringify(layout));
    await page.locator("#title").fill("Custom science");
    assert.ok(await page.locator("#download").isDisabled());
    await page.locator("#build").click();
