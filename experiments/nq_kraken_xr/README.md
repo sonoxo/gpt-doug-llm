@@ -1,0 +1,27 @@
+# KRAKEN XR // Global Operations (CL1)
+Original civilian research/relief simulation for desktop and Meta Quest 3S. No paid API key. No physical hardware control or private tracking.
+
+## Launch
+From your existing Mac repo:
+```sh
+cd ~/gpt-doug-nq && git pull --ff-only && python3 experiments/nq_kraken_xr/launch.py
+```
+Loopback server automatically tries other ports if 8766 is busy. Ctrl+C stops only this instance.
+
+For headset, use `python3 experiments/nq_kraken_xr/launch.py --quest --no-browser` to print the private HTTPS URL, open it in Meta Quest Browser and select Enter immersive VR. The terminal command does not remotely operate or install anything on a headset. The published copy reads public feeds directly and may need source CORS/network access; local bridge reads through server, caches responses and restricts upstream URLs. No live feeds or device tests are asserted without verification.
+
+Optional operator-controlled LAN HTTPS: `--host 0.0.0.0 --public-host YOUR_DNS_NAME --cert /path/fullchain.pem --key /path/key.pem`. Supply a valid trusted certificate matching that name and use only a trusted network; do not accept invalid certificates, expose the local bridge publicly, or disable device security. Local HTTP works on Mac only; remote immersive WebXR requires trusted HTTPS. This application provides no authentication for the optional LAN bridge; use hosted private Site for access control.
+
+## Interactions
+- Globe: choose seven schematic regions or natural-event observation markers, switch to 19 curated celestial illustrations (not to scale). NASA EONET/NOAA Kp refresh with explicit unavailable and stale states. Desktop companion world has additional public science feeds.
+- VR: local-floor reference space, head tracking, controller ray and trigger, stereoscopic rendering; choose CL1 TRAINING GROUND strip above globe controls. In lab select TWIN, TERRAIN, RUN/PAUSE, REPLAY (again to advance), GLOBE. Stay seated or stationary; no artificial locomotion. 
+- Desktop: select CL1 training ground and use buttons to switch twin/terrain, run, pause and scrub replay. Three made-up terrain environments and rover, service mech, android are generated geometry rather than GIS/photogrammetry. No real actuator.
+- NQ evaluates four bounded speed/energy candidates; RSI validates invariants, dynamically adjusts simulated terrain detail based on frame interval, and records a bounded audit. This is deterministic simulated evaluation, not live model training, quantum computation, or self-modifying AI.
+- ZYRA graph adds simulated assets and scenario relations; export JSON includes source records plus replay current sample and audit. External rover telemetry uses a same-browser same-origin BroadcastChannel, not cross-device telemetry.
+- Render FPS is measured from animation frame cadence (not certified on Quest). Adaptive terrain mesh detail is not actual streaming photorealistic terrain or a guaranteed 72–90 FPS.
+
+## Verification
+```sh
+cd experiments/nq_kraken_xr && python3 test-launch.py && node test-global.cjs
+```
+Python tests use local fixture proxy, check port collision, static file allowlist, origin and host restrictions, refuse LAN without TLS. Node tests cover data normalization, provenance, ontology, simulated mission/evaluation, replay, adaptive detail and mocked stereo session/select/render/exit. Public APIs and physical Quest need separate verification.
