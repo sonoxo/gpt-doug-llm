@@ -6,6 +6,8 @@ const NavMap = preload("res://navmap.gd")
 const Civilization = preload("res://civilization.gd")
 const SuperReality = preload("res://super_reality.gd")
 const IoT = preload("res://iot.gd")
+const Resilience = preload("res://resilience.gd")
+const HistoryChart = preload("res://history_chart.gd")
 const SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
 
@@ -17,6 +19,17 @@ var catalog_page = -1
 var civ = Civilization.new()
 var reality = SuperReality.new()
 var iot = IoT.new()
+var lab = Resilience.new()
+var lab_view = false
+var lab_metric = 0
+var lab_horizon = 1
+var lab_region = 0
+var lab_policy = 0
+var lab_dialog: AcceptDialog
+var lab_chart: Control
+var lab_results: Label
+var lab_rendered_journal: Array = []
+var lab_choices: Array[OptionButton] = []
 var iot_view = false
 var iot_timer = 0.0
 var iot_panel: Label
@@ -183,6 +196,7 @@ func build_ui() -> void:
 	body.add_child(iot_panel)
 	button(body,"IoT / Inspect local sensor file [I]",open_iot)
 	button(body,"Toggle local read-only sensor file",toggle_iot_import)
+	button(body,"NQ / Resilience lab [H]",open_lab)
 	button(body,"Local model advisory",request_advisory)
 	button(body,"Export ontology JSON",export_ontology)
 	button(body,"Pause / resume   [P]",toggle_pause)
@@ -263,6 +277,34 @@ File: "+ProjectSettings.globalize_path(IoT.LOCAL_PATH)
 	iot_details.editable = false
 	iot_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	iot_body.add_child(iot_details)
+	lab_dialog = AcceptDialog.new()
+	lab_dialog.title = "XUNIA / NQ resilience lab"
+	lab_dialog.min_size = Vector2i(655,455)
+	root.add_child(lab_dialog)
+	var lab_body = VBoxContainer.new()
+	lab_body.custom_minimum_size = Vector2(625,410)
+	lab_dialog.add_child(lab_body)
+	var lab_note = Label.new()
+	lab_note.text = "SIMULATED only · History (green) / what-if (amber). No changes applied."
+	lab_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab_body.add_child(lab_note)
+	var selectors = HBoxContainer.new()
+	lab_body.add_child(selectors)
+	for entries in [Civilization.NAMES,IoT.CAPTIONS,["1 day","7 days","14 days","30 days"],Civilization.POLICIES]:
+		var choice = OptionButton.new()
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for entry in entries:
+			choice.add_item(entry)
+		selectors.add_child(choice)
+		lab_choices.append(choice)
+	for choice in lab_choices:
+		choice.item_selected.connect(update_lab_selection)
+	lab_chart = HistoryChart.new()
+	lab_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lab_body.add_child(lab_chart)
+	lab_results = Label.new()
+	lab_results.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab_body.add_child(lab_results)
 	screen.visible = not vr
 
 func open_catalog() -> void:
@@ -284,7 +326,55 @@ func filter_catalog(query: String) -> void:
 		output.append("")
 	catalog_results.text = "\n".join(output)
 
+func open_lab() -> void:
+	lab_view = true
+	iot_view = false
+	civ_view = false
+	catalog_page = -1
+	lab_region = engine.zone
+	lab_policy = civ.policy
+	if not vr:
+		lab_choices[0].select(lab_region)
+		lab_choices[1].select(lab_metric)
+		lab_choices[2].select(lab_horizon)
+		lab_choices[3].select(lab_policy)
+		refresh_lab()
+		lab_dialog.popup_centered()
+
+func update_lab_selection(_index: int) -> void:
+	lab_region = lab_choices[0].selected
+	lab_metric = lab_choices[1].selected
+	lab_horizon = lab_choices[2].selected
+	lab_policy = lab_choices[3].selected
+	refresh_lab()
+
+func refresh_lab() -> void:
+	lab_rendered_journal = civ.checkpoint().journal
+	var options = lab.previews(civ,Resilience.HORIZONS[lab_horizon])
+	if options.is_empty():
+		lab_results.text = "History unavailable"
+		lab_chart.refresh([],[],0)
+		return
+	var t = lab.trend(lab_region,lab_metric)
+	var chosen = options[lab_policy]
+	var best = lab.best(options)
+	lab_chart.refresh(lab.history[lab_region][lab_metric],chosen.series[lab_region][lab_metric],civ.day)
+	var lines = PackedStringArray(["%s / %s  ·  current %d  ·  %s  ·  %d-day change %+d" % [Civilization.NAMES[lab_region],IoT.CAPTIONS[lab_metric],t.current,t.state,t.days,t.change],"Read-only preview · %d simulated days · score = 70%% mean + 30%% weakest index" % chosen.steps])
+	if best<0:
+		lines.append("180-day simulation horizon reached. History is still available.")
+	else:
+		for candidate in options:
+			lines.append("%s%s: %.1f | mean %.1f | weakest %d%s" % ["★ " if candidate.policy==best else "",Civilization.POLICIES[candidate.policy],candidate.score,candidate.average,candidate.weakest,"  (selected preview)" if candidate.policy==lab_policy else ""])
+	lab_results.text = "\n".join(lines)
+
+func cycle_lab_metric() -> void:
+	lab_metric = posmod(lab_metric+1,IoT.SERVICES.size())
+
+func cycle_lab_horizon() -> void:
+	lab_horizon = posmod(lab_horizon+1,Resilience.HORIZONS.size())
+
 func open_iot() -> void:
+	lab_view = false
 	iot_view = true
 	civ_view = false
 	catalog_page = -1
@@ -308,6 +398,10 @@ func cycle_left_page() -> void:
 		catalog_page = -1
 	elif iot_view:
 		iot_view = false
+		lab_view = true
+		catalog_page = -1
+	elif lab_view:
+		lab_view = false
 		cycle_catalog()
 	elif catalog_page == -1:
 		civ_view = true
@@ -315,17 +409,20 @@ func cycle_left_page() -> void:
 		cycle_catalog()
 
 func cycle_policy() -> void:
+	lab_view = false
 	iot_view = false
 	civ.policy = posmod(civ.policy+1,Civilization.POLICIES.size())
 	civ_view = true
 
 func choose_recommended() -> void:
+	lab_view = false
 	iot_view = false
 	civ.policy = int(civ.recommend().policy)
 	civ_view = true
 	toast = "Suggested policy selected. Advance day to apply."
 
 func advance_civ() -> void:
+	lab_view = false
 	iot_view = false
 	civ_view = true
 	if civ.advance(civ.policy):
@@ -394,12 +491,14 @@ func render_settlement() -> void:
 	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
 
 func cycle_feed() -> void:
+	lab_view = false
 	iot_view = false
 	civ_view = false
 	catalog_page = -1
 	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
 
 func cycle_catalog() -> void:
+	lab_view = false
 	iot_view = false
 	civ_view = false
 	var pages: Array = Feeds.Catalog.pages()
@@ -409,6 +508,8 @@ func cycle_catalog() -> void:
 		civ_view = true
 
 func directory_hud() -> String:
+	if lab_view:
+		return lab.summary(civ,engine.zone,lab_metric,Resilience.HORIZONS[lab_horizon])
 	if iot_view:
 		return iot.summary(civ,engine.zone)
 	if civ_view:
@@ -511,6 +612,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_K: advance_civ()
 		KEY_L: choose_recommended()
 		KEY_I: open_iot()
+		KEY_H: open_lab()
 		KEY_ESCAPE: toggle_pause()
 
 func _xr_button(name: StringName,is_right: bool) -> void:
@@ -518,6 +620,12 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 		return
 	match name:
 		&"secondary_click":
+			if lab_view:
+				if is_right:
+					cycle_lab_horizon()
+				else:
+					cycle_lab_metric()
+				return
 			if is_right:
 				advance_civ()
 			else:
@@ -533,6 +641,12 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			else:
 				vr_teleport()
 		&"grip_click":
+			if lab_view:
+				if is_right:
+					cycle_lab_horizon()
+				else:
+					cycle_lab_metric()
+				return
 			if civ_view:
 				if is_right:
 					advance_civ()
@@ -676,12 +790,14 @@ func update_hud() -> void:
 	message.text = toast
 	civ_panel.text = civ.summary(engine.zone)+"\n\n"+reality.summary(engine.zone)
 	iot_panel.text = iot.summary(civ,engine.zone)
+	if is_instance_valid(lab_dialog) and lab_dialog.visible and civ.checkpoint().journal!=lab_rendered_journal:
+		refresh_lab()
 	if is_instance_valid(iot_dialog) and iot_dialog.visible:
 		var details = iot.summary(civ,engine.zone)+"\n\n"+iot.local_summary()
 		if iot_details.text != details:
 			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -786,13 +902,16 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.super-reality.v2"
+	graph.schema = "xunia.super-reality.v3"
 	var world_graph = reality.ontology()
 	graph.objects.append_array(world_graph.objects)
 	graph.links.append_array(world_graph.links)
 	var iot_graph = iot.ontology(civ)
 	graph.objects.append_array(iot_graph.objects)
 	graph.links.append_array(iot_graph.links)
+	var lab_graph = lab.ontology(civ)
+	graph.objects.append_array(lab_graph.objects)
+	graph.links.append_array(lab_graph.links)
 	graph.objects.append({"id":"registry:skydive","type":"ReferenceCatalog","properties":{"name":"SKYDIVE","scope":"Public reference and aggregate observations only"}})
 	graph.links.append({"type":"hasReferenceCatalog","from":"sim:civilization:xunia","to":"registry:skydive"})
 	for entry in Feeds.Catalog.search():
@@ -928,7 +1047,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==64+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==87+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -1026,9 +1145,70 @@ func self_test() -> void:
 	cycle_left_page()
 	assert(iot_view and directory_hud().contains("SIMULATED"))
 	cycle_left_page()
-	assert(not iot_view and catalog_page==0)
+	assert(not iot_view and lab_view)
+	var lab_before = civ.checkpoint()
+	cycle_lab_metric()
+	cycle_lab_horizon()
+	assert(civ.checkpoint()==lab_before and directory_hud().contains("SIM ONLY"))
+	cycle_left_page()
+	assert(not lab_view and catalog_page==0)
+	# Full historical replay, bounded multi-policy predictions, no live-state mutation.
+	var model = Resilience.new()
+	assert(model.sync(civ) and model.history[0][0].size()==181)
+	for region in 4:
+		for m in 4:
+			var series = model.history[region][m]
+			assert(series.size()==181)
+			assert(series.back()==civ.settlements[region][IoT.SERVICES[m]])
+			for value in series:
+				assert(value>=0 and value<=100)
+	assert(model.best(model.previews(civ,30))==-1)
+	var early = Civilization.new()
+	for i in 12:
+		assert(early.advance(i%Civilization.POLICIES.size()))
+	var before = early.checkpoint()
+	var forecast = model.previews(early,7)
+	assert(forecast.size()==6 and model.best(forecast)>=0 and model.history[0][0].size()==13)
+	var repeat = model.previews(early,7)
+	assert(repeat==forecast)
+	for candidate in forecast:
+		var clone = Civilization.new()
+		assert(clone.restore_checkpoint(before))
+		for i in 7:
+			assert(clone.advance(candidate.policy))
+		for region in 4:
+			for m in 4:
+				assert(candidate.series[region][m].size()==8)
+				assert(candidate.series[region][m].back()==clone.settlements[region][IoT.SERVICES[m]])
+		assert(candidate.score>=0 and candidate.score<=100)
+	assert(early.checkpoint()==before and early.day==12)
+	assert(model.previews(early,999).is_empty())
+	assert(model.trend(0,0).days==7)
+	var export = model.ontology(early)
+	assert(export.objects.size()==23)
+	# A preview must never alias the cache.
+	forecast[0].series[0][0][0] = -1
+	assert(model.previews(early,7)[0].series[0][0][0]>=0)
+	assert(early.advance(0))
+	assert(model.sync(early) and model.history[0][0].size()==14)
+	var near_end = Civilization.new()
+	for i in 178:
+		assert(near_end.advance(0))
+	assert(model.previews(near_end,30)[0].steps==2)
+	var saved_world = civ
+	civ = early
+	lab_region = 2
+	lab_metric = 1
+	lab_horizon = 1
+	lab_policy = 3
+	refresh_lab()
+	assert(lab_chart.history.size()==14 and lab_chart.future.size()==8)
+	assert(lab_results.text.contains("NORTHSTAR ALPINE") and lab_results.text.contains("selected preview"))
+	assert(lab_chart.first_day==0 and lab_chart.total_day==13)
+	assert(civ.day==13)
+	civ = saved_world
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation")
 	get_tree().quit()

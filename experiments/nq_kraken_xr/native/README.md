@@ -155,3 +155,37 @@ the new local import and observation types do not link to simulated decisions.
 Tests cover all 16 virtual readings, local import boundaries, file freshness,
 missing and malformed files, mode separation and VR page routing. The sensor
 hand-off is not a direct MQTT, Matter, Zigbee or real device connection.
+
+## NQ resilience lab and IoT historian (1.4)
+The 16 simulated IoT service indices now have a deterministic daily history
+reconstructed from the existing civilian policy journal, including day zero.
+Up to 181 daily samples per sensor (2,896 total) are available over the original
+180-day game horizon. No new save format, external service, or telemetry recorder
+is required. The lab verifies replay consistency and rejects divergent state.
+The chart displays the last 31 historical points on a fixed 0–100 index scale.
+
+Open the desktop resilience lab with H or its sidebar button. Select a region,
+service, preview horizon (1/7/14/30 days), and a single policy. Green indicates
+historical game values; amber indicates the hypothetical trajectory. The
+comparison table evaluates all six policies by repeating each candidate for the
+selected horizon, with a score of 70% mean service index and 30% worst service
+index across the 16 virtual sensors. Ties resolve in the original policy order.
+The forecast clips to the remaining simulated days and is disabled at day 180.
+Trend flags are rules for the game (low below 35, declining by 10 or more
+index points versus up to seven days ago, watch below 60). They are not
+real-world risk assessments, hardware measurements, or trained predictions.
+
+Quest's left stick click now cycles CIV → IoT → LAB → public catalog; while
+in LAB, left grip cycles the metric and right grip cycles the horizon. The
+head-relative display includes recent history, change, current status and
+the highest-scoring candidate. No preview applies a policy, changes the
+civilization, writes a checkpoint, or controls hardware.
+
+The unified ontology schema v3 includes SimulationResilienceLab,
+SimulatedSensorHistory, and six SimulatedPolicyPreview nodes for a
+standard seven-day preview, separate from verified gameplay decisions.
+All local user-owned telemetry remains outside the history/forecast logic.
+Tests cover replay through the full 180-day horizon, bounded forecasting,
+cache isolation, score bounds, unchanged game state, chart data, and
+comparison to independent civilization replays. Headset controls and
+visual performance require a physical test.
