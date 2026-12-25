@@ -25,3 +25,6 @@ Optional operator-controlled LAN HTTPS: `--host 0.0.0.0 --public-host YOUR_DNS_N
 cd experiments/nq_kraken_xr && python3 test-launch.py && node test-global.cjs
 ```
 Python tests use local fixture proxy, check port collision, static file allowlist, origin and host restrictions, refuse LAN without TLS. Node tests cover data normalization, provenance, ontology, simulated mission/evaluation, replay, adaptive detail and mocked stereo session/select/render/exit. Public APIs and physical Quest need separate verification.
+
+## Native KRAKEN HORIZON
+A separate native Godot project is now included under `native/`; it supplies a desktop exploration game, OpenXR input and an ARM64 export starter preset. Run `bash native/launch.sh run` (Godot installed) or `bash native/launch.sh test`. See [native/README.md](native/README.md) for headset prerequisites and limitations. No signed Quest APK has been produced or device-tested.
