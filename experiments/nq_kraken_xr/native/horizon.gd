@@ -8,7 +8,10 @@ const SuperReality = preload("res://super_reality.gd")
 const IoT = preload("res://iot.gd")
 const Resilience = preload("res://resilience.gd")
 const HistoryChart = preload("res://history_chart.gd")
-const SAVE_PATH = "user://super-reality-progress.json"
+const RPG = preload("res://adventure.gd")
+const RPGScene = preload("res://adventure_scene.gd")
+const SAVE_PATH = "user://super-reality-adventure-progress.json"
+const PRE_RPG_SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
 
 var engine = NQ.new()
@@ -18,6 +21,10 @@ var feed_page = 0
 var catalog_page = -1
 var civ = Civilization.new()
 var reality = SuperReality.new()
+var adventure = RPG.new()
+var adventure_scene: Node3D
+var adventure_panel: Label
+var rpg_view = false
 var iot = IoT.new()
 var lab = Resilience.new()
 var lab_view = false
@@ -54,7 +61,7 @@ var orbit = 0.0
 var target = 0
 var auto_route = false
 var paused = false
-var toast = "Inspect four fictional science stations, then return to base."
+var toast = "Explore the sector, recover supplies and help your guild."
 var navmap: Control
 var status: Label
 var meter: ProgressBar
@@ -62,6 +69,7 @@ var mission: Label
 var feeds_label: Label
 var message: Label
 var screen: CanvasLayer
+var hud_visible = true
 var ui_timer = 0.0
 var quality_timer = 0.0
 var vr_x_latched = false
@@ -86,7 +94,7 @@ func _ready() -> void:
 	update_hud()
 	if OS.get_cmdline_user_args().has("--self-test"):
 		call_deferred("self_test")
-	elif FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE_PATH):
+	elif FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(PRE_RPG_SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE_PATH):
 		load_game()
 
 func setup_xr() -> void:
@@ -175,10 +183,17 @@ func build_ui() -> void:
 	body.add_child(meter)
 	button(body,"Next region   [1]",func(): load_zone(engine.zone+1,engine.asset))
 	button(body,"Change digital twin   [2]",func(): load_zone(engine.zone,engine.asset+1))
-	button(body,"Choose next station   [Tab]",next_target)
+	button(body,"Choose destination   [Tab]",next_target)
 	button(body,"NQ assisted travel   [N]",toggle_route)
-	button(body,"Inspect / recharge   [E]",interact)
-	button(body,"Switch camera   [C]",func(): view = posmod(view+1,3))
+	button(body,"Interact / collect   [E]",interact)
+	button(body,"Switch camera   [C]",func(): view = posmod(view+1,4))
+	adventure_panel = Label.new()
+	adventure_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	adventure_panel.custom_minimum_size = Vector2(260,0)
+	adventure_panel.add_theme_color_override("font_color",Color("#eac989"))
+	body.add_child(adventure_panel)
+	button(body,"RPG / Next quest destination [G]",quest_destination)
+	button(body,"RPG / Workshop destination [B]",workshop_destination)
 	button(body,"Save progress",save_game)
 	button(body,"Resume checkpoint",load_game)
 	button(body,"Refresh public feeds",feed.refresh)
@@ -212,6 +227,7 @@ func build_ui() -> void:
 	bottom.add_child(foot)
 	message = Label.new()
 	message.add_theme_color_override("font_color",Color("#fbd79e"))
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(message)
 	feeds_label = Label.new()
 	feeds_label.add_theme_font_size_override("font_size",13)
@@ -222,7 +238,7 @@ func build_ui() -> void:
 	advisory.add_theme_font_size_override("font_size",12)
 	foot.add_child(advisory)
 	var hint = Label.new()
-	hint.text = "WASD / arrows: travel & orbit    E: interact    N: assisted travel    1 / 2: region / twin    C: view    Tab: destination"
+	hint.text = "WASD / arrows: travel & orbit    E: interact    G: quest    B: workshop    N: assisted travel    1 / 2: region / twin    C: view    F1: HUD"
 	hint.add_theme_font_size_override("font_size",12)
 	foot.add_child(hint)
 	var map_panel = PanelContainer.new()
@@ -327,6 +343,7 @@ func filter_catalog(query: String) -> void:
 	catalog_results.text = "\n".join(output)
 
 func open_lab() -> void:
+	rpg_view = false
 	lab_view = true
 	iot_view = false
 	civ_view = false
@@ -374,6 +391,7 @@ func cycle_lab_horizon() -> void:
 	lab_horizon = posmod(lab_horizon+1,Resilience.HORIZONS.size())
 
 func open_iot() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = true
 	civ_view = false
@@ -402,6 +420,9 @@ func cycle_left_page() -> void:
 		catalog_page = -1
 	elif lab_view:
 		lab_view = false
+		rpg_view = true
+	elif rpg_view:
+		rpg_view = false
 		cycle_catalog()
 	elif catalog_page == -1:
 		civ_view = true
@@ -409,12 +430,14 @@ func cycle_left_page() -> void:
 		cycle_catalog()
 
 func cycle_policy() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = false
 	civ.policy = posmod(civ.policy+1,Civilization.POLICIES.size())
 	civ_view = true
 
 func choose_recommended() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = false
 	civ.policy = int(civ.recommend().policy)
@@ -422,6 +445,7 @@ func choose_recommended() -> void:
 	toast = "Suggested policy selected. Advance day to apply."
 
 func advance_civ() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = false
 	civ_view = true
@@ -491,6 +515,7 @@ func render_settlement() -> void:
 	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
 
 func cycle_feed() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = false
 	civ_view = false
@@ -498,6 +523,7 @@ func cycle_feed() -> void:
 	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
 
 func cycle_catalog() -> void:
+	rpg_view = false
 	lab_view = false
 	iot_view = false
 	civ_view = false
@@ -508,6 +534,8 @@ func cycle_catalog() -> void:
 		civ_view = true
 
 func directory_hud() -> String:
+	if rpg_view:
+		return adventure.summary(engine.zone,reality.discoveries.size())+"\n"+adventure.workshop_text()
 	if lab_view:
 		return lab.summary(civ,engine.zone,lab_metric,Resilience.HORIZONS[lab_horizon])
 	if iot_view:
@@ -544,8 +572,12 @@ func button(parent: Node,words: String,action: Callable) -> void:
 func load_zone(zone: int,asset: int) -> void:
 	run_generation += 1
 	engine.reset(zone,asset)
+	apply_gear()
 	terrain.setup(NQ.ZONES[engine.zone],engine.zone,NQ.STATIONS)
 	render_settlement()
+	adventure_scene = RPGScene.new()
+	terrain.zone_root.add_child(adventure_scene)
+	adventure_scene.build(terrain,adventure,engine.zone)
 	if is_instance_valid(pilot):
 		remove_child(pilot)
 		pilot.queue_free()
@@ -555,42 +587,89 @@ func load_zone(zone: int,asset: int) -> void:
 	target = 0
 	auto_route = false
 	paused = false
-	toast = NQ.ZONES[engine.zone].task
+	toast = NQ.ZONES[engine.zone].task+" · Guild contracts available [G]"
 	if vr:
 		look_from_station()
 	update_hud()
 	update_camera(1)
 
 func target_position() -> Vector3:
-	return NQ.STATIONS[target] if target < NQ.STATIONS.size() else Vector3.ZERO
+	return NQ.STATIONS[target] if target < NQ.STATIONS.size() else adventure.position_for(target)
 
-func next_target() -> void:
-	target = posmod(target+1,NQ.STATIONS.size()+1)
-	toast = "Destination: %s" % ("Base" if target == NQ.STATIONS.size() else "Science station %02d" % (target+1))
+func apply_gear() -> void:
+	engine.speed_scale = adventure.speed_scale()
+	engine.drain_scale = adventure.drain_scale()
+
+func choose_destination(dest: int) -> void:
+	target = clampi(dest,0,RPG.DESTINATIONS-1)
+	toast = "Destination: "+adventure.label_for(target)
 	if vr:
 		vr_teleport()
+
+func next_target() -> void:
+	choose_destination(posmod(target+1,RPG.DESTINATIONS))
+
+func quest_destination() -> void:
+	var stage = adventure.quest_stage[engine.zone]
+	if stage<RPG.QUESTS.size():
+		for cache in RPG.QUESTS[stage].required:
+			if not adventure.has_cache(engine.zone,cache):
+				choose_destination(RPG.CACHE_FIRST+cache)
+				return
+	choose_destination(RPG.GUILD)
+
+func workshop_destination() -> void:
+	choose_destination(RPG.WORKSHOP)
 
 func toggle_route() -> void:
 	if vr:
 		vr_teleport()
 		return
-	if engine.finished:
-		toast = "Scenario complete — choose another region"
-		return
 	auto_route = not auto_route
 	toast = "Bounded NQ assisted travel active" if auto_route else "Assisted travel paused"
 
-func interact() -> void:
+func interact(notify_save: bool = true) -> void:
 	if paused:
-		toast = "Resume before inspecting"
+		toast = "Resume before interacting"
 		return
-	var previous = engine.completed.size()
-	toast = engine.interact(pilot.position)
-	if engine.completed.size()>previous:
-		if reality.record(engine.zone,engine.asset,engine.completed.back()):
-			toast += " · New research"
-			render_settlement()
-	save_game(false)
+	var dest: int = adventure.nearest(pilot.position)
+	var changed = false
+	if dest>=RPG.CACHE_FIRST and dest<RPG.GUILD:
+		var i = dest-RPG.CACHE_FIRST
+		if adventure.has_cache(engine.zone,i):
+			toast = "Cache already recovered"
+		elif engine.energy<=0:
+			toast = "Return to base for recharge"
+		elif adventure.collect(engine.zone,i):
+			toast = "+3 %s · +25 XP" % RPG.MATERIALS[RPG.CACHE_KIND[i]]
+			changed = true
+	elif dest==RPG.GUILD:
+		var stage = adventure.quest_stage[engine.zone]
+		if adventure.deliver(engine.zone):
+			var q = RPG.QUESTS[stage]
+			toast = "Quest complete: %s · +%d credits / +%d XP" % [q.name,q.credits,q.xp]
+			changed = true
+		else:
+			toast = adventure.quest_text(engine.zone).replace("\n"," · ")
+	elif dest==RPG.WORKSHOP:
+		var previous_gear = adventure.gear
+		if adventure.craft():
+			toast = "Crafted: "+RPG.GEAR[previous_gear].name+" · "+RPG.GEAR[previous_gear].effect
+			apply_gear()
+			changed = true
+		else:
+			toast = adventure.workshop_text().replace("\n"," · ")
+	else:
+		var previous = engine.completed.size()
+		toast = engine.interact(pilot.position)
+		if engine.completed.size()>previous:
+			if reality.record(engine.zone,engine.asset,engine.completed.back()):
+				toast += " · New research"
+				render_settlement()
+	if changed and is_instance_valid(adventure_scene):
+		adventure_scene.refresh(adventure,engine.zone)
+	if notify_save:
+		save_game(false)
 
 func toggle_pause() -> void:
 	paused = not paused
@@ -606,7 +685,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_TAB: next_target()
 		KEY_N: toggle_route()
 		KEY_E: interact()
-		KEY_C: view = posmod(view+1,3)
+		KEY_C: view = posmod(view+1,4)
+		KEY_G: quest_destination()
+		KEY_B: workshop_destination()
+		KEY_F1:
+			hud_visible = not hud_visible
+			screen.visible = hud_visible
 		KEY_P: toggle_pause()
 		KEY_J: cycle_policy()
 		KEY_K: advance_civ()
@@ -620,6 +704,10 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 		return
 	match name:
 		&"secondary_click":
+			if rpg_view:
+				if is_right: workshop_destination()
+				else: quest_destination()
+				return
 			if lab_view:
 				if is_right:
 					cycle_lab_horizon()
@@ -641,6 +729,10 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			else:
 				vr_teleport()
 		&"grip_click":
+			if rpg_view:
+				if is_right: workshop_destination()
+				else: quest_destination()
+				return
 			if lab_view:
 				if is_right:
 					cycle_lab_horizon()
@@ -668,7 +760,7 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 
 func vr_teleport() -> void:
 	# Comfortable discrete virtual movement; never drives a physical device.
-	if paused or engine.finished:
+	if paused:
 		return
 	var goal = target_position()
 	var distance = pilot.position.distance_to(goal)
@@ -678,7 +770,7 @@ func vr_teleport() -> void:
 	pilot.position = goal
 	engine.advance(0.1,distance)
 	look_from_station()
-	toast = "Arrived. Right trigger inspects/recharges."
+	toast = "Arrived: "+adventure.label_for(target)+" · Right trigger interacts."
 
 func look_from_station() -> void:
 	# A viewing area behind the simulated twin; head motion remains real tracking.
@@ -695,7 +787,7 @@ func _process(delta: float) -> void:
 		if iot_timer>=5.0:
 			iot_timer = 0.0
 			iot.refresh()
-	if not paused and not engine.finished:
+	if not paused:
 		if not vr:
 			var vec = Vector3.ZERO
 			if Input.is_physical_key_pressed(KEY_W):
@@ -713,12 +805,12 @@ func _process(delta: float) -> void:
 			if vec.length_squared() > 0:
 				auto_route = false
 				vec = vec.normalized().rotated(Vector3.UP,orbit)
-			var speed: float = NQ.ASSETS[engine.asset].speed
+			var speed: float = NQ.ASSETS[engine.asset].speed * engine.speed_scale
 			if auto_route:
 				var diff = target_position()-pilot.position
 				if diff.length() < 1.2:
 					auto_route = false
-					toast = "Arrived. Press E to inspect."
+					toast = "Arrived: "+adventure.label_for(target)+" · Press E."
 				else:
 					var candidate = engine.choose_candidate(diff.length())
 					speed = candidate.speed
@@ -752,6 +844,8 @@ func _process(delta: float) -> void:
 			elif absf(y)<0.3:
 				vr_y_latched = false
 	terrain.update_world(elapsed_world,engine.completed,engine.quality)
+	if is_instance_valid(adventure_scene):
+		adventure_scene.animate(pilot.position,target_position(),elapsed_world)
 	update_camera(delta)
 	ui_timer += delta
 	if ui_timer > 0.25:
@@ -765,6 +859,14 @@ func _process(delta: float) -> void:
 
 func update_camera(delta: float) -> void:
 	if vr or not is_instance_valid(pilot):
+		return
+	pilot.visible = view!=3
+	if view==3:
+		var height = [2.55,4.8,3.9][engine.asset]
+		var eye = pilot.position+Vector3(0,height,0)
+		var forward = Vector3(0,-0.04,-1).rotated(Vector3.UP,orbit)
+		camera.position = eye
+		camera.look_at(eye+forward)
 		return
 	var offset = Vector3(0,8.5,15)
 	if view == 1:
@@ -781,13 +883,14 @@ func update_hud() -> void:
 	if status == null:
 		return
 	status.text = "%s · %s · %.0f FPS" % ["OPENXR" if vr else "DESKTOP",NQ.ZONES[engine.zone].code,Engine.get_frames_per_second()]
-	var dest = "BASE" if target == NQ.STATIONS.size() else "STATION %02d" % (target+1)
+	var dest = adventure.label_for(target).to_upper()
 	var distance = pilot.position.distance_to(target_position()) if is_instance_valid(pilot) else 0.0
 	mission.text = "%s\n%s\n\nStations inspected  %d/4\nScore %d · completed runs %d\nDestination %s · %.1fm" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.score,engine.wins,dest,distance]
 	meter.value = engine.energy
 	if is_instance_valid(pilot) and navmap != null:
-		navmap.refresh(pilot.position,pilot.rotation.y,target,engine.completed)
+		navmap.refresh(pilot.position,pilot.rotation.y,target,engine.completed,adventure,engine.zone)
 	message.text = toast
+	adventure_panel.text = adventure.summary(engine.zone,reality.discoveries.size())+"\n"+adventure.workshop_text()
 	civ_panel.text = civ.summary(engine.zone)+"\n\n"+reality.summary(engine.zone)
 	iot_panel.text = iot.summary(civ,engine.zone)
 	if is_instance_valid(lab_dialog) and lab_dialog.visible and civ.checkpoint().journal!=lab_rendered_journal:
@@ -797,7 +900,7 @@ func update_hud() -> void:
 		if iot_details.text != details:
 			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/RPG/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -805,6 +908,7 @@ func checkpoint_data() -> Dictionary:
 	data.target = target
 	data.civilization = civ.checkpoint()
 	data.super_reality = reality.checkpoint()
+	data.adventure = adventure.checkpoint()
 	return data
 
 func save_game(notify: bool = true, path: String = SAVE_PATH) -> bool:
@@ -826,7 +930,7 @@ func checkpoint_number(value: Variant, minimum: float, maximum: float, integer: 
 	return (value is int or value is float) and is_finite(float(value)) and value>=minimum and value<=maximum and (not integer or value==floor(value))
 
 func load_game() -> void:
-	var path = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else LEGACY_SAVE_PATH
+	var path = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else (PRE_RPG_SAVE_PATH if FileAccess.file_exists(PRE_RPG_SAVE_PATH) else LEGACY_SAVE_PATH)
 	if not FileAccess.file_exists(path):
 		toast = "No saved checkpoint"
 		return
@@ -856,7 +960,7 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 	var saved_wins = data.get("wins",0)
 	var finished = data.get("finished",false)
 	var completed = data.get("completed")
-	if not checkpoint_number(zone,0,NQ.ZONES.size()-1,true) or not checkpoint_number(asset,0,NQ.ASSETS.size()-1,true) or not checkpoint_number(energy,0,100) or not checkpoint_number(saved_target,0,NQ.STATIONS.size(),true) or not checkpoint_number(saved_wins,0,1000000000,true):
+	if not checkpoint_number(zone,0,NQ.ZONES.size()-1,true) or not checkpoint_number(asset,0,NQ.ASSETS.size()-1,true) or not checkpoint_number(energy,0,100) or not checkpoint_number(saved_target,0,RPG.DESTINATIONS-1,true) or not checkpoint_number(saved_wins,0,1000000000,true):
 		return false
 	if not saved_pos is Array or saved_pos.size()!=3 or not completed is Array or completed.size()>4 or not finished is bool:
 		return false
@@ -883,9 +987,16 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 			next_reality.record(int(zone),int(asset),station_id)
 	else:
 		return false
+	var next_adventure = RPG.new()
+	if data.has("adventure"):
+		if not next_adventure.restore_checkpoint(data.adventure):
+			return false
+	elif int(saved_target)>NQ.STATIONS.size():
+		return false
 	# No state is changed until all checkpoint fields are validated.
 	civ = next_civ
 	reality = next_reality
+	adventure = next_adventure
 	load_zone(int(zone),int(asset))
 	engine.completed.assign(station_ids)
 	engine.energy = float(energy)
@@ -902,10 +1013,13 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.super-reality.v3"
+	graph.schema = "xunia.super-reality.v4"
 	var world_graph = reality.ontology()
 	graph.objects.append_array(world_graph.objects)
 	graph.links.append_array(world_graph.links)
+	var rpg_graph = adventure.ontology(reality.discoveries.size())
+	graph.objects.append_array(rpg_graph.objects)
+	graph.links.append_array(rpg_graph.links)
 	var iot_graph = iot.ontology(civ)
 	graph.objects.append_array(iot_graph.objects)
 	graph.links.append_array(iot_graph.links)
@@ -1047,7 +1161,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==87+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==114+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -1151,7 +1265,9 @@ func self_test() -> void:
 	cycle_lab_horizon()
 	assert(civ.checkpoint()==lab_before and directory_hud().contains("SIM ONLY"))
 	cycle_left_page()
-	assert(not lab_view and catalog_page==0)
+	assert(not lab_view and rpg_view and directory_hud().contains("ADVENTURER"))
+	cycle_left_page()
+	assert(not rpg_view and catalog_page==0)
 	# Full historical replay, bounded multi-policy predictions, no live-state mutation.
 	var model = Resilience.new()
 	assert(model.sync(civ) and model.history[0][0].size()==181)
@@ -1207,8 +1323,103 @@ func self_test() -> void:
 	assert(lab_chart.first_day==0 and lab_chart.total_day==13)
 	assert(civ.day==13)
 	civ = saved_world
+	# RPG loop: test actual scene interactions, all finite quests, crafted gear and save replay.
+	var old_rpg = RPG.new()
+	assert(old_rpg.restore_checkpoint({"journal":[]}))
+	assert(not old_rpg.deliver(0) and not old_rpg.craft())
+	assert(not old_rpg.collect(4,0) and not old_rpg.collect(0,4))
+	assert(not old_rpg.restore_checkpoint({"journal":["quest:0:0"]}))
+	assert(not old_rpg.restore_checkpoint({"journal":["cache:0:0","cache:0:0"]}))
+	adventure = RPG.new()
+	for region in 4:
+		load_zone(region,0)
+		assert(adventure_scene.cache_payloads.size()==4)
+		assert(not adventure_scene.relief.visible)
+		quest_destination()
+		assert(target==RPG.CACHE_FIRST)
+		assert(target_position()==RPG.CACHE_POS[0])
+		pilot.position = Vector3(45,0,45)
+		var before_rpg = adventure.checkpoint()
+		interact(false)
+		assert(adventure.checkpoint()==before_rpg)
+		for i in 4:
+			pilot.position = RPG.CACHE_POS[i]
+			interact(false)
+			assert(adventure.has_cache(region,i))
+			assert(not adventure_scene.cache_payloads[i].visible)
+			var collected_state = adventure.checkpoint()
+			interact(false)
+			assert(adventure.checkpoint()==collected_state)
+			if i==1:
+				quest_destination()
+				assert(target==RPG.GUILD)
+				pilot.position = RPG.GUILD_POS
+				interact(false)
+				assert(adventure.quest_stage[region]==1)
+		pilot.position = RPG.GUILD_POS
+		interact(false)
+		assert(adventure.quest_stage[region]==2 and adventure_scene.relief.visible)
+		var done = adventure.checkpoint()
+		interact(false)
+		assert(adventure.checkpoint()==done)
+		load_zone(region,1)
+		assert(not adventure_scene.cache_payloads[0].visible and adventure_scene.relief.visible)
+	assert(adventure.completed_quests()==8 and adventure.collected.size()==16)
+	assert(adventure.inventory==[8,4,4] and adventure.credits==800)
+	assert(adventure.xp==1600)
+	pilot.position = RPG.WORKSHOP_POS
+	interact(false)
+	assert(adventure.gear==1 and engine.drain_scale==0.75)
+	interact(false)
+	assert(adventure.gear==2 and engine.speed_scale==1.2)
+	assert(adventure.inventory==[3,1,1] and adventure.credits==560)
+	assert(adventure.journal.size()==RPG.LIMIT)
+	var completed_rpg = adventure.checkpoint()
+	interact(false)
+	assert(adventure.checkpoint()==completed_rpg)
+	var rpg_copy = RPG.new()
+	assert(rpg_copy.restore_checkpoint(JSON.parse_string(JSON.stringify(completed_rpg))))
+	assert(rpg_copy.inventory==adventure.inventory and rpg_copy.credits==560 and rpg_copy.level()==adventure.level())
+	assert(not rpg_copy.restore_checkpoint({"journal":["craft:0"]}))
+	assert(rpg_copy.checkpoint()==completed_rpg)
+	var base_cost = engine.energy
+	engine.finished = true
+	engine.advance(0.1,10)
+	assert(is_equal_approx(engine.energy,base_cost-10*NQ.ASSETS[engine.asset].drain*0.75))
+	engine.finished = false
+	assert(engine.interact(Vector3.ZERO)=="Recharged at base")
+	view = 3
+	update_camera(1)
+	assert(not pilot.visible and camera.position.y>2)
+	view = 0
+	update_camera(1)
+	assert(pilot.visible)
+	target = RPG.WORKSHOP
+	var rpg_fixture = "user://adventure-selftest-%d.json" % OS.get_process_id()
+	assert(save_game(false,rpg_fixture))
+	var rpg_invalid = checkpoint_data()
+	rpg_invalid.adventure = {"journal":["cache:9:0"]}
+	assert(not restore_data(rpg_invalid))
+	assert(adventure.checkpoint()==completed_rpg)
+	adventure = RPG.new()
+	assert(read_checkpoint(rpg_fixture))
+	assert(target==RPG.WORKSHOP and adventure.checkpoint()==completed_rpg and engine.speed_scale==1.2)
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(rpg_fixture))==OK)
+	var rpg_graph = unified_ontology()
+	var rpg_ids: Dictionary = {}
+	for item in rpg_graph.objects:
+		assert(not rpg_ids.has(item.id))
+		rpg_ids[item.id] = true
+	for link in rpg_graph.links:
+		assert(rpg_ids.has(link.from) and rpg_ids.has(link.to))
+	# A pre-RPG checkpoint is still accepted, with a fresh adventure journal.
+	var prior = checkpoint_data()
+	prior.erase("adventure")
+	prior.target = 4
+	assert(restore_data(prior))
+	assert(adventure.journal.is_empty() and engine.speed_scale==1.0)
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation")
 	get_tree().quit()

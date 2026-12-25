@@ -189,3 +189,33 @@ Tests cover replay through the full 180-day horizon, bounded forecasting,
 cache isolation, score bounds, unchanged game state, chart data, and
 comparison to independent civilization replays. Headset controls and
 visual performance require a physical test.
+
+## KRAKEN Adventure (1.5) — exploration RPG
+The original game now has a persistent adventure economy shared across four fictional
+sectors and three playable robotic bodies. Explore freely, gather 16 in-world caches,
+deliver eight guild contracts (two per sector), earn XP and credits, craft two gear
+upgrades and commission visible community relief depots. Research discoveries and
+quest XP contribute to the adventurer level. Crafted gear cuts movement energy use
+by 25% and increases travel speed by 20%. Completing the science scenario no longer
+ends movement. Resource caches cannot be collected twice, and each contract spends
+its required materials. Progress is shared across region and body changes.
+
+Desktop: WASD moves, left/right arrows steer, E interacts with the nearby object,
+Tab cycles 11 destinations, G selects the next quest destination, B selects the
+workshop, N toggles assisted travel, C cycles four cameras including first-person,
+F1 toggles the desktop HUD, 1 changes region and 2 changes body. Return to base to
+recharge. J/K/L continue the civilization simulation; I/H open the IoT/lab views.
+In Quest mode, click the left stick to cycle CIV → IoT → LAB → RPG → catalog.
+While the RPG panel is open, left/right grip select and teleport to the next quest
+objective/workshop; use the right trigger to interact. The ordinary station-selection
+teleport controls also support the new destinations. Headset controls are untested.
+
+The game saves to user://super-reality-adventure-progress.json. Earlier Super Reality
+checkpoints can be imported without replacing their original files. A deterministic
+bounded journal validates resource balances, quest order and crafted gear before
+restoring. Ontology v4 adds player progression, caches, guild quests and gear nodes.
+The headless suite exercises all regions, duplicate rejection, both upgrades,
+first-person camera, exploration after science completion and journal migration.
+This is an original finite single-player prototype with procedural low-poly visuals,
+not an AAA open-world recreation, multiplayer MMO, or combat game. Online public
+science feeds remain optional and disconnected from the fictional simulation.

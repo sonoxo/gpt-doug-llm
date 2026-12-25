@@ -28,6 +28,8 @@ var quality = 2
 var slow_ticks = 0
 var fast_ticks = 0
 var finished = false
+var speed_scale = 1.0
+var drain_scale = 1.0
 
 func reset(next_zone: int, next_asset: int) -> void:
 	zone = posmod(next_zone, ZONES.size())
@@ -48,9 +50,9 @@ func record(event: String) -> void:
 func choose_candidate(distance: float) -> Dictionary:
 	var candidate = {"speed":0.0,"cost":0.0,"eta":0.0,"score":-1.0}
 	for factor in [0.45,0.65,0.85,1.0]:
-		var speed: float = ASSETS[asset].speed * factor
+		var speed: float = ASSETS[asset].speed * speed_scale * factor
 		var eta: float = distance / speed
-		var cost: float = distance * ASSETS[asset].drain * (0.7 + factor * factor * 0.3)
+		var cost: float = distance * ASSETS[asset].drain * drain_scale * (0.7 + factor * factor * 0.3)
 		if cost + 8.0 > energy:
 			continue
 		var value: float = 100.0 - cost - eta * 0.3
@@ -59,15 +61,16 @@ func choose_candidate(distance: float) -> Dictionary:
 	return candidate
 
 func advance(dt: float, distance: float) -> void:
-	if finished:
-		return
 	var step = clampf(dt,0,0.25)
 	elapsed += step
-	energy = clampf(energy - maxf(distance,0) * ASSETS[asset].drain,0,100)
+	energy = clampf(energy - maxf(distance,0) * ASSETS[asset].drain * drain_scale,0,100)
 
 func interact(pos: Vector3) -> String:
 	if finished:
-		return "Scenario complete. Select another zone."
+		if pos.length() <= 7.0:
+			energy = 100
+			return "Base recharged · free roam"
+		return "Survey complete · continue free roam"
 	for i in STATIONS.size():
 		if pos.distance_to(STATIONS[i]) <= 6.0:
 			if i in completed:
