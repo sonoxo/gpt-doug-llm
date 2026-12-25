@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-}" in
+  quest-build) exec bash "$ROOT/quest-release.sh" build ;;
+  quest-install) shift; exec bash "$ROOT/quest-release.sh" install "$@" ;;
+esac
 if [[ -n "${GODOT_BIN:-}" ]]; then
   ENGINE="$GODOT_BIN"
 elif command -v godot >/dev/null 2>&1; then
@@ -33,21 +37,8 @@ case "${1:-run}" in
   editor)
     exec "$ENGINE" --path "$ROOT" --editor
     ;;
-  quest-build)
-    # Do not download, install, sign or alter system settings automatically.
-    if [[ ! -d "$ROOT/addons/godotopenxrvendors" && ! -d "$ROOT/addons/godot_openxr_vendors" ]]; then
-      echo "Install the compatible official Godot OpenXR Vendors plugin and enable Meta/Khronos loader in the Quest export preset."
-      echo "https://docs.godotengine.org/en/stable/tutorials/xr/deploying_to_android.html"
-      exit 3
-    fi
-    mkdir -p "$ROOT/build"
-    "$ENGINE" --headless --xr-mode off --path "$ROOT" --editor --import --quit
-    "$ENGINE" --headless --xr-mode off --path "$ROOT" --export-debug "Meta Quest" "$ROOT/build/KrakenHorizon-debug.apk"
-    test -s "$ROOT/build/KrakenHorizon-debug.apk"
-    echo "APK built: $ROOT/build/KrakenHorizon-debug.apk"
-    ;;
   *)
-    echo "Usage: bash launch.sh [run|xr|offline|test|editor|quest-build]"
+    echo "Usage: bash launch.sh [run|xr|offline|test|editor|quest-build|quest-install [artifact-directory]]"
     exit 2
     ;;
 esac
