@@ -12,7 +12,7 @@ Use WASD to move, left/right arrows to orbit, E to inspect or recharge, Tab to c
     bash launch.sh offline
 
 ## Quest 3S native export and terminal deployment
-The native project uses OpenXR, ARM64, Godot's compatibility renderer and discrete teleport/snap turns. The GitHub Actions workflow `KRAKEN Quest 3S native APK` builds on Linux, prepares the SDK packages and JDK 17, downloads the official Godot 4.8 binaries/templates and OpenXR Vendors 5.2.1 release assets, checks their published SHA-256 digests, runs the scenario tests and exports a signed debug APK. No paid API or local Android SDK is needed for the Mac installer. GitHub Actions usage is subject to repository quota.
+The native project uses OpenXR, ARM64, Godot's compatibility renderer and discrete teleport/snap turns. The GitHub Actions workflow `KRAKEN Quest 3S native APK` builds on Linux, prepares the SDK packages and JDK 17, downloads the official Godot 4.8 binaries/templates release assets, checks their published SHA-256 digests and uses Godot’s built-in Khronos OpenXR loader (no extra vendor extensions), runs the scenario tests and exports a signed debug APK. No paid API or local Android SDK is needed for the Mac installer. GitHub Actions usage is subject to repository quota.
 
 Download the successful run's `kraken-quest3s-apk` artifact from Actions, extract it and run:
 
