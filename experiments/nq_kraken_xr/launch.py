@@ -2,14 +2,13 @@
 """KRAKEN XR: private loopback launcher and key-free public data bridge."""
 import argparse
 import errno
-import ssl
 import json
+import ssl
 import threading
 import time
 import urllib.parse
 import urllib.request
 import webbrowser
-import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
