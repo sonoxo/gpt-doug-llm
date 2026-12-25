@@ -143,17 +143,6 @@ func _get_name() -> String:
     return "KrakenQuest"
 func _supports_platform(platform: EditorExportPlatform) -> bool:
     return platform is EditorExportPlatformAndroid
-func _get_android_manifest_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
-    return """
-    <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1"/>
-    <uses-permission android:name="org.khronos.openxr.permission.OPENXR"/>
-    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM"/>
-    <queries>
-        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker"/>
-        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService"/></intent>
-        <intent><action android:name="org.khronos.openxr.OpenXRApiLayerService"/></intent>
-    </queries>
-    """
 func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
     return '<meta-data android:name="com.oculus.supportedDevices" android:value="quest3|quest3s"/>'
 func _get_android_manifest_activity_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
@@ -196,7 +185,12 @@ PY
   grep -F "package: name='$PACKAGE'" "$WORK/badging.txt"
   grep -Fx "native-code: 'arm64-v8a'" "$WORK/badging.txt"
   "$TOOLS/aapt" dump xmltree "$WORK/$APK" AndroidManifest.xml > "$WORK/manifest.txt"
-  grep -Eq 'com\.oculus\.intent\.category\.VR|org\.khronos\.openxr\.intent\.category\.IMMERSIVE_HMD' "$WORK/manifest.txt" || fail "Missing immersive XR intent."
+  grep -Fq 'com.oculus.intent.category.VR' "$WORK/manifest.txt" || fail "Missing immersive Quest intent."
+  grep -Fq 'quest3|quest3s' "$WORK/manifest.txt" || fail "Missing Quest 3S device declaration."
+  grep -Fq 'android.hardware.vr.headtracking' "$WORK/manifest.txt" || fail "Missing head-tracking feature."
+  grep -Fq "targetSdkVersion:'34'" "$WORK/badging.txt" || fail "Unexpected target SDK."
+  unzip -Z1 "$WORK/$APK" > "$WORK/apk-files.txt"
+  grep -Fq 'lib/arm64-v8a/libopenxr_loader.so' "$WORK/apk-files.txt" || fail "Missing ARM64 OpenXR loader."
   mkdir -p "$ROOT/build"
   cp "$WORK/$APK" "$ROOT/build/$APK"
   (cd "$ROOT/build"; sha256sum "$APK" > SHA256SUMS)
