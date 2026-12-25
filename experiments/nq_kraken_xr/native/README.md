@@ -219,3 +219,36 @@ first-person camera, exploration after science completion and journal migration.
 This is an original finite single-player prototype with procedural low-poly visuals,
 not an AAA open-world recreation, multiplayer MMO, or combat game. Online public
 science feeds remain optional and disconnected from the fictional simulation.
+
+## Glass Onion / historical reference training (1.6)
+This optional offline training lab indexes the 23 release names and publication
+dates from the user-supplied 2017 Vault 7 project index. These labels are metadata
+only, not independently verified claims or operational documentation. The original
+pasted text is not committed. Its SHA-256 is recorded in the lab's ontology for
+provenance.
+
+Desktop: press T or choose Glass Onion / Defense training from the sidebar.
+Review a fictional incident, select one of three defensive decisions, and read
+the feedback. Previous/Next navigates all 23 cases across eight general control
+topics (integrity, platform integrity, privacy, evidence, software provenance,
+identity, network assurance and removable-media hygiene). Each completed case
+awards 100 separate training points, at most 2,300. Incorrect or repeated
+responses never increase the score. Progress persists in the existing checkpoint;
+old saves default to no completed training cases.
+
+Quest: left stick click cycles CIV → IoT → LAB → RPG → DEF → catalog. In DEF,
+left grip advances the case, right grip cycles the selected response, and right
+trigger submits the selected response. Headset interaction is not physically
+verified. The desktop dialog provides equivalent choices.
+
+Ontology v5 adds 32 nodes (one lab, eight control topics, 23 reference cases)
+with valid links. This module does not contact servers, examine or control actual
+devices, collect credentials, run commands, fetch original leaked documents,
+or distribute malware, surveillance tools or exploit procedures. The scenarios
+are synthetic civic cybersecurity awareness drills, not a security certification
+or a claim of actual system protection. Scores are separate from civilization,
+vehicle control, RPG economy, public feeds and local IoT readings.
+
+The regression suite verifies every case, incorrect and repeated answers,
+checkpoint validation and backward compatibility, graph integrity, and unchanged
+non-training game state. No new dependencies or paid service.

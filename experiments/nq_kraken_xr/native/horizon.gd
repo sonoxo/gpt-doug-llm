@@ -10,6 +10,7 @@ const Resilience = preload("res://resilience.gd")
 const HistoryChart = preload("res://history_chart.gd")
 const RPG = preload("res://adventure.gd")
 const RPGScene = preload("res://adventure_scene.gd")
+const Defense = preload("res://defense_lab.gd")
 const SAVE_PATH = "user://super-reality-adventure-progress.json"
 const PRE_RPG_SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
@@ -25,6 +26,11 @@ var adventure = RPG.new()
 var adventure_scene: Node3D
 var adventure_panel: Label
 var rpg_view = false
+var defense = Defense.new()
+var defense_view = false
+var defense_dialog: AcceptDialog
+var defense_text: Label
+var defense_choices: Array[Button] = []
 var iot = IoT.new()
 var lab = Resilience.new()
 var lab_view = false
@@ -212,6 +218,7 @@ func build_ui() -> void:
 	button(body,"IoT / Inspect local sensor file [I]",open_iot)
 	button(body,"Toggle local read-only sensor file",toggle_iot_import)
 	button(body,"NQ / Resilience lab [H]",open_lab)
+	button(body,"Glass Onion / Defense training [T]",open_defense)
 	button(body,"Local model advisory",request_advisory)
 	button(body,"Export ontology JSON",export_ontology)
 	button(body,"Pause / resume   [P]",toggle_pause)
@@ -321,9 +328,57 @@ File: "+ProjectSettings.globalize_path(IoT.LOCAL_PATH)
 	lab_results = Label.new()
 	lab_results.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lab_body.add_child(lab_results)
+	defense_dialog = AcceptDialog.new()
+	defense_dialog.title = "GLASS ONION / Historical reference training"
+	defense_dialog.min_size = Vector2i(700,440)
+	root.add_child(defense_dialog)
+	var defense_body = VBoxContainer.new()
+	defense_body.custom_minimum_size = Vector2(660,390)
+	defense_dialog.add_child(defense_body)
+	defense_text = Label.new()
+	defense_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	defense_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defense_body.add_child(defense_text)
+	for i in 3:
+		var response = Button.new()
+		response.pressed.connect(defense_answer.bind(i))
+		defense_body.add_child(response)
+		defense_choices.append(response)
+	var navigation = HBoxContainer.new()
+	defense_body.add_child(navigation)
+	button(navigation,"Previous case",func(): defense_move(-1))
+	button(navigation,"Next case",func(): defense_move(1))
 	screen.visible = not vr
 
+func open_defense() -> void:
+	rpg_view = false
+	lab_view = false
+	iot_view = false
+	civ_view = false
+	catalog_page = -1
+	defense_view = true
+	refresh_defense()
+	if not vr:
+		defense_dialog.popup_centered()
+
+func refresh_defense() -> void:
+	defense_text.text = defense.summary(false)+"\nHistorical names and dates only. Synthetic incidents. No system access."
+	var options = defense.options(defense.case_index)
+	for i in 3:
+		defense_choices[i].text = "%d. %s" % [i+1,options[i]]
+
+func defense_move(step: int) -> void:
+	defense.choose_case(step)
+	refresh_defense()
+
+func defense_answer(choice: int, persist: bool = true) -> void:
+	defense.selected = choice
+	if defense.submit(defense.case_index,choice) and persist:
+		save_game(false)
+	refresh_defense()
+
 func open_catalog() -> void:
+	defense_view = false
 	if vr:
 		cycle_catalog()
 		return
@@ -343,6 +398,7 @@ func filter_catalog(query: String) -> void:
 	catalog_results.text = "\n".join(output)
 
 func open_lab() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = true
 	iot_view = false
@@ -391,6 +447,7 @@ func cycle_lab_horizon() -> void:
 	lab_horizon = posmod(lab_horizon+1,Resilience.HORIZONS.size())
 
 func open_iot() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = true
@@ -423,6 +480,9 @@ func cycle_left_page() -> void:
 		rpg_view = true
 	elif rpg_view:
 		rpg_view = false
+		defense_view = true
+	elif defense_view:
+		defense_view = false
 		cycle_catalog()
 	elif catalog_page == -1:
 		civ_view = true
@@ -430,6 +490,7 @@ func cycle_left_page() -> void:
 		cycle_catalog()
 
 func cycle_policy() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -437,6 +498,7 @@ func cycle_policy() -> void:
 	civ_view = true
 
 func choose_recommended() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -445,6 +507,7 @@ func choose_recommended() -> void:
 	toast = "Suggested policy selected. Advance day to apply."
 
 func advance_civ() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -515,6 +578,7 @@ func render_settlement() -> void:
 	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
 
 func cycle_feed() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -523,6 +587,7 @@ func cycle_feed() -> void:
 	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
 
 func cycle_catalog() -> void:
+	defense_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -534,6 +599,8 @@ func cycle_catalog() -> void:
 		civ_view = true
 
 func directory_hud() -> String:
+	if defense_view:
+		return defense.summary()+"\nL grip next case · R grip select · R trigger submit"
 	if rpg_view:
 		return adventure.summary(engine.zone,reality.discoveries.size())+"\n"+adventure.workshop_text()
 	if lab_view:
@@ -697,6 +764,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_L: choose_recommended()
 		KEY_I: open_iot()
 		KEY_H: open_lab()
+		KEY_T: open_defense()
 		KEY_ESCAPE: toggle_pause()
 
 func _xr_button(name: StringName,is_right: bool) -> void:
@@ -704,6 +772,8 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 		return
 	match name:
 		&"secondary_click":
+			if defense_view:
+				return
 			if rpg_view:
 				if is_right: workshop_destination()
 				else: quest_destination()
@@ -724,11 +794,20 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			else:
 				cycle_left_page()
 		&"trigger_click":
+			if is_right and defense_view:
+				defense_answer(defense.selected)
+				return
 			if is_right:
 				interact()
 			else:
 				vr_teleport()
 		&"grip_click":
+			if defense_view:
+				if is_right:
+					defense.selected = posmod(defense.selected+1,3)
+				else:
+					defense_move(1)
+				return
 			if rpg_view:
 				if is_right: workshop_destination()
 				else: quest_destination()
@@ -900,7 +979,7 @@ func update_hud() -> void:
 		if iot_details.text != details:
 			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/RPG/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/RPG/DEF/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -909,6 +988,7 @@ func checkpoint_data() -> Dictionary:
 	data.civilization = civ.checkpoint()
 	data.super_reality = reality.checkpoint()
 	data.adventure = adventure.checkpoint()
+	data.defense = defense.checkpoint()
 	return data
 
 func save_game(notify: bool = true, path: String = SAVE_PATH) -> bool:
@@ -993,10 +1073,15 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 			return false
 	elif int(saved_target)>NQ.STATIONS.size():
 		return false
+	var next_defense = Defense.new()
+	if data.has("defense") and not next_defense.restore_checkpoint(data.defense):
+		return false
 	# No state is changed until all checkpoint fields are validated.
 	civ = next_civ
 	reality = next_reality
 	adventure = next_adventure
+	defense = next_defense
+	refresh_defense()
 	load_zone(int(zone),int(asset))
 	engine.completed.assign(station_ids)
 	engine.energy = float(energy)
@@ -1013,7 +1098,10 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.super-reality.v4"
+	graph.schema = "xunia.super-reality.v5"
+	var defense_graph = defense.ontology()
+	graph.objects.append_array(defense_graph.objects)
+	graph.links.append_array(defense_graph.links)
 	var world_graph = reality.ontology()
 	graph.objects.append_array(world_graph.objects)
 	graph.links.append_array(world_graph.links)
@@ -1161,7 +1249,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==114+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==114+1+Defense.CASES.size()+Defense.CONTROLS.size()+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -1267,7 +1355,9 @@ func self_test() -> void:
 	cycle_left_page()
 	assert(not lab_view and rpg_view and directory_hud().contains("ADVENTURER"))
 	cycle_left_page()
-	assert(not rpg_view and catalog_page==0)
+	assert(not rpg_view and defense_view and directory_hud().contains("TRAINING ONLY"))
+	cycle_left_page()
+	assert(not defense_view and catalog_page==0)
 	# Full historical replay, bounded multi-policy predictions, no live-state mutation.
 	var model = Resilience.new()
 	assert(model.sync(civ) and model.history[0][0].size()==181)
@@ -1418,8 +1508,41 @@ func self_test() -> void:
 	prior.target = 4
 	assert(restore_data(prior))
 	assert(adventure.journal.is_empty() and engine.speed_scale==1.0)
+	# Tabletop exercises are deterministic, never alter the underlying simulation,
+	# and award each historical reference exactly once.
+	assert(Defense.CASES.size()==23 and Defense.CONTROLS.size()==8)
+	var clean_defense_state = checkpoint_data()
+	for i in Defense.CASES.size():
+		defense.case_index = i
+		assert(defense.options(i).size()==3)
+		defense_answer(posmod(i+1,3),false)
+		assert(defense.completed.size()==i)
+		defense_answer(i%3,false)
+		assert(defense.completed.size()==i+1)
+		defense_answer(i%3,false)
+		assert(defense.completed.size()==i+1)
+	assert(not defense.submit(-1,0) and not defense.submit(0,3))
+	var completed_defense_state = checkpoint_data()
+	var finished_defense = defense.checkpoint()
+	var unrelated = completed_defense_state.duplicate(true)
+	unrelated.defense = clean_defense_state.defense
+	assert(unrelated==clean_defense_state)
+	var bad_defense = completed_defense_state.duplicate(true)
+	bad_defense.defense = {"completed":[0,0]}
+	assert(not restore_data(bad_defense) and defense.checkpoint()==finished_defense)
+	assert(restore_data(completed_defense_state) and defense.checkpoint()==finished_defense)
+	var earlier_defense = completed_defense_state.duplicate(true)
+	earlier_defense.erase("defense")
+	assert(restore_data(earlier_defense) and defense.completed.is_empty())
+	var defense_ids: Dictionary = {}
+	var defense_ontology = unified_ontology()
+	for node in defense_ontology.objects:
+		assert(not defense_ids.has(node.id))
+		defense_ids[node.id] = true
+	for edge in defense_ontology.links:
+		assert(defense_ids.has(edge.from) and defense_ids.has(edge.to))
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation; Glass Onion 23 historical reference drills, eight control topics, duplicate rejection, isolation, checkpoint migration and graph integrity")
 	get_tree().quit()
