@@ -83,9 +83,6 @@ PYVERIFY
   }
   fetch_asset Godot_v4.8-stable_linux.x86_64.zip 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
   fetch_asset Godot_v4.8-stable_export_templates.tpz 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
-  # Official Meta vendor extension adds the immersive activity/category during Gradle export.
-  curl --fail --silent --show-error --location --retry 2 --max-time 180 --proto '=https' --proto-redir '=https' "https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.1-stable/godotopenxrvendorsaddon.zip" -o "$WORK/godotopenxrvendorsaddon.zip"
-  (cd "$WORK"; printf '%s  %s\n' feeac18cae3274b007607ddd032bdf4aaf3f1f60cba13619b7d7e02019dee2f8 godotopenxrvendorsaddon.zip | sha256sum -c -)
   # Extract only expected roots; reject traversal and symbolic-link entries.
   python3 - "$WORK" <<'PY'
 import pathlib, shutil, stat, sys, zipfile
@@ -110,21 +107,68 @@ def extract(archive, dest, transform):
 extract('Godot_v4.8-stable_linux.x86_64.zip',w,lambda p: p.name if p.name=='Godot_v4.8-stable_linux.x86_64' else None)
 extract('Godot_v4.8-stable_export_templates.tpz',w/'data/godot/export_templates/4.8.stable',lambda p: p.name if p.name in {'android_debug.apk','android_release.apk','android_source.zip','version.txt'} else None)
 
-def vendor_path(p):
-    for j in range(len(p.parts)-1):
-        if p.parts[j:j+2]==('addons','godotopenxrvendors'):
-            return pathlib.Path(*p.parts[j:])
-    return None
-extract('godotopenxrvendorsaddon.zip',w/'project',vendor_path)
-assert any((w/'project/addons/godotopenxrvendors').rglob('*')), 'Vendor plugin missing'
 
 PY
   ENGINE="$WORK/Godot_v4.8-stable_linux.x86_64"
   chmod +x "$ENGINE"
   "$ENGINE" --version
-  if [[ -f "$WORK/project/addons/godotopenxrvendors/plugin.cfg" ]]; then
-    printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/godotopenxrvendors/plugin.cfg")\n' >> "$WORK/project/project.godot"
-  fi
+  # Minimal first-party export-only plugin: core OpenXR is already embedded in Godot.
+  # No optional native addon required. Only XR runtime discovery and launch metadata.
+  P="$WORK/project/addons/kraken_quest"
+  mkdir -p "$P"
+  cat > "$P/plugin.cfg" <<'PLUGIN'
+[plugin]
+name="Kraken Quest manifest"
+description="Adds immersive Android XR manifest metadata"
+author="XUNIA"
+version="1.0"
+script="plugin.gd"
+PLUGIN
+  cat > "$P/plugin.gd" <<'GD'
+@tool
+extends EditorPlugin
+var quest_export: EditorExportPlugin
+func _enter_tree() -> void:
+    quest_export = preload("res://addons/kraken_quest/export.gd").new()
+    add_export_plugin(quest_export)
+func _exit_tree() -> void:
+    if quest_export:
+        remove_export_plugin(quest_export)
+        quest_export = null
+GD
+  cat > "$P/export.gd" <<'GD'
+@tool
+extends EditorExportPlugin
+func _get_name() -> String:
+    return "KrakenQuest"
+func _supports_platform(platform: EditorExportPlatform) -> bool:
+    return platform is EditorExportPlatformAndroid
+func _get_android_manifest_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+    return """
+    <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1"/>
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR"/>
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM"/>
+    <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker"/>
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService"/></intent>
+        <intent><action android:name="org.khronos.openxr.OpenXRApiLayerService"/></intent>
+    </queries>
+    """
+func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+    return '<meta-data android:name="com.oculus.supportedDevices" android:value="quest3|quest3s"/>'
+func _get_android_manifest_activity_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+    return """
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+        <category android:name="com.oculus.intent.category.VR"/>
+        <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD"/>
+    </intent-filter>
+    """
+GD
+  printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/kraken_quest/plugin.cfg")\n' >> "$WORK/project/project.godot"
+  sed -i '/^xr_features\/enable_meta_plugin=/d; /^xr_features\/enable_khronos_plugin=/d; /^meta_xr_features\//d' "$WORK/project/export_presets.cfg"
+  printf '\ngradle_build/min_sdk="32"\ngradle_build/target_sdk="34"\n' >> "$WORK/project/export_presets.cfg"
   # Import the project before configuring Android; prevents editor ADB probing during import.
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --editor --import --quit
   python3 - "$WORK/config/godot/editor_settings-4.8.tres" "$JAVA_HOME" "$SDK" <<'PY'
@@ -140,7 +184,7 @@ PY
   export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$KEY"
   export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
   export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-  # Godot editor polls ADB during initialization. Start it before import.
+  # Godot editor polls ADB during export.
   "$SDK/platform-tools/adb" start-server
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --quit-after 250 -- --offline --self-test | tee "$WORK/tests.log"
   grep -q '^PASS: all 12' "$WORK/tests.log"
