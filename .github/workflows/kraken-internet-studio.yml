@@ -1,0 +1,44 @@
+name: KRAKEN Internet Studio validation
+on:
+  pull_request:
+    paths:
+      - 'experiments/nq_kraken_xr/dist/studio*'
+      - 'experiments/nq_kraken_xr/studio-cli.cjs'
+      - 'experiments/nq_kraken_xr/test-studio*'
+      - 'experiments/nq_kraken_xr/launch.py'
+      - 'experiments/nq_kraken_xr/test-launch.py'
+      - '.github/workflows/kraken-internet-studio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kraken-studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/nq_kraken_xr
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline regression and CLI
+        run: |
+          node test-studio.cjs
+          python3 test-launch.py
+          node test-global.cjs
+          OUT="$(mktemp -d)/example.html"
+          node studio-cli.cjs build archive "$OUT"
+          test -s "$OUT"
+          if node studio-cli.cjs build archive "$OUT"; then exit 1; fi
+      - name: Chromium viewport and interaction regression
+        run: |
+          export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+          npm install --prefix "$RUNNER_TEMP/studio-test" --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/studio-test/node_modules"
+          export CHROMIUM_BIN="$(command -v google-chrome || command -v chromium)"
+          node test-studio-browser.cjs

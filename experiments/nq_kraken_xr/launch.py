@@ -99,7 +99,8 @@ class Handler(BaseHTTPRequestHandler):
         static = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
                   "/world.html": ("world.html", "text/html"), "/global.js": ("global.js", "application/javascript"),
                   "/ontology.js": ("ontology.js", "application/javascript"), "/cosmos.js": ("cosmos.js", "application/javascript"),
-                  "/training.js": ("training.js", "application/javascript")}
+                  "/training.js": ("training.js", "application/javascript"),
+                  "/studio.html": ("studio.html", "text/html"), "/studio.js": ("studio.js", "application/javascript")}
         if self.path in static:
             filename, mime = static[self.path]
             data = (Path(__file__).parent / "dist" / filename).read_bytes()
@@ -155,12 +156,15 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port",type=int,default=8766)
     p.add_argument("--no-browser",action="store_true")
+    p.add_argument("--studio",action="store_true",help="Launch the cross-platform Internet Studio")
     p.add_argument("--quest",action="store_true",help="Open privately hosted HTTPS version on this computer and print the Quest URL")
     p.add_argument("--host",default="127.0.0.1")
     p.add_argument("--public-host",help="Explicit DNS name or IPv4 address on an operator-controlled trusted LAN")
     p.add_argument("--cert",help="Existing certificate trusted by the Quest browser")
     p.add_argument("--key",help="Existing TLS private key (never uploaded)")
     args=p.parse_args()
+    if args.quest and args.studio:
+        p.error("--quest and --studio are separate modes")
     if args.quest:
         print(f"KRAKEN XR // PRIVATE QUEST LAUNCH\n{QUEST_URL}\nOpen this URL inside Meta Quest Browser, sign in if prompted, then Enter immersive VR. No hardware session is started by this command.",flush=True)
         if not args.no_browser:
@@ -174,7 +178,7 @@ def main():
         p.error(str(e))
     with server:
         authority=args.public_host or "127.0.0.1"
-        address=f"{server.scheme}://{authority}:{server.server_port}/"
+        address=f"{server.scheme}://{authority}:{server.server_port}/" + ("studio.html" if args.studio else "")
         print(f"KRAKEN XR // GLOBAL OPS\n{address}\nCtrl+C stops this instance.\nQuest: {QUEST_URL} (private HTTPS deployment).",flush=True)
         if not args.no_browser:
             threading.Timer(.3,lambda:webbrowser.open(address)).start()

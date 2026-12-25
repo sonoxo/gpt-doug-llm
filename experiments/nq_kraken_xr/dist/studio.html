@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>KRAKEN / Internet Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1219;--panel:#101d27;--edge:#2d414d;--fg:#e8f0f2;--sub:#a0b4bf;--accent:#9af4cc;--warm:#eab980}
+*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,sans-serif}a{color:var(--accent)}button,input,select,textarea{font:inherit;min-height:44px;border:1px solid var(--edge);border-radius:7px;background:#152530;color:var(--fg);padding:9px 11px;max-width:100%}button{cursor:pointer}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{background:var(--accent);color:#102a21;border-color:var(--accent);font-weight:800}button:disabled{opacity:.5;cursor:default}header{border-bottom:1px solid var(--edge);padding:20px clamp(16px,3vw,44px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font-size:clamp(23px,3.5vw,34px);line-height:1.12;margin:4px 0;letter-spacing:-.04em}h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:0}p{margin:6px 0;color:var(--sub)}.identity{font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.18em;color:var(--accent)}main{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:14px;padding:14px;max-width:1800px;margin:auto}.panel{border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:16px;min-width:0}.controls{display:grid;gap:12px;align-content:start}.label{display:grid;gap:4px;color:var(--sub);font-size:13px}.label input,.label select,.label textarea{width:100%;color:var(--fg)}.label textarea{resize:vertical;min-height:72px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.entries{display:grid;gap:9px;max-height:360px;overflow:auto;padding:2px 3px}.entry{padding:10px;border:1px solid var(--edge);border-radius:8px;display:grid;gap:7px}.entry .row{justify-content:space-between}.entry button{min-height:44px}.note{font-size:12px;color:var(--sub)}.right{display:grid;gap:14px;align-content:start;min-width:0}.preview-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px}.preview-toolbar label{display:grid;gap:4px;color:var(--sub)}.preview-wrap{background:#070e15;border:1px solid var(--edge);min-width:0;overflow:auto;max-width:100%;padding:10px;min-height:240px}.viewport{position:relative;overflow:hidden;margin:auto;background:#101b27;border-radius:5px}.viewport iframe{display:block;border:0;transform-origin:top left;position:absolute;top:0;left:0;background:#fff}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px}.metric{border:1px solid var(--edge);border-radius:8px;padding:12px;min-width:0}.metric strong{font-size:21px;color:var(--accent);display:block;overflow-wrap:anywhere}.metric span{font-size:12px;color:var(--sub)}.test-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:7px;margin-top:12px}.test{padding:8px 10px;border-radius:6px;background:#172732;color:var(--sub);font-size:12px}.test b{color:var(--fg);display:block}.status{color:var(--accent);min-height:22px;overflow-wrap:anywhere}.status.error{color:var(--warm)}details{color:var(--sub)}summary{cursor:pointer;color:var(--fg);min-height:44px;display:list-item;padding:12px 0}.export-row{margin-top:10px}.export-row button{flex:1}.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:8px}.panel{padding:12px}.entries{max-height:240px}.preview-wrap{padding:3px}header{padding:14px}.preview-toolbar{align-items:stretch}.preview-toolbar label{flex:1 1 170px}}
+</style></head>
+<body>
+<header><div><div class="identity">XUNIA / KRAKEN / NQ-RSI</div><h1>Internet Studio</h1><p>Build original, portable web experiences.</p></div><a href="index.html">Return to KRAKEN XR</a></header>
+<main><section class="panel controls" aria-label="Site editor">
+<h2>Build configuration</h2>
+<label class="label">Starter experience<select id="template"></select></label>
+<label class="label">Visual theme<select id="theme"></select></label>
+<label class="label">Site title<input id="title" maxlength="70"></label>
+<label class="label">Introduction<textarea id="tagline" maxlength="180"></textarea></label>
+<details open><summary>Collection entries</summary><div id="entries" class="entries"></div><button type="button" id="add">Add entry</button></details>
+<button class="primary" type="button" id="build">Build & evaluate</button>
+<div id="status" class="status" role="status">Ready</div>
+<div class="row export-row"><button id="download">Export website</button><button id="recipe">Export recipe</button></div>
+<label class="label">Import a saved recipe<input type="file" id="import" accept=".json,application/json"></label>
+<p class="note">No copied brands, source sites, logins or external scraping. Use your own content. Changes are exported only on request.</p>
+</section>
+<div class="right"><section class="panel">
+<div class="preview-toolbar"><div><h2>Interactive preview</h2><p id="dimensions">Viewport</p></div><div class="row"><label>Device profile<select id="profile"></select></label><button id="fit" aria-pressed="true">Fit to panel</button></div></div>
+<div class="preview-wrap" id="preview-wrap"><div class="viewport" id="viewport"><iframe id="preview" title="Generated site preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div></div>
+</section><section class="panel"><h2>RSI layout evaluation</h2><div class="metrics"><div class="metric"><strong id="score">—</strong><span>Estimated profile matches</span></div><div class="metric"><strong id="contrast">—</strong><span>Minimum text contrast ratio</span></div><div class="metric"><strong id="size">—</strong><span>Standalone HTML size</span></div></div><div id="profiles" class="test-grid"></div><details><summary>How the evaluation works</summary><p>Four layout candidates are scored against six viewport targets. The lowest total column deviation wins. Profile results estimate grid capacity, not device performance; fewer cards may occupy fewer columns. Text contrast uses relative luminance. Generated pages use semantic headings, labeled controls, 44-pixel targets, fluid grids and zero network dependencies. This is a deterministic design loop, not model-weight training.</p></details></section></div>
+</main>
+<script src="studio.js"></script>
+<script>
+"use strict";
+const S=KrakenStudio,$=id=>document.getElementById(id);
+let active=S.defaults(),html="",fit=true,entries=[];
+function option(select,id,label){const el=document.createElement("option");el.value=id;el.textContent=label;select.add(el);}
+Object.entries(S.TEMPLATES).forEach(([id,t])=>option($("template"),id,t.name));
+Object.entries(S.THEMES).forEach(([id,t])=>option($("theme"),id,t.name));
+S.PROFILES.forEach(p=>option($("profile"),p.id,p.name+" · "+p.width+" px"));
+$("profile").value=window.innerWidth<720?"compact":"tablet";
+function status(message,bad=false){$("status").textContent=message;$("status").classList.toggle("error",bad);}
+function field(label,kind,value,max){const wrapper=document.createElement("label");wrapper.className="label";wrapper.append(document.createTextNode(label));const el=document.createElement(kind);el.value=value;el.maxLength=max;wrapper.append(el);return [wrapper,el];}
+function addEntry(row){
+ if(entries.length>=30)return status("Maximum 30 entries",true);
+ const panel=document.createElement("div");panel.className="entry";
+ const bar=document.createElement("div");bar.className="row";const heading=document.createElement("h3");heading.textContent="Entry";const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";bar.append(heading,remove);panel.append(bar);
+ const fields=[field("Title","input",row[0],90),field("Category","input",row[1],32),field("Notes","textarea",row[2],220)];
+ fields.forEach(x=>panel.append(x[0]));const record={panel,fields:fields.map(x=>x[1])};entries.push(record);$("entries").append(panel);
+ remove.onclick=()=>{if(entries.length<=1)return status("Keep at least one entry",true);entries=entries.filter(x=>x!==record);panel.remove();dirty();};
+ fields.forEach(x=>x[1].addEventListener("input",dirty));
+}
+function load(r){$("template").value=r.template;$("theme").value=r.theme;$("title").value=r.title;$("tagline").value=r.tagline;entries=[];$("entries").replaceChildren();r.items.forEach(addEntry);}
+function collect(){return S.validate({version:1,template:$("template").value,theme:$("theme").value,title:$("title").value,tagline:$("tagline").value,items:entries.map(x=>x.fields.map(y=>y.value))});}
+let changed=false;
+function dirty(){changed=true;$("download").disabled=true;$("recipe").disabled=true;status("Unsaved editor changes · build before export");}
+function resize(){
+ const p=S.PROFILES.find(x=>x.id===$("profile").value)||S.PROFILES[0],wrap=$("preview-wrap"),frame=$("preview");
+ const scale=fit?Math.min(1,Math.max(0.1,(wrap.clientWidth-22)/p.width)):1;
+ frame.style.width=p.width+"px";frame.style.height=p.height+"px";frame.style.transform="scale("+scale+")";
+ $("viewport").style.width=Math.ceil(p.width*scale)+"px";$("viewport").style.height=Math.ceil(p.height*scale)+"px";
+ $("dimensions").textContent=p.width+" × "+p.height+" CSS px · "+Math.round(scale*100)+"% scale";
+}
+function build(){
+ try{
+  const next=collect(),nextHTML=S.generate(next),report=S.evaluate(next);active=next;html=nextHTML;
+  $("preview").srcdoc=html;
+  $("score").textContent=report.best.profiles.filter(p=>p.columns===p.target).length+"/"+S.PROFILES.length;
+  $("contrast").textContent=Math.min(report.textContrast,report.mutedContrast,report.buttonContrast).toFixed(2)+":1";
+  $("size").textContent=(new Blob([html]).size/1024).toFixed(1)+" KiB";
+  $("profiles").replaceChildren();
+  report.best.profiles.forEach(p=>{const el=document.createElement("div");el.className="test";const b=document.createElement("b");b.textContent=p.width+" px · "+p.columns+" column"+(p.columns===1?"":"s");el.append(b,document.createTextNode(p.name));$("profiles").append(el);});
+  changed=false;$("download").disabled=false;$("recipe").disabled=false;status("Built · "+next.items.length+" entries · original standalone HTML");resize();
+ }catch(e){status(e.message,true);changed=true;$("download").disabled=true;$("recipe").disabled=true;}
+}
+function save(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+$("template").onchange=()=>{if(changed&&!confirm("Replace your unbuilt edits with this starter?")){$("template").value=active.template;return;}const r=S.defaults($("template").value);r.theme=$("theme").value;load(r);build();};
+for(const id of ["theme","title","tagline"])$(id).addEventListener("input",dirty);
+$("theme").addEventListener("change",dirty);$("add").onclick=()=>{addEntry(["New entry","General","Add your own text."]);dirty();};$("build").onclick=build;
+$("profile").onchange=resize;$("fit").onclick=()=>{fit=!fit;$("fit").textContent=fit?"Fit to panel":"Actual size";$("fit").setAttribute("aria-pressed",String(fit));resize();};
+window.addEventListener("resize",resize);
+$("download").onclick=()=>{if(!changed)save("kraken-site.html",html,"text/html;charset=utf-8");};
+$("recipe").onclick=()=>{if(!changed)save("kraken-recipe.json",JSON.stringify({recipe:active,evaluation:S.evaluate(active)},null,2),"application/json");};
+$("import").onchange=async()=>{const f=$("import").files[0];if(!f)return;try{if(f.size>128*1024)throw Error("Recipe exceeds 128 KiB");const data=JSON.parse(await f.text());const next=S.validate(data.recipe||data);if(changed&&!confirm("Replace your unbuilt edits with this recipe?"))return;load(next);build();}catch(e){status("Import rejected: "+e.message,true);}finally{$("import").value="";}};
+load(active);build();
+</script></body></html>

@@ -27,4 +27,42 @@ cd experiments/nq_kraken_xr && python3 test-launch.py && node test-global.cjs
 Python tests use local fixture proxy, check port collision, static file allowlist, origin and host restrictions, refuse LAN without TLS. Node tests cover data normalization, provenance, ontology, simulated mission/evaluation, replay, adaptive detail and mocked stereo session/select/render/exit. Public APIs and physical Quest need separate verification.
 
 ## Native KRAKEN HORIZON
-A separate native Godot project is now included under `native/`; it supplies a desktop exploration game, OpenXR input and an ARM64 export starter preset. Run `bash native/launch.sh run` (Godot installed) or `bash native/launch.sh test`. See [native/README.md](native/README.md) for headset prerequisites and limitations. No signed Quest APK has been produced or device-tested.
+A separate native Godot project is now included under `native/`; it supplies a desktop exploration game, OpenXR input and an ARM64 export starter preset. Run `bash native/launch.sh run` (Godot installed) or `bash native/launch.sh test`. See [native/README.md](native/README.md) for headset prerequisites and limitations. Signed debug Quest APKs are built by GitHub Actions; physical headset testing remains pending.
+
+## Internet Studio (cross-platform website workshop)
+
+Launch the browser-based original-site generator with the existing local bridge:
+
+    python3 experiments/nq_kraken_xr/launch.py --studio
+
+Or open `dist/studio.html` directly with `studio.js` alongside it. Internet Studio
+is a lightweight web client, not a replacement for the native Quest XR game.
+It offers five original functional archetypes: searchable archive, product catalog,
+media library, community bulletin, and simulated civilian dashboard. Edit the title,
+introduction, theme and up to 30 entries; then Build & evaluate, inspect a responsive
+preview and download a standalone HTML page or reusable JSON recipe.
+The exported page has local search, category filtering and session-only saved entries.
+No accounts, payments, third-party sites, private scraping, external assets or live
+telemetry are added by the generator. Content is escaped rather than executed.
+It does not reproduce proprietary page designs, branding or complete internet services.
+
+The NQ-RSI evaluator ranks four grid configurations against six viewport profiles
+(320, 390, 768, 1024, 1440, 1920 CSS pixels), computes text contrast and reports
+HTML bytes. These are deterministic layout estimates, not measured native device
+performance or automatic LLM training. Responsive exported pages target modern
+desktop, iOS, Android, tablet and Quest browsers. Only the native HORIZON app
+provides immersive OpenXR. Safari, physical phones and physical Quest have not
+been tested; the existing private hosted site is not updated by a Git commit.
+
+Node CLI (no npm dependencies; never overwrites an existing output):
+
+    node experiments/nq_kraken_xr/studio-cli.cjs list
+    node experiments/nq_kraken_xr/studio-cli.cjs build archive my-original-site.html
+    node experiments/nq_kraken_xr/studio-cli.cjs recipe my-recipe.json my-new-site.html
+
+Local tests: `node test-studio.cjs`, `python3 test-launch.py`, `node test-global.cjs`
+from this experiment directory. Optional actual browser layout and interaction suite:
+`CHROMIUM_BIN=/path/to/chromium node test-studio-browser.cjs` with Playwright
+already installed (or omit CHROMIUM_BIN when its bundled browser is installed).
+The browser suite checks 30 template/viewport combinations, editor overflow,
+search, saved entries, recipe import/export and external request absence.
