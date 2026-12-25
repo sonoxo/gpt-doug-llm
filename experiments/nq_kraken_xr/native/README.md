@@ -86,3 +86,24 @@ six parser schemas, catalog uniqueness, offline blocking, 180 deterministic simu
 resource bounds, and graph referential integrity. GitHub Actions builds and verifies
 the signed ARM64 debug APK separately (subject to repository Actions quota). No paid
 cloud account is provisioned.
+
+## Super Reality (1.2)
+Explore the four fictional regions with all three digital twins. Every first station
+inspection contributes a unique research discovery to the persistent world ledger
+(48 total). Discoveries unlock rank milestones every 12 records and commission
+four visual civic districts per region (water, solar, biosphere, academy), plus its
+illuminated research gate. The simulation's explicit daily policy choices alter
+settlements and the local light cycle. No simulated action controls physical assets.
+The public source directory remains reference-only.
+
+Local progress is automatically saved after successful interactions and daily
+advances, and resumed on start. New checkpoints use a separate filename, keeping
+the old scenario checkpoint available for initial migration. The civil state is
+reconstructed by replaying up to 180 policy choices, and the exploration ledger
+rejects malformed and duplicate records. Invalid new journals are rejected without
+replacing current world progress. The unified ontology adds world, research region,
+exploration scenario and discovery types. This is an original finite simulation,
+not a full Earth model, a continuously live metaverse, or a commercial game clone.
+Headless validation exercises the 48-discovery ledger, its round-trip and malformed
+input rejection, replay of all 180 days, and graph integrity. Native headset testing
+is still required.

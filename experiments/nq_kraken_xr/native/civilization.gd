@@ -92,3 +92,28 @@ func ontology() -> Dictionary:
 		objects.append({"id":row.id,"type":"SimulationDecision","properties":row.duplicate(true)})
 		links.append({"type":"appliedSimulationDecision","from":"sim:civilization:xunia","to":row.id})
 	return {"schema":"xunia.civilization.v1","mode":"SIMULATED","objects":objects,"links":links,"action_types":[{"name":"PreviewPolicy","scope":"local simulation only"},{"name":"AdvanceSimulatedDay","scope":"explicit player input only"}],"external_connection":"NONE","export_note":"Portable object/link records; not a deployed Foundry or Maven ontology."}
+
+func checkpoint() -> Dictionary:
+	var journal: Array = []
+	for row in audit:
+		journal.append(POLICIES.find(row.policy))
+	return {"policy":policy,"journal":journal}
+
+func restore_checkpoint(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("journal") is Array or data.journal.size()>LIMIT:
+		return false
+	var selected = data.get("policy",-1)
+	if not valid_policy(selected):
+		return false
+	var candidate = get_script().new()
+	for step in data.journal:
+		if not valid_policy(step) or not candidate.advance(int(step)):
+			return false
+	day = candidate.day
+	policy = int(selected)
+	settlements.assign(candidate.settlements)
+	audit.assign(candidate.audit)
+	return true
+
+func valid_policy(value: Variant) -> bool:
+	return (value is int or value is float) and value>=0 and value<POLICIES.size() and value==floor(value)

@@ -4,7 +4,9 @@ const World = preload("res://world.gd")
 const Feeds = preload("res://telemetry.gd")
 const NavMap = preload("res://navmap.gd")
 const Civilization = preload("res://civilization.gd")
-const SAVE_PATH = "user://horizon-progress.json"
+const SuperReality = preload("res://super_reality.gd")
+const SAVE_PATH = "user://super-reality-progress.json"
+const LEGACY_SAVE_PATH = "user://horizon-progress.json"
 
 var engine = NQ.new()
 var terrain = World.new()
@@ -12,6 +14,7 @@ var feed = Feeds.new()
 var feed_page = 0
 var catalog_page = -1
 var civ = Civilization.new()
+var reality = SuperReality.new()
 var civ_panel: Label
 var civ_view = false
 var civ_root: Node3D
@@ -63,6 +66,8 @@ func _ready() -> void:
 	update_hud()
 	if OS.get_cmdline_user_args().has("--self-test"):
 		call_deferred("self_test")
+	elif FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE_PATH):
+		load_game()
 
 func setup_xr() -> void:
 	xr_origin = XROrigin3D.new()
@@ -115,7 +120,7 @@ func build_ui() -> void:
 	var bar = HBoxContainer.new()
 	top.add_child(bar)
 	var brand = Label.new()
-	brand.text = "XUNIA  /  KRAKEN HORIZON"
+	brand.text = "XUNIA  /  SUPER REALITY"
 	brand.add_theme_font_size_override("font_size",22)
 	brand.add_theme_color_override("font_color",Color("#a7eee2"))
 	bar.add_child(brand)
@@ -264,6 +269,7 @@ func advance_civ() -> void:
 	if civ.advance(civ.policy):
 		toast = "Civilization: simulated day %d" % civ.day
 		render_settlement()
+		save_game(false)
 	else:
 		toast = "Simulation horizon reached"
 
@@ -271,6 +277,7 @@ func render_settlement() -> void:
 	if not is_instance_valid(terrain.zone_root):
 		return
 	if is_instance_valid(civ_root):
+		civ_root.get_parent().remove_child(civ_root)
 		civ_root.queue_free()
 	civ_root = Node3D.new()
 	terrain.zone_root.add_child(civ_root)
@@ -283,7 +290,40 @@ func render_settlement() -> void:
 		var h = 2.5+float(i%3)*0.9
 		terrain.box(civ_root,Vector3(2.4,h,2.6),Vector3(x,h/2+0.2,z),Color("#688c91"),0.5)
 		terrain.box(civ_root,Vector3(1.7,0.35,0.05),Vector3(x,h*0.7,z+1.32),Color("#86e8c2"),0,0.7)
+	# Original civic districts grow with the player's verified research.
+	var research = reality.regional_count(engine.zone)
+	terrain.box(civ_root,Vector3(21,0.18,6),Vector3(0,0.1,10),Color("#21343b"))
+	for i in 4:
+		var x = -7.5+5.0*i
+		var active = research>=3*(i+1)
+		var tone = Color("#77e8c1") if active else Color("#52626a")
+		terrain.cylinder(civ_root,1.9,0.4,Vector3(x,0.3,10),tone,0.3,0.12 if active else 0)
+		if i==0:
+			terrain.cylinder(civ_root,0.45,2.6,Vector3(x,1.6,10),Color("#8297a0"),0.6)
+			terrain.sphere(civ_root,1.05,Vector3(x,3.0,10),tone,0.3)
+		elif i==1:
+			var solar = terrain.box(civ_root,Vector3(3.25,0.15,2.0),Vector3(x,1.65,10),tone,0.5)
+			solar.rotation_degrees.x = -25
+			terrain.cylinder(civ_root,0.25,1.5,Vector3(x,0.85,10),Color("#65757d"))
+		elif i==2:
+			terrain.sphere(civ_root,1.6,Vector3(x,1.2,10),tone,0.2)
+		else:
+			terrain.cylinder(civ_root,1.1,2.2,Vector3(x,1.4,10),Color("#8096a0"),0.3)
+			terrain.sphere(civ_root,0.85,Vector3(x,2.7,10),tone,0.5)
+		terrain.label_at(civ_root,["WATER","SOLAR","BIOSPHERE","ACADEMY"][i]+" / "+("ONLINE" if active else "PLANNED"),Vector3(x,0.9,12.1),tone,0.006)
+	var ring = TorusMesh.new()
+	ring.inner_radius = 3.4
+	ring.outer_radius = 3.65
+	ring.rings = 24
+	ring.ring_segments = 12
+	var gateway = terrain.mesh(civ_root,ring,Vector3(0,8.8,-5),Color("#7af2d3") if research==12 else Color("#536f83"),0.5,0.7 if research==12 else 0.05)
+	gateway.rotation_degrees.x = 90
 	terrain.label_at(civ_root,"%s · POP %d" % [city.name,city.population],Vector3(0,6.6,0),Color("#b4ffe1"),0.011)
+	terrain.label_at(civ_root,"RESEARCH GATE / %02d/12" % research,Vector3(0,12.8,-5),Color("#a5e5df"),0.012)
+	# Deterministic simulated light cycle, never tied to real location or time.
+	var phase = float(civ.day%4)/4.0*TAU
+	terrain.light.light_energy = 0.85+0.35*cos(phase)
+	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
 
 func cycle_feed() -> void:
 	civ_view = false
@@ -300,7 +340,7 @@ func cycle_catalog() -> void:
 
 func directory_hud() -> String:
 	if civ_view:
-		return civ.summary(engine.zone)
+		return civ.summary(engine.zone)+"\n"+reality.summary(engine.zone)
 	if catalog_page < 0:
 		return "SKYDIVE · feeds %d/%d · %d portals\n%s" % [feed_page+1,ceili(float(feed.sources.size())/2.0),Feeds.Catalog.ENTRIES.size(),feed.display(feed_page)]
 	var pages: Array = Feeds.Catalog.pages()
@@ -371,7 +411,12 @@ func interact() -> void:
 	if paused:
 		toast = "Resume before inspecting"
 		return
+	var previous = engine.completed.size()
 	toast = engine.interact(pilot.position)
+	if engine.completed.size()>previous:
+		if reality.record(engine.zone,engine.asset,engine.completed.back()):
+			toast += " · New research"
+			render_settlement()
 	save_game(false)
 
 func toggle_pause() -> void:
@@ -554,56 +599,117 @@ func update_hud() -> void:
 	if is_instance_valid(pilot) and navmap != null:
 		navmap.refresh(pilot.position,pilot.rotation.y,target,engine.completed)
 	message.text = toast
-	civ_panel.text = civ.summary(engine.zone)
+	civ_panel.text = civ.summary(engine.zone)+"\n\n"+reality.summary(engine.zone)
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
 	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
-func save_game(notify: bool = true) -> void:
+func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
 	data.pos = [pilot.position.x,pilot.position.y,pilot.position.z]
 	data.target = target
-	var f = FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	data.civilization = civ.checkpoint()
+	data.super_reality = reality.checkpoint()
+	return data
+
+func save_game(notify: bool = true, path: String = SAVE_PATH) -> bool:
+	var temp_path = path+".tmp"
+	var f = FileAccess.open(temp_path,FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(data))
-		if notify:
-			toast = "Local checkpoint saved"
-	elif notify:
-		toast = "Checkpoint unavailable"
+		f.store_string(JSON.stringify(checkpoint_data()))
+		f.flush()
+		var write_error = f.get_error()
+		f.close()
+		if write_error==OK and DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path),ProjectSettings.globalize_path(path))==OK:
+			if notify:
+				toast = "Super Reality checkpoint saved"
+			return true
+	toast = "Checkpoint unavailable; previous save kept"
+	return false
+
+func checkpoint_number(value: Variant, minimum: float, maximum: float, integer: bool = false) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and value>=minimum and value<=maximum and (not integer or value==floor(value))
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var path = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else LEGACY_SAVE_PATH
+	if not FileAccess.file_exists(path):
 		toast = "No saved checkpoint"
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if not data is Dictionary or data.get("schema") != 1:
-		toast = "Invalid checkpoint"
-		return
-	var zone = int(data.get("zone",0))
-	var asset = int(data.get("asset",0))
-	var energy = float(data.get("energy",100))
-	var saved_pos = data.get("pos",[])
-	if zone < 0 or zone >= NQ.ZONES.size() or asset < 0 or asset >= NQ.ASSETS.size() or not saved_pos is Array or saved_pos.size()!=3:
-		toast = "Invalid checkpoint values"
-		return
-	load_zone(zone,asset)
-	for i in data.get("completed",[]):
-		if int(i)>=0 and int(i)<4 and not int(i) in engine.completed:
-			engine.completed.append(int(i))
-	engine.energy = clampf(energy,0,100)
+	read_checkpoint(path,path==LEGACY_SAVE_PATH)
+
+func read_checkpoint(path: String, legacy: bool = false) -> bool:
+	var f = FileAccess.open(path,FileAccess.READ)
+	if not f or f.get_length()>1048576:
+		toast = "Unreadable or oversized checkpoint"
+		return false
+	var data = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not restore_data(data,legacy):
+		toast = "Invalid checkpoint; current progress retained"
+		return false
+	toast = "Super Reality checkpoint loaded"
+	return true
+
+func restore_data(data: Variant, legacy: bool = false) -> bool:
+	if not data is Dictionary or data.get("schema")!=1:
+		return false
+	var zone = data.get("zone")
+	var asset = data.get("asset")
+	var energy = data.get("energy")
+	var saved_pos = data.get("pos")
+	var saved_target = data.get("target")
+	var saved_wins = data.get("wins",0)
+	var finished = data.get("finished",false)
+	var completed = data.get("completed")
+	if not checkpoint_number(zone,0,NQ.ZONES.size()-1,true) or not checkpoint_number(asset,0,NQ.ASSETS.size()-1,true) or not checkpoint_number(energy,0,100) or not checkpoint_number(saved_target,0,NQ.STATIONS.size(),true) or not checkpoint_number(saved_wins,0,1000000000,true):
+		return false
+	if not saved_pos is Array or saved_pos.size()!=3 or not completed is Array or completed.size()>4 or not finished is bool:
+		return false
+	for n in saved_pos:
+		if not checkpoint_number(n,-10000,10000):
+			return false
+	var station_ids: Array[int] = []
+	for item in completed:
+		if not checkpoint_number(item,0,3,true) or int(item) in station_ids:
+			return false
+		station_ids.append(int(item))
+	if finished and station_ids.size()!=4:
+		return false
+	var next_civ = Civilization.new()
+	var next_reality = SuperReality.new()
+	if data.has("civilization") or data.has("super_reality"):
+		if not next_civ.restore_checkpoint(data.get("civilization")) or not next_reality.restore_checkpoint(data.get("super_reality")):
+			return false
+		for station_id in station_ids:
+			if not "%d:%d:%d" % [int(zone),int(asset),station_id] in next_reality.discoveries:
+				return false
+	elif legacy:
+		for station_id in station_ids:
+			next_reality.record(int(zone),int(asset),station_id)
+	else:
+		return false
+	# No state is changed until all checkpoint fields are validated.
+	civ = next_civ
+	reality = next_reality
+	load_zone(int(zone),int(asset))
+	engine.completed.assign(station_ids)
+	engine.energy = float(energy)
 	engine.score = engine.completed.size()*250
-	engine.wins = maxi(0,int(data.get("wins",0)))
-	engine.finished = engine.completed.size()==4 and data.get("finished",false)==true
+	engine.wins = int(saved_wins)
+	engine.finished = finished
 	if engine.finished:
 		engine.score += 500
 	pilot.position = Vector3(clampf(float(saved_pos[0]),-49,49),0,clampf(float(saved_pos[2]),-49,49))
-	target = clampi(int(data.get("target",0)),0,4)
+	target = int(saved_target)
 	if vr:
 		look_from_station()
-	toast = "Checkpoint loaded"
+	return true
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.civilization.registry.v1"
+	graph.schema = "xunia.super-reality.v1"
+	var world_graph = reality.ontology()
+	graph.objects.append_array(world_graph.objects)
+	graph.links.append_array(world_graph.links)
 	graph.objects.append({"id":"registry:skydive","type":"ReferenceCatalog","properties":{"name":"SKYDIVE","scope":"Public reference and aggregate observations only"}})
 	graph.links.append({"type":"hasReferenceCatalog","from":"sim:civilization:xunia","to":"registry:skydive"})
 	for entry in Feeds.Catalog.search():
@@ -739,7 +845,48 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==26+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==43+Feeds.Catalog.ENTRIES.size())
+	var restored_civ = Civilization.new()
+	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
+	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
+	assert(not restored_civ.restore_checkpoint({"policy":0,"journal":[1.5]}))
+	assert(restored_civ.day==180)
+	var all = SuperReality.new()
+	for z in 4:
+		for a in 3:
+			for i in 4:
+				assert(all.record(z,a,i))
+				assert(not all.record(z,a,i))
+		assert(all.regional_count(z)==12)
+	assert(not all.record(4,0,0))
+	assert(all.tier()=="CONSTELLATION")
+	var replay = SuperReality.new()
+	assert(replay.restore_checkpoint(JSON.parse_string(JSON.stringify(all.checkpoint()))))
+	assert(replay.discoveries==all.discoveries)
+	assert(not replay.restore_checkpoint({"discoveries":["0:0:0","0:0:0"]}))
+	assert(not replay.restore_checkpoint({"discoveries":["4:0:0"]}))
+	assert(replay.discoveries.size()==48)
+	reality = replay
+	render_settlement()
+	assert(civ_root.get_child_count()>20)
+	var expanded = unified_ontology()
+	assert(expanded.objects.size()==graph.objects.size()+48)
+	for item in expanded.objects:
+		assert(item.id.begins_with("sim:") or item.id.begins_with("source:") or item.id.begins_with("registry:"))
+	graph = expanded
+	civ = restored_civ
+	var fixture = "user://super-reality-selftest-%d.json" % OS.get_process_id()
+	assert(save_game(false,fixture))
+	assert(save_game(false,fixture))
+	var invalid = checkpoint_data()
+	invalid.completed = [0,0]
+	assert(not restore_data(invalid))
+	assert(civ.day==180 and reality.discoveries.size()==48)
+	civ = Civilization.new()
+	reality = SuperReality.new()
+	assert(read_checkpoint(fixture))
+	assert(civ.day==180 and reality.discoveries.size()==48 and engine.finished)
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))==OK)
 	var ids: Dictionary = {}
 	for item in graph.objects:
 		assert(not ids.has(item.id))
@@ -750,5 +897,5 @@ func self_test() -> void:
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection")
 	get_tree().quit()
