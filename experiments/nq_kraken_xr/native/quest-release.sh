@@ -132,7 +132,7 @@ PY
   python3 - "$WORK/config/godot/editor_settings-4.8.tres" "$JAVA_HOME" "$SDK" <<'PY'
 import json, pathlib, sys
 p,j,s=sys.argv[1:]
-pathlib.Path(p).write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = '+json.dumps(j)+'\nexport/android/android_sdk_path = '+json.dumps(s)+'\n')
+pathlib.Path(p).write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = '+json.dumps(j)+'\nexport/android/android_sdk_path = '+json.dumps(s)+'\nexport/android/shutdown_adb_on_exit = false\n')
 PY
   # CI debug key is ephemeral by default; do not upload it.
   KEY="${KRAKEN_DEBUG_KEYSTORE:-$WORK/debug.keystore}"
@@ -142,6 +142,8 @@ PY
   export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$KEY"
   export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
   export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+  # Godot editor polls ADB during initialization. Start it before import.
+  "$SDK/platform-tools/adb" start-server
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --editor --import --quit
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --quit-after 250 -- --offline --self-test | tee "$WORK/tests.log"
   grep -q '^PASS: all 12' "$WORK/tests.log"
