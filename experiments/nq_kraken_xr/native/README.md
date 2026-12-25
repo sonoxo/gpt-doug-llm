@@ -107,3 +107,51 @@ not a full Earth model, a continuously live metaverse, or a commercial game clon
 Headless validation exercises the 48-discovery ledger, its round-trip and malformed
 input rejection, replay of all 180 days, and graph integrity. Native headset testing
 is still required.
+
+## XUNIA IoT fabric (1.3)
+Four fictional gateways connect sixteen digital-twin sensors to the water,
+energy, food and education services across the four regions. Their 0–100 service
+indices are derived from the current simulated day, not real electronic readings.
+The 3D settlements have colored beacons, visible readings and nominal/watch/low
+status; the desktop sidebar and Quest's left-stick click cycle expose the IoT
+page (CIV → IoT → catalog). Policy evaluation remains explicit and simulated.
+
+### Optional user-owned local telemetry (desktop only)
+Press I to open the IoT panel. Enable file polling and copy the full path shown
+there. The app reads only that named local snapshot every five seconds. It does
+not scan a network, discover devices, publish to a broker, modify smart-home
+settings, or control equipment. The desktop import works even in offline mode. Self-test/Android modes do not
+enable the import. No cloud fees, tokens, credentials, exact locations or person data
+are needed. Devices must already have a user-authorized data export.
+
+From this directory, test the file handoff with the standard-library publisher:
+
+    python3 iot_publish.py --self-test
+    python3 iot_publish.py --demo --output '/exact/path/from/IoT/dialog/iot-observations.json'
+
+DEMO values are always visibly labeled; the demo refuses to overwrite an existing
+non-demo snapshot. For actual measurements, convert your own gateway export to
+this JSON schema and pipe it to the publisher:
+
+    python3 iot_publish.py --output '/exact/path/from/IoT/dialog/iot-observations.json' < readings.json
+
+Expected fields:
+    {"schema":"xunia.iot.readings.v1","mode":"LOCAL_UNVERIFIED","readings":[{"alias":"room_sensor","metric":"temperature_c","value":21.5,"sampled_at":0}]}
+
+Replace the example timestamp with the actual Unix epoch seconds at measurement
+time. Allowed numeric measurements: temperature_c (-80–100), humidity_pct
+(0–100), power_w (0–10000). Use short non-identifying aliases, at most 24 records
+per snapshot and only one reading per alias/metric. Invalid, duplicated, oversized,
+out-of-range and future-dated readings are rejected. Samples older than 120 seconds
+are labeled stale. Missing or invalid files clear displayed readings; disabling
+import clears them immediately. The optional publisher atomically replaces the
+snapshot. No hardware authentication or calibration is claimed. Imported
+readings are neither persisted in game checkpoints nor fed into the CIV or NQ
+decisions; they appear as detached, clearly marked local observations only in
+the explicit ontology export while import is enabled.
+
+The ontology adds the simulated fabric, gateway, sensor and service relationships;
+the new local import and observation types do not link to simulated decisions.
+Tests cover all 16 virtual readings, local import boundaries, file freshness,
+missing and malformed files, mode separation and VR page routing. The sensor
+hand-off is not a direct MQTT, Matter, Zigbee or real device connection.

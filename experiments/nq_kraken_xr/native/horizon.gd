@@ -5,6 +5,7 @@ const Feeds = preload("res://telemetry.gd")
 const NavMap = preload("res://navmap.gd")
 const Civilization = preload("res://civilization.gd")
 const SuperReality = preload("res://super_reality.gd")
+const IoT = preload("res://iot.gd")
 const SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
 
@@ -15,6 +16,12 @@ var feed_page = 0
 var catalog_page = -1
 var civ = Civilization.new()
 var reality = SuperReality.new()
+var iot = IoT.new()
+var iot_view = false
+var iot_timer = 0.0
+var iot_panel: Label
+var iot_dialog: AcceptDialog
+var iot_details: TextEdit
 var civ_panel: Label
 var civ_view = false
 var civ_root: Node3D
@@ -171,6 +178,11 @@ func build_ui() -> void:
 	button(body,"CIV / Next policy [J]",cycle_policy)
 	button(body,"CIV / Advance day [K]",advance_civ)
 	button(body,"CIV / Adopt NQ suggestion [L]",choose_recommended)
+	iot_panel = Label.new()
+	iot_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(iot_panel)
+	button(body,"IoT / Inspect local sensor file [I]",open_iot)
+	button(body,"Toggle local read-only sensor file",toggle_iot_import)
 	button(body,"Local model advisory",request_advisory)
 	button(body,"Export ontology JSON",export_ontology)
 	button(body,"Pause / resume   [P]",toggle_pause)
@@ -234,6 +246,23 @@ func build_ui() -> void:
 	catalog_results.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	directory.add_child(catalog_results)
 	catalog_search.text_changed.connect(filter_catalog)
+	iot_dialog = AcceptDialog.new()
+	iot_dialog.title = "XUNIA / IoT · local file adapter"
+	iot_dialog.min_size = Vector2i(580,390)
+	root.add_child(iot_dialog)
+	var iot_body = VBoxContainer.new()
+	iot_body.custom_minimum_size = Vector2(550,350)
+	iot_dialog.add_child(iot_body)
+	var iot_path = Label.new()
+	iot_path.text = "Optional user-owned sensor readings. Never controls devices.
+File: "+ProjectSettings.globalize_path(IoT.LOCAL_PATH)
+	iot_path.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	iot_body.add_child(iot_path)
+	button(iot_body,"Enable / disable file polling",toggle_iot_import)
+	iot_details = TextEdit.new()
+	iot_details.editable = false
+	iot_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	iot_body.add_child(iot_details)
 	screen.visible = not vr
 
 func open_catalog() -> void:
@@ -255,16 +284,49 @@ func filter_catalog(query: String) -> void:
 		output.append("")
 	catalog_results.text = "\n".join(output)
 
+func open_iot() -> void:
+	iot_view = true
+	civ_view = false
+	catalog_page = -1
+	if not vr:
+		iot_details.text = iot.summary(civ,engine.zone)+"\n\n"+iot.local_summary()
+		iot_dialog.popup_centered()
+
+func toggle_iot_import() -> void:
+	# No file is read until the player explicitly enables desktop polling.
+	if OS.has_feature("android") or vr or OS.get_cmdline_user_args().has("--self-test"):
+		toast = "Local sensor file import is desktop-only"
+		return
+	iot.set_enabled(not iot.enabled)
+	iot.refresh()
+	toast = "Local sensor file "+("enabled (read-only)" if iot.enabled else "disabled")
+
+func cycle_left_page() -> void:
+	if civ_view:
+		civ_view = false
+		iot_view = true
+		catalog_page = -1
+	elif iot_view:
+		iot_view = false
+		cycle_catalog()
+	elif catalog_page == -1:
+		civ_view = true
+	else:
+		cycle_catalog()
+
 func cycle_policy() -> void:
+	iot_view = false
 	civ.policy = posmod(civ.policy+1,Civilization.POLICIES.size())
 	civ_view = true
 
 func choose_recommended() -> void:
+	iot_view = false
 	civ.policy = int(civ.recommend().policy)
 	civ_view = true
 	toast = "Suggested policy selected. Advance day to apply."
 
 func advance_civ() -> void:
+	iot_view = false
 	civ_view = true
 	if civ.advance(civ.policy):
 		toast = "Civilization: simulated day %d" % civ.day
@@ -292,6 +354,7 @@ func render_settlement() -> void:
 		terrain.box(civ_root,Vector3(1.7,0.35,0.05),Vector3(x,h*0.7,z+1.32),Color("#86e8c2"),0,0.7)
 	# Original civic districts grow with the player's verified research.
 	var research = reality.regional_count(engine.zone)
+	var sensor_rows = iot.readings(civ,engine.zone)
 	terrain.box(civ_root,Vector3(21,0.18,6),Vector3(0,0.1,10),Color("#21343b"))
 	for i in 4:
 		var x = -7.5+5.0*i
@@ -311,6 +374,11 @@ func render_settlement() -> void:
 			terrain.cylinder(civ_root,1.1,2.2,Vector3(x,1.4,10),Color("#8096a0"),0.3)
 			terrain.sphere(civ_root,0.85,Vector3(x,2.7,10),tone,0.5)
 		terrain.label_at(civ_root,["WATER","SOLAR","BIOSPHERE","ACADEMY"][i]+" / "+("ONLINE" if active else "PLANNED"),Vector3(x,0.9,12.1),tone,0.006)
+		var row: Dictionary = sensor_rows[i]
+		var indicator = Color("#73edba") if row.state=="NOMINAL" else (Color("#ffc575") if row.state=="WATCH" else Color("#ff827e"))
+		terrain.cylinder(civ_root,0.12,2.7,Vector3(x+1.6,1.45,12.3),Color("#8297a0"),0.4)
+		terrain.sphere(civ_root,0.19,Vector3(x+1.6,2.9,12.3),indicator,0,0.9)
+		terrain.label_at(civ_root,"SIM IoT %02d / %s" % [row.value,row.state],Vector3(x,3.8,12.3),indicator,0.007)
 	var ring = TorusMesh.new()
 	ring.inner_radius = 3.4
 	ring.outer_radius = 3.65
@@ -326,11 +394,13 @@ func render_settlement() -> void:
 	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
 
 func cycle_feed() -> void:
+	iot_view = false
 	civ_view = false
 	catalog_page = -1
 	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
 
 func cycle_catalog() -> void:
+	iot_view = false
 	civ_view = false
 	var pages: Array = Feeds.Catalog.pages()
 	catalog_page += 1
@@ -339,6 +409,8 @@ func cycle_catalog() -> void:
 		civ_view = true
 
 func directory_hud() -> String:
+	if iot_view:
+		return iot.summary(civ,engine.zone)
 	if civ_view:
 		return civ.summary(engine.zone)+"\n"+reality.summary(engine.zone)
 	if catalog_page < 0:
@@ -438,6 +510,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_J: cycle_policy()
 		KEY_K: advance_civ()
 		KEY_L: choose_recommended()
+		KEY_I: open_iot()
 		KEY_ESCAPE: toggle_pause()
 
 func _xr_button(name: StringName,is_right: bool) -> void:
@@ -453,10 +526,7 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			if is_right:
 				cycle_feed()
 			else:
-				if catalog_page == -1 and not civ_view:
-					civ_view = true
-				else:
-					cycle_catalog()
+				cycle_left_page()
 		&"trigger_click":
 			if is_right:
 				interact()
@@ -506,6 +576,11 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(pilot):
 		return
 	elapsed_world += delta
+	if iot.enabled:
+		iot_timer += delta
+		if iot_timer>=5.0:
+			iot_timer = 0.0
+			iot.refresh()
 	if not paused and not engine.finished:
 		if not vr:
 			var vec = Vector3.ZERO
@@ -600,8 +675,13 @@ func update_hud() -> void:
 		navmap.refresh(pilot.position,pilot.rotation.y,target,engine.completed)
 	message.text = toast
 	civ_panel.text = civ.summary(engine.zone)+"\n\n"+reality.summary(engine.zone)
+	iot_panel.text = iot.summary(civ,engine.zone)
+	if is_instance_valid(iot_dialog) and iot_dialog.visible:
+		var details = iot.summary(civ,engine.zone)+"\n\n"+iot.local_summary()
+		if iot_details.text != details:
+			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -706,10 +786,13 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.super-reality.v1"
+	graph.schema = "xunia.super-reality.v2"
 	var world_graph = reality.ontology()
 	graph.objects.append_array(world_graph.objects)
 	graph.links.append_array(world_graph.links)
+	var iot_graph = iot.ontology(civ)
+	graph.objects.append_array(iot_graph.objects)
+	graph.links.append_array(iot_graph.links)
 	graph.objects.append({"id":"registry:skydive","type":"ReferenceCatalog","properties":{"name":"SKYDIVE","scope":"Public reference and aggregate observations only"}})
 	graph.links.append({"type":"hasReferenceCatalog","from":"sim:civilization:xunia","to":"registry:skydive"})
 	for entry in Feeds.Catalog.search():
@@ -845,7 +928,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==43+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==64+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -894,8 +977,58 @@ func self_test() -> void:
 	for link in graph.links:
 		assert(ids.has(link.from) and ids.has(link.to))
 	assert(graph.external_connection=="NONE")
+	# Sensor indices are derived deterministically from each simulated service.
+	for region in 4:
+		var readings = iot.readings(civ,region)
+		assert(readings.size()==4)
+		for row in readings:
+			assert(row.value==civ.settlements[region][row.service])
+			assert(row.mode=="SIMULATED")
+	# Independent local file import: strict schema, timestamps, bounds and mode.
+	var now = 2000000000
+	var payload = {"schema":IoT.SCHEMA,"mode":"DEMO","readings":[{"alias":"test_room","metric":"temperature_c","value":21.5,"sampled_at":now}]}
+	var fixture_iot = "user://iot-selftest-%d.json" % OS.get_process_id()
+	var output = FileAccess.open(fixture_iot,FileAccess.WRITE)
+	assert(output!=null)
+	output.store_string(JSON.stringify(payload))
+	output.close()
+	var local = IoT.new()
+	local.refresh(now,fixture_iot)
+	assert(local.local_readings.is_empty())
+	local.set_enabled(true)
+	local.refresh(now,fixture_iot)
+	assert(local.local_readings.size()==1 and local.local_readings[0].mode=="DEMO")
+	local.refresh(now+121,fixture_iot)
+	assert(local.local_readings[0].state=="STALE")
+	assert(local.validate(payload,now-6)==null)
+	var malformed = payload.duplicate(true)
+	malformed.readings[0].metric = "location"
+	assert(local.validate(malformed,now)==null)
+	malformed = payload.duplicate(true)
+	malformed.readings[0].value = 99999
+	assert(local.validate(malformed,now)==null)
+	malformed = payload.duplicate(true)
+	malformed.readings.append(malformed.readings[0])
+	assert(local.validate(malformed,now)==null)
+	var detached = local.ontology(civ)
+	assert(detached.objects.size()==23)
+	assert(detached.links.back().from=="local:iot:import")
+	output = FileAccess.open(fixture_iot,FileAccess.WRITE)
+	output.store_string("{invalid")
+	output.close()
+	local.refresh(now,fixture_iot)
+	assert(local.local_state=="REJECTED" and local.local_readings.is_empty())
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture_iot))==OK)
+	local.refresh(now,fixture_iot)
+	assert(local.local_state=="NO FILE" and local.local_readings.is_empty())
+	cycle_left_page()
+	assert(civ_view)
+	cycle_left_page()
+	assert(iot_view and directory_hud().contains("SIMULATED"))
+	cycle_left_page()
+	assert(not iot_view and catalog_page==0)
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing")
 	get_tree().quit()
