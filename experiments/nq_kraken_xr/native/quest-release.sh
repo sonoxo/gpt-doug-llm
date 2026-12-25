@@ -65,32 +65,24 @@ build)
   # Do not copy local caches, signing keys, or unrelated files.
   cp "$ROOT/"*.gd "$ROOT/"*.tscn "$ROOT/"*.tres "$ROOT/project.godot" "$ROOT/export_presets.cfg" "$WORK/project/"
   if compgen -G "$ROOT/*.uid" >/dev/null; then cp "$ROOT/"*.uid "$WORK/project/"; fi
+  # Verify the official release checksum list against the pinned Godot 4.8 digests.
+  # This avoids unauthenticated GitHub API rate limits.
+  RELEASE=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+  curl --fail --silent --show-error --location --retry 2 --max-time 120 --proto '=https' --proto-redir '=https' "$RELEASE/SHA512-SUMS.txt" -o "$WORK/SHA512-SUMS.txt"
   fetch_asset(){
-    local repo="$1" tag="$2" asset="$3"
-    curl --fail --silent --show-error --retry 2 --max-time 120 --proto '=https' --tlsv1.2 "https://api.github.com/repos/$repo/releases/tags/$tag" -o "$WORK/release.json"
-    local digest
-    digest="$(python3 - "$WORK/release.json" "$repo" "$tag" "$asset" <<'PY'
-import json, re, sys
-path, repo, tag, asset = sys.argv[1:]
-release = json.load(open(path))
-if release['tag_name'] != tag or release.get('draft'):
-    raise SystemExit('Wrong release')
-matches = [a for a in release['assets'] if a['name'] == asset]
-if len(matches) != 1:
-    raise SystemExit('Missing release asset: '+asset)
-a = matches[0]
-if a['browser_download_url'] != f'https://github.com/{repo}/releases/download/{tag}/{asset}':
-    raise SystemExit('Unexpected asset URL')
-if not re.fullmatch(r'sha256:[0-9a-f]{64}', a.get('digest') or ''):
-    raise SystemExit('No official asset SHA-256 published')
-print(a['digest'][7:])
-PY
-)"
-    curl --fail --silent --show-error --location --retry 2 --max-time 900 --proto '=https' --proto-redir '=https' --tlsv1.2 "https://github.com/$repo/releases/download/$tag/$asset" -o "$WORK/$asset"
-    (cd "$WORK"; printf '%s  %s\n' "$digest" "$asset" | sha256sum -c -)
+    local asset="$1" digest="$2"
+    python3 - "$WORK/SHA512-SUMS.txt" "$asset" "$digest" <<'PYVERIFY'
+import pathlib, sys
+path, asset, digest=sys.argv[1:]
+matches=[line.split()[0] for line in pathlib.Path(path).read_text().splitlines() if len(line.split())==2 and line.split()[1].lstrip('*')==asset]
+if matches != [digest]:
+    raise SystemExit('Official checksum does not match pinned asset: '+asset)
+PYVERIFY
+    curl --fail --silent --show-error --location --retry 2 --max-time 900 --proto '=https' --proto-redir '=https' --tlsv1.2 "$RELEASE/$asset" -o "$WORK/$asset"
+    (cd "$WORK"; printf '%s  %s\n' "$digest" "$asset" | sha512sum -c -)
   }
-  fetch_asset godotengine/godot-builds 4.8-stable Godot_v4.8-stable_linux.x86_64.zip
-  fetch_asset godotengine/godot-builds 4.8-stable Godot_v4.8-stable_export_templates.tpz
+  fetch_asset Godot_v4.8-stable_linux.x86_64.zip 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  fetch_asset Godot_v4.8-stable_export_templates.tpz 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
   # Extract only expected roots; reject traversal and symbolic-link entries.
   python3 - "$WORK" <<'PY'
 import pathlib, shutil, stat, sys, zipfile
