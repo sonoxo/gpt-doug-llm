@@ -56,7 +56,7 @@ build)
   SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
   [[ -x "$SDKMANAGER" ]] || fail "Android command-line tools missing."
   export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
-  "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+  "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "build-tools;36.1.0" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"
   WORK="$(mktemp -d)"
   trap 'rm -rf "$WORK"' EXIT
   mkdir -p "$WORK/project" "$WORK/config/godot" "$WORK/data/godot/export_templates/4.8.stable"
@@ -83,6 +83,9 @@ PYVERIFY
   }
   fetch_asset Godot_v4.8-stable_linux.x86_64.zip 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
   fetch_asset Godot_v4.8-stable_export_templates.tpz 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+  # Official Meta vendor extension adds the immersive activity/category during Gradle export.
+  curl --fail --silent --show-error --location --retry 2 --max-time 180 --proto '=https' --proto-redir '=https' "https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.1-stable/godotopenxrvendorsaddon.zip" -o "$WORK/godotopenxrvendorsaddon.zip"
+  (cd "$WORK"; printf '%s  %s\n' feeac18cae3274b007607ddd032bdf4aaf3f1f60cba13619b7d7e02019dee2f8 godotopenxrvendorsaddon.zip | sha256sum -c -)
   # Extract only expected roots; reject traversal and symbolic-link entries.
   python3 - "$WORK" <<'PY'
 import pathlib, shutil, stat, sys, zipfile
@@ -107,14 +110,21 @@ def extract(archive, dest, transform):
 extract('Godot_v4.8-stable_linux.x86_64.zip',w,lambda p: p.name if p.name=='Godot_v4.8-stable_linux.x86_64' else None)
 extract('Godot_v4.8-stable_export_templates.tpz',w/'data/godot/export_templates/4.8.stable',lambda p: p.name if p.name in {'android_debug.apk','android_release.apk','android_source.zip','version.txt'} else None)
 
+def vendor_path(p):
+    for j in range(len(p.parts)-1):
+        if p.parts[j:j+2]==('addons','godotopenxrvendors'):
+            return pathlib.Path(*p.parts[j:])
+    return None
+extract('godotopenxrvendorsaddon.zip',w/'project',vendor_path)
+assert any((w/'project/addons/godotopenxrvendors').rglob('*')), 'Vendor plugin missing'
+
 PY
   ENGINE="$WORK/Godot_v4.8-stable_linux.x86_64"
   chmod +x "$ENGINE"
   "$ENGINE" --version
-  # Use the engine's embedded Khronos OpenXR loader (Godot >=4.6).
-  # Vendor-specific GDExtension features are not used by this game.
-  sed -i 's/gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' "$WORK/project/export_presets.cfg"
-  sed -i '/^xr_features\/enable_meta_plugin=/d; /^xr_features\/enable_khronos_plugin=/d; /^meta_xr_features\//d' "$WORK/project/export_presets.cfg"
+  if [[ -f "$WORK/project/addons/godotopenxrvendors/plugin.cfg" ]]; then
+    printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/godotopenxrvendors/plugin.cfg")\n' >> "$WORK/project/project.godot"
+  fi
   # Import the project before configuring Android; prevents editor ADB probing during import.
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --editor --import --quit
   python3 - "$WORK/config/godot/editor_settings-4.8.tres" "$JAVA_HOME" "$SDK" <<'PY'
@@ -134,7 +144,7 @@ PY
   "$SDK/platform-tools/adb" start-server
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --quit-after 250 -- --offline --self-test | tee "$WORK/tests.log"
   grep -q '^PASS: all 12' "$WORK/tests.log"
-  "$ENGINE" --headless --xr-mode off --path "$WORK/project" --export-debug "Meta Quest" "$WORK/$APK"
+  "$ENGINE" --headless --xr-mode off --path "$WORK/project" --install-android-build-template --export-debug "Meta Quest" "$WORK/$APK"
   [[ -s "$WORK/$APK" ]] || fail "No APK produced."
   TOOLS="$SDK/build-tools/36.1.0"
   "$TOOLS/apksigner" verify --verbose --print-certs "$WORK/$APK"
