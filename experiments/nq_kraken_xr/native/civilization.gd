@@ -1,0 +1,94 @@
+extends RefCounted
+## Fictional civilization: deterministic, local-only, bounded resource planning.
+## All units are game units, not a real-world forecast or decision service.
+const NAMES = ["AURORA COAST","SOLSTICE BASIN","NORTHSTAR ALPINE","ORBITAL GARDEN"]
+const POLICIES = ["Balanced","Water stewardship","Renewable energy","Food resilience","Housing","Education"]
+const RESOURCES = ["water","energy","food","housing","education"]
+const LIMIT = 180
+var day = 0
+var policy = 0
+var settlements: Array[Dictionary] = []
+var audit: Array[Dictionary] = []
+
+func _init() -> void:
+	for i in NAMES.size():
+		settlements.append({"id":"sim:city:%d" % i,"name":NAMES[i],"population":60+i*12,"water":78-i*5,"energy":72+i*4,"food":76-i*3,"housing":110+i*12,"education":45+i*5,"wellbeing":70,"reserve":40,"buildings":4})
+
+func transition(original: Dictionary, selected: int) -> Dictionary:
+	var c = original.duplicate(true)
+	var demand = int(ceil(float(c.population)/18.0))
+	# Production and consumption are strictly nonnegative and bounded.
+	for r in ["water","energy","food"]:
+		c[r] = clampi(int(c[r])+6-demand,0,100)
+	c.reserve = mini(100,int(c.reserve)+5)
+	var target = RESOURCES[selected-1] if selected>0 else ""
+	if c.reserve>=10 and not target.is_empty():
+		c.reserve -= 10
+		if target=="housing":
+			c.housing = mini(300,int(c.housing)+10)
+			c.buildings = mini(12,int(c.buildings)+1)
+		else:
+			c[target] = mini(100,int(c[target])+9)
+	elif c.reserve>=5 and selected==0:
+		c.reserve -= 5
+		for r in ["water","energy","food","education"]:
+			c[r] = mini(100,int(c[r])+2)
+	var service = mini(100,int(float(c.housing)/float(c.population)*100))
+	c.wellbeing = clampi(int((c.water+c.energy+c.food+c.education+service)/5.0),0,100)
+	if c.wellbeing>=75 and c.population<c.housing:
+		c.population = mini(int(c.housing),int(c.population)+2)
+	elif c.wellbeing<35:
+		c.population = maxi(1,int(c.population)-1)
+	return c
+
+func evaluate(selected: int) -> Dictionary:
+	if selected<0 or selected>=POLICIES.size():
+		return {}
+	var result: Array[Dictionary] = []
+	var score = 0
+	for c in settlements:
+		var next = transition(c,selected)
+		result.append(next)
+		score += int(next.wellbeing)*2 + mini(int(next.water),mini(int(next.energy),int(next.food))) + int(next.reserve)/4
+	return {"policy":selected,"score":score,"settlements":result}
+
+func recommend() -> Dictionary:
+	var best = evaluate(0)
+	for i in range(1,POLICIES.size()):
+		var candidate = evaluate(i)
+		if candidate.score>best.score:
+			best = candidate
+	# Deterministic compare; only the user-selected action advances the world.
+	return {"policy":best.policy,"score":best.score}
+
+func advance(selected: int) -> bool:
+	if day>=LIMIT:
+		return false
+	var next = evaluate(selected)
+	if next.is_empty():
+		return false
+	settlements.assign(next.settlements)
+	day += 1
+	policy = selected
+	audit.append({"id":"sim:decision:%d" % day,"day":day,"policy":POLICIES[selected],"score":next.score,"mode":"SIMULATED"})
+	return true
+
+func summary(region: int) -> String:
+	var c: Dictionary = settlements[posmod(region,settlements.size())]
+	var best = recommend()
+	return "%s / DAY %03d · SIM\nPop %d · wellbeing %d%% · homes %d\nWATER %d  ENERGY %d  FOOD %d\nEDU %d · reserve %d · buildings %d\nSelected: %s\nNQ suggestion: %s" % [c.name,day,c.population,c.wellbeing,c.housing,c.water,c.energy,c.food,c.education,c.reserve,c.buildings,POLICIES[policy],POLICIES[best.policy]]
+
+func ontology() -> Dictionary:
+	var objects: Array = [{"id":"sim:civilization:xunia","type":"Civilization","properties":{"name":"XUNIA","day":day,"scope":"fictional"}}]
+	var links: Array = []
+	for c in settlements:
+		objects.append({"id":c.id,"type":"Settlement","properties":c.duplicate(true)})
+		links.append({"type":"contains","from":"sim:civilization:xunia","to":c.id})
+		for r in RESOURCES:
+			var id: String = c.id+":"+r
+			objects.append({"id":id,"type":"CivilService","properties":{"name":r,"value":c[r],"unit":"simulation units"}})
+			links.append({"type":"provides","from":c.id,"to":id})
+	for row in audit:
+		objects.append({"id":row.id,"type":"SimulationDecision","properties":row.duplicate(true)})
+		links.append({"type":"appliedSimulationDecision","from":"sim:civilization:xunia","to":row.id})
+	return {"schema":"xunia.civilization.v1","mode":"SIMULATED","objects":objects,"links":links,"action_types":[{"name":"PreviewPolicy","scope":"local simulation only"},{"name":"AdvanceSimulatedDay","scope":"explicit player input only"}],"external_connection":"NONE","export_note":"Portable object/link records; not a deployed Foundry or Maven ontology."}

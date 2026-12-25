@@ -40,3 +40,49 @@ The existing private WebXR companion remains available for browser access at htt
     bash launch.sh test
 
 Verifies 12 region/twin instantiations, 48 successful station interactions and duplicate rejection, scenario scoring, ontology node integrity, source fixture normalization, and adaptive detail. Parent experiment also has browser and Python bridge tests. Native graphics are procedural and low-poly with instanced decorative geometry; no claimed game-studio-level realism, real GIS streaming, headset frame rate, or verified app-store deployment.
+
+## SKYDIVE + XUNIA Civilization (1.1)
+
+The native application now includes a local searchable registry of 86 public data portals,
+with six fixed, unauthenticated aggregate adapters (NASA EONET, NOAA Kp, USGS weekly M4.5+
+count, NASA confirmed exoplanet count, 2023 World Bank population, Crossref metadata count).
+The registry is not a universal index or a bulk dataset mirror. Catalog-only entries are
+not fetched; availability, license and account requirements can vary. No payment-required
+endpoint is enabled. Requests use fixed HTTPS endpoints, time and size caps, no redirects,
+per-source cooldown and bounded retry backoff. Only normalized aggregates are retained.
+Offline/self-test mode sends no feed requests. Historical population is explicitly labeled.
+Live upstream connectivity and headset performance require separate verification.
+
+The four original synthetic regions now have a fictional city with up to twelve buildings.
+The 180-day local simulation models water, energy, food, housing, education, population,
+wellbeing and reserve. Six policy alternatives are scored deterministically, and only explicit
+player actions apply one day. No real-world decisions, military systems or hardware are controlled.
+No cloud compute or LLM calls are needed for the simulation.
+
+Desktop: use J to cycle policy, K to advance one day, L to select the suggested policy.
+Use the SKYDIVE directory button to search provider names/topics/domains, and Next feed page
+to see all six adapter states. Quest: click the left thumbstick to show the civilian
+civilization overlay, then left/right grip to choose policy/advance a simulated day.
+Click left thumbstick again to browse the catalog; right thumbstick returns to feed pages.
+The headset control mapping has not been physically tested.
+
+### Portable ontology handoff
+
+Desktop Export ontology JSON writes `user://horizon-ontology.json` including the existing
+scenario snapshot, source snapshots, public directory, civilization graph, and unified
+`ontology` graph. Object IDs are stable within the fictional model. The graph names
+Civilization, Settlement, CivilService, SimulationDecision, ReferenceCatalog, DataSource
+and PublicAggregateObservation types. Edges are explicit and validated; observations
+are linked to their source, not used as simulated decision inputs. Access status and
+retrieval time are retained. Any future Foundry import must map objects/links and
+validate its own types, permissions and provenance in an authorized workspace.
+This is a portable reference schema inspired by
+https://www.palantir.com/docs/foundry/ontology/overview; it is not a live Maven,
+Foundry or AIP tenant integration and has no production connector, credentials, or
+external write actions. The simulator does not need a tenant.
+
+Validation: `bash launch.sh test` exercises all original scenarios and station inspections,
+six parser schemas, catalog uniqueness, offline blocking, 180 deterministic simulated days,
+resource bounds, and graph referential integrity. GitHub Actions builds and verifies
+the signed ARM64 debug APK separately (subject to repository Actions quota). No paid
+cloud account is provisioned.

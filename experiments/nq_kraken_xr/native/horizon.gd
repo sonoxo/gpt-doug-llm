@@ -3,11 +3,21 @@ const NQ = preload("res://nq.gd")
 const World = preload("res://world.gd")
 const Feeds = preload("res://telemetry.gd")
 const NavMap = preload("res://navmap.gd")
+const Civilization = preload("res://civilization.gd")
 const SAVE_PATH = "user://horizon-progress.json"
 
 var engine = NQ.new()
 var terrain = World.new()
 var feed = Feeds.new()
+var feed_page = 0
+var catalog_page = -1
+var civ = Civilization.new()
+var civ_panel: Label
+var civ_view = false
+var civ_root: Node3D
+var catalog_dialog: AcceptDialog
+var catalog_results: TextEdit
+var catalog_search: LineEdit
 var pilot: Node3D
 var camera: Camera3D
 var xr_origin: XROrigin3D
@@ -147,6 +157,15 @@ func build_ui() -> void:
 	button(body,"Save progress",save_game)
 	button(body,"Resume checkpoint",load_game)
 	button(body,"Refresh public feeds",feed.refresh)
+	button(body,"Next feed page",cycle_feed)
+	button(body,"SKYDIVE / Browse data catalog",open_catalog)
+	civ_panel = Label.new()
+	civ_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	civ_panel.custom_minimum_size = Vector2(260,0)
+	body.add_child(civ_panel)
+	button(body,"CIV / Next policy [J]",cycle_policy)
+	button(body,"CIV / Advance day [K]",advance_civ)
+	button(body,"CIV / Adopt NQ suggestion [L]",choose_recommended)
 	button(body,"Local model advisory",request_advisory)
 	button(body,"Export ontology JSON",export_ontology)
 	button(body,"Pause / resume   [P]",toggle_pause)
@@ -190,7 +209,103 @@ func build_ui() -> void:
 	map_col.add_child(map_title)
 	navmap = NavMap.new()
 	map_col.add_child(navmap)
+	catalog_dialog = AcceptDialog.new()
+	catalog_dialog.title = "SKYDIVE / Public data directory"
+	catalog_dialog.min_size = Vector2i(650,500)
+	root.add_child(catalog_dialog)
+	var directory = VBoxContainer.new()
+	directory.custom_minimum_size = Vector2(620,460)
+	catalog_dialog.add_child(directory)
+	var note = Label.new()
+	note.text = "Search portals and access notes. Only aggregate adapters are fetched automatically."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	directory.add_child(note)
+	catalog_search = LineEdit.new()
+	catalog_search.placeholder_text = "Search name, topic, access or domain..."
+	directory.add_child(catalog_search)
+	catalog_results = TextEdit.new()
+	catalog_results.editable = false
+	catalog_results.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	catalog_results.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	directory.add_child(catalog_results)
+	catalog_search.text_changed.connect(filter_catalog)
 	screen.visible = not vr
+
+func open_catalog() -> void:
+	if vr:
+		cycle_catalog()
+		return
+	filter_catalog(catalog_search.text)
+	catalog_dialog.popup_centered()
+
+func filter_catalog(query: String) -> void:
+	var matches: Array = Feeds.Catalog.search(query)
+	var output = PackedStringArray(["%d matching portals · catalog only entries are NOT connected." % matches.size(),""])
+	for entry in matches:
+		var state = feed.state_of(entry.name) if feed.sources.has(entry.name) else "CATALOG ONLY"
+		output.append("%s | %s | %s" % [entry.name,entry.category,state])
+		output.append("%s | Access: %s | Dataset terms vary." % [entry.portal,entry.access])
+		if feed.sources.has(entry.name):
+			output.append("  "+str(feed.sources[entry.name].value))
+		output.append("")
+	catalog_results.text = "\n".join(output)
+
+func cycle_policy() -> void:
+	civ.policy = posmod(civ.policy+1,Civilization.POLICIES.size())
+	civ_view = true
+
+func choose_recommended() -> void:
+	civ.policy = int(civ.recommend().policy)
+	civ_view = true
+	toast = "Suggested policy selected. Advance day to apply."
+
+func advance_civ() -> void:
+	civ_view = true
+	if civ.advance(civ.policy):
+		toast = "Civilization: simulated day %d" % civ.day
+		render_settlement()
+	else:
+		toast = "Simulation horizon reached"
+
+func render_settlement() -> void:
+	if not is_instance_valid(terrain.zone_root):
+		return
+	if is_instance_valid(civ_root):
+		civ_root.queue_free()
+	civ_root = Node3D.new()
+	terrain.zone_root.add_child(civ_root)
+	civ_root.position = Vector3(14,0,-21)
+	var city: Dictionary = civ.settlements[engine.zone]
+	terrain.box(civ_root,Vector3(16,0.22,15),Vector3(0,0.1,0),Color("#273d40"),0.4)
+	for i in int(city.buildings):
+		var x = float(i%4)*3.5-5.25
+		var z = float(floori(float(i)/4.0))*3.8-4
+		var h = 2.5+float(i%3)*0.9
+		terrain.box(civ_root,Vector3(2.4,h,2.6),Vector3(x,h/2+0.2,z),Color("#688c91"),0.5)
+		terrain.box(civ_root,Vector3(1.7,0.35,0.05),Vector3(x,h*0.7,z+1.32),Color("#86e8c2"),0,0.7)
+	terrain.label_at(civ_root,"%s · POP %d" % [city.name,city.population],Vector3(0,6.6,0),Color("#b4ffe1"),0.011)
+
+func cycle_feed() -> void:
+	civ_view = false
+	catalog_page = -1
+	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
+
+func cycle_catalog() -> void:
+	civ_view = false
+	var pages: Array = Feeds.Catalog.pages()
+	catalog_page += 1
+	if catalog_page >= pages.size():
+		catalog_page = -1
+		civ_view = true
+
+func directory_hud() -> String:
+	if civ_view:
+		return civ.summary(engine.zone)
+	if catalog_page < 0:
+		return "SKYDIVE · feeds %d/%d · %d portals\n%s" % [feed_page+1,ceili(float(feed.sources.size())/2.0),Feeds.Catalog.ENTRIES.size(),feed.display(feed_page)]
+	var pages: Array = Feeds.Catalog.pages()
+	var pg: Array = pages[catalog_page]
+	return "DIRECTORY %d/%d · %s\n%s" % [catalog_page+1,pages.size(),pg[0],"\n".join(pg[1])]
 
 func panel_style() -> StyleBoxFlat:
 	var p = StyleBoxFlat.new()
@@ -217,6 +332,7 @@ func load_zone(zone: int,asset: int) -> void:
 	run_generation += 1
 	engine.reset(zone,asset)
 	terrain.setup(NQ.ZONES[engine.zone],engine.zone,NQ.STATIONS)
+	render_settlement()
 	if is_instance_valid(pilot):
 		remove_child(pilot)
 		pilot.queue_free()
@@ -274,18 +390,40 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_E: interact()
 		KEY_C: view = posmod(view+1,3)
 		KEY_P: toggle_pause()
+		KEY_J: cycle_policy()
+		KEY_K: advance_civ()
+		KEY_L: choose_recommended()
 		KEY_ESCAPE: toggle_pause()
 
 func _xr_button(name: StringName,is_right: bool) -> void:
 	if not vr:
 		return
 	match name:
+		&"secondary_click":
+			if is_right:
+				advance_civ()
+			else:
+				cycle_policy()
+		&"primary_click":
+			if is_right:
+				cycle_feed()
+			else:
+				if catalog_page == -1 and not civ_view:
+					civ_view = true
+				else:
+					cycle_catalog()
 		&"trigger_click":
 			if is_right:
 				interact()
 			else:
 				vr_teleport()
 		&"grip_click":
+			if civ_view:
+				if is_right:
+					advance_civ()
+				else:
+					cycle_policy()
+				return
 			if is_right:
 				next_target()
 			else:
@@ -416,8 +554,9 @@ func update_hud() -> void:
 	if is_instance_valid(pilot) and navmap != null:
 		navmap.refresh(pilot.position,pilot.rotation.y,target,engine.completed)
 	message.text = toast
-	feeds_label.text = feed.display() + "  |  Public science data; not live asset tracking."
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,feed.display()]
+	civ_panel.text = civ.summary(engine.zone)
+	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/catalog vs feeds\nCIV view: L grip policy · R grip day\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func save_game(notify: bool = true) -> void:
 	var data = engine.snapshot()
@@ -462,9 +601,31 @@ func load_game() -> void:
 		look_from_station()
 	toast = "Checkpoint loaded"
 
+func unified_ontology() -> Dictionary:
+	var graph = civ.ontology()
+	graph.schema = "xunia.civilization.registry.v1"
+	graph.objects.append({"id":"registry:skydive","type":"ReferenceCatalog","properties":{"name":"SKYDIVE","scope":"Public reference and aggregate observations only"}})
+	graph.links.append({"type":"hasReferenceCatalog","from":"sim:civilization:xunia","to":"registry:skydive"})
+	for entry in Feeds.Catalog.search():
+		var id: String = "source:"+str(entry.name).sha256_text().left(24)
+		var props: Dictionary = entry.duplicate(true)
+		props.status = feed.state_of(entry.name) if feed.sources.has(entry.name) else "CATALOG ONLY"
+		graph.objects.append({"id":id,"type":"DataSource","properties":props})
+		graph.links.append({"type":"registers","from":"registry:skydive","to":id})
+		if feed.sources.has(entry.name):
+			var source: Dictionary = feed.sources[entry.name]
+			if source.fetched>0:
+				var obs_id = id+":observation:"+str(source.fetched)
+				graph.objects.append({"id":obs_id,"type":"PublicAggregateObservation","properties":{"value":source.value,"retrieved_at_unix":source.fetched,"state":props.status,"endpoint":source.source,"scope":"reference only; not simulation input"}})
+				graph.links.append({"type":"hasObservation","from":id,"to":obs_id})
+	return graph
+
 func export_ontology() -> void:
 	var data = engine.snapshot()
 	data.public_sources = feed.snapshot()
+	data.public_catalog = Feeds.Catalog.search()
+	data.civilization = civ.ontology()
+	data.ontology = unified_ontology()
 	var path = "user://horizon-ontology.json"
 	var f = FileAccess.open(path,FileAccess.WRITE)
 	if not f:
@@ -532,8 +693,62 @@ func self_test() -> void:
 	assert(feed.normalize("NASA EONET",{"events":[{}]})=="1 listed open events (max 100)")
 	assert(feed.normalize("NOAA Kp",[["time","kp"],["2026-01-01 12:00:00","4.3"]]).contains("4.3"))
 	assert(feed.normalize("NOAA Kp",[[],["x",99]])=="")
+	assert(feed.offline)
+	assert(feed.sources.size()==6)
+	assert(Feeds.Catalog.ENTRIES.size()>=80)
+	assert(Feeds.Catalog.search("crossref").size()==1)
+	assert(Feeds.Catalog.search("zz-no-data-zz").is_empty())
+	assert(feed.normalize("USGS earthquakes",{"metadata":{"count":12},"features":[{"geometry":{"coordinates":[1,2,3]}}]})=="12 global M4.5+ events / last 7 days")
+	assert(feed.normalize("USGS earthquakes",{"metadata":{"count":-1}})=="")
+	assert(feed.normalize("NASA Exoplanet Archive","count(pl_name)\n6000\n").contains("6000"))
+	assert(feed.normalize("NASA Exoplanet Archive","count(pl_name)\nabc")=="")
+	assert(feed.normalize("World Bank population",[{},[{"date":"2023","countryiso3code":"WLD","value":8000000000}]]).contains("8.000"))
+	assert(feed.normalize("World Bank population",[{},[{"date":"2024","countryiso3code":"WLD","value":8000000000}]])=="")
+	assert(feed.normalize("Crossref works",{"message":{"total-results":12345}}).contains("12345"))
+	assert(feed.normalize("Crossref works",{"message":{"total-results":-1}})=="")
+	feed.refresh()
+	for key in feed.sources:
+		assert(feed.sources[key].state=="OFFLINE")
+	var seen: Dictionary = {}
+	for row in Feeds.Catalog.search():
+		assert(not seen.has(row.name))
+		assert(row.portal.begins_with("https://"))
+		seen[row.name] = true
+		if row.integration=="aggregate adapter":
+			assert(feed.sources.has(row.name))
+	for key in feed.sources:
+		assert(seen.has(key))
+	var test_civ = Civilization.new()
+	var same = Civilization.new()
+	var starting = test_civ.ontology()
+	assert(starting.objects.size()==25)
+	assert(starting.links.size()==24)
+	assert(not test_civ.advance(-1))
+	assert(test_civ.day==0)
+	for i in 180:
+		var suggestion = int(test_civ.recommend().policy)
+		assert(test_civ.advance(suggestion))
+		assert(same.advance(suggestion))
+		assert(test_civ.settlements==same.settlements)
+		for city in test_civ.settlements:
+			assert(city.population>=1 and city.population<=city.housing)
+			assert(city.reserve>=0 and city.reserve<=100)
+			for r in ["water","energy","food","education","wellbeing"]:
+				assert(city[r]>=0 and city[r]<=100)
+	assert(not test_civ.advance(0))
+	assert(test_civ.day==180)
+	assert(test_civ.ontology().objects.size()==205)
+	var graph = unified_ontology()
+	assert(graph.objects.size()==26+Feeds.Catalog.ENTRIES.size())
+	var ids: Dictionary = {}
+	for item in graph.objects:
+		assert(not ids.has(item.id))
+		ids[item.id] = true
+	for link in graph.links:
+		assert(ids.has(link.from) and ids.has(link.to))
+	assert(graph.external_connection=="NONE")
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity")
 	get_tree().quit()
