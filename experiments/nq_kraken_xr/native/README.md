@@ -11,14 +11,20 @@ Use WASD to move, left/right arrows to orbit, E to inspect or recharge, Tab to c
 
     bash launch.sh offline
 
-## Quest 3S native export setup
-The project includes an OpenXR action map (including Oculus Touch bindings), OpenXR support, a native main scene, arm64 debug export preset, comfortable discrete virtual teleport and 30-degree snap turns. The scene is stationary/seated in XR. This is an engine source project, not a signed APK distributed to a headset. The ARM64 Android SDK/export toolchain and HMD were unavailable in the development environment. Do not skip vendor loader setup. Use the official release of Godot for your platform and install matching export templates, Android SDK/JDK, configure Editor Settings, install the compatible official OpenXR Vendors plugin via the Asset Library, enable the Meta loader (or supported Khronos loader) in the Meta Quest preset and install the Android build template. Follow https://docs.godotengine.org/en/stable/tutorials/xr/deploying_to_android.html and vendor device instructions; use only developer mode if you knowingly choose to enable it.
+## Quest 3S native export and terminal deployment
+The native project uses OpenXR, ARM64, Godot's compatibility renderer and discrete teleport/snap turns. The GitHub Actions workflow `KRAKEN Quest 3S native APK` builds on Linux, prepares the SDK packages and JDK 17, downloads the official Godot 4.8 binaries/templates and OpenXR Vendors 5.2.1 release assets, checks their published SHA-256 digests, runs the scenario tests and exports a signed debug APK. No paid API or local Android SDK is needed for the Mac installer. GitHub Actions usage is subject to repository quota.
 
-    bash launch.sh editor
-    # Once the export prerequisites are configured:
+Download the successful run's `kraken-quest3s-apk` artifact from Actions, extract it and run:
+
+    bash launch.sh quest-install /path/to/extracted/artifact
+
+This verifies the APK hash, installs platform-tools via Homebrew on macOS only if absent, checks that one USB-connected device identifies as a Quest, installs the APK with ADB without uninstalling any existing application, and requests app launch. First enable Developer Mode yourself using Meta's official instructions, connect the headset over USB, and approve its USB debugging prompt. No automatic security-setting changes. The APK is for development sideloading, not store distribution. Each CI run uses an ephemeral debug signing key; an existing installation signed by another key may refuse updates. No automatic uninstall or data loss. For repeatable local signing on Linux, provide your own persistent Android debug keystore via KRAKEN_DEBUG_KEYSTORE (standard debug alias/password). Keep the key private.
+
+Linux build with a preinstalled command-line Android SDK and JDK 17 (accept applicable SDK licenses yourself if required):
+
     bash launch.sh quest-build
 
-The debug APK is produced only after successful export; no signing credentials are stored here. On the Quest, connect with USB, approve debugging on the device and use the Godot editor one-click deploy or the official ADB install workflow. Native XR requires a supported runtime; Mac desktop launch disables XR. Actual Quest 3S hardware validation is still required before claiming comfort or performance certification.
+The build aborts on missing checksums, dependencies, failed tests, signature errors or missing immersive XR manifest category. A successful build does not constitute headset testing or performance certification. See https://docs.godotengine.org/en/4.8/tutorials/xr/deploying_to_android.html.
 
 XR mapped controls: left thumbstick vertical chooses a destination and teleports; right thumbstick horizontal snap-turns; right trigger inspects/recharges; left trigger teleports; right A changes twin, left X changes region; B/Y returns home; left grip pauses, right grip chooses destination. The OpenXR action map and code have been inspected and loaded by Godot; controller actions have not been exercised on physical hardware. Use a safe seated/stationary play area; do not use while driving.
 
