@@ -11,6 +11,8 @@ const HistoryChart = preload("res://history_chart.gd")
 const RPG = preload("res://adventure.gd")
 const RPGScene = preload("res://adventure_scene.gd")
 const Defense = preload("res://defense_lab.gd")
+const VRField = preload("res://vr_field.gd")
+const Swarm = preload("res://relief_swarm.gd")
 const SAVE_PATH = "user://super-reality-adventure-progress.json"
 const PRE_RPG_SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
@@ -62,6 +64,14 @@ var left: XRController3D
 var right: XRController3D
 var xr_hud: Label3D
 var vr = false
+var field_mode = false
+var field_blocks: Array[AABB] = []
+var field_marker: MeshInstance3D
+var field_beam: MeshInstance3D
+var field_timer = 0.0
+var swarm = Swarm.new()
+var swarm_view = false
+var swarm_panel: Label
 var view = 0
 var orbit = 0.0
 var target = 0
@@ -127,6 +137,15 @@ func setup_xr() -> void:
 	xr_hud.outline_size = 9
 	xr_hud.modulate = Color("#c7f5ed")
 	xr_camera.add_child(xr_hud)
+	var ring = TorusMesh.new()
+	ring.inner_radius = 0.26
+	ring.outer_radius = 0.38
+	ring.rings = 16
+	ring.ring_segments = 8
+	field_marker = terrain.mesh(self,ring,Vector3.ZERO,Color("#a6ffc7"),0.0,0.8)
+	field_marker.visible = false
+	field_beam = terrain.box(left,Vector3(0.008,0.008,1),Vector3.ZERO,Color("#b4fbd5"),0.0,0.75)
+	field_beam.visible = false
 	var xr = XRServer.find_interface("OpenXR")
 	if xr != null and not OS.get_cmdline_user_args().has("--offline"):
 		if xr.is_initialized() or xr.initialize():
@@ -219,6 +238,14 @@ func build_ui() -> void:
 	button(body,"Toggle local read-only sensor file",toggle_iot_import)
 	button(body,"NQ / Resilience lab [H]",open_lab)
 	button(body,"Glass Onion / Defense training [T]",open_defense)
+	swarm_panel = Label.new()
+	swarm_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	swarm_panel.custom_minimum_size = Vector2(260,0)
+	swarm_panel.add_theme_color_override("font_color",Color("#9fefc2"))
+	body.add_child(swarm_panel)
+	button(body,"SWARM / Change plan [U]",swarm_profile)
+	button(body,"SWARM / Dispatch or verify [M]",swarm_action)
+	button(body,"SWARM / Cancel trip [Z]",swarm_cancel)
 	button(body,"Local model advisory",request_advisory)
 	button(body,"Export ontology JSON",export_ontology)
 	button(body,"Pause / resume   [P]",toggle_pause)
@@ -351,6 +378,7 @@ File: "+ProjectSettings.globalize_path(IoT.LOCAL_PATH)
 	screen.visible = not vr
 
 func open_defense() -> void:
+	swarm_view = false
 	rpg_view = false
 	lab_view = false
 	iot_view = false
@@ -378,6 +406,7 @@ func defense_answer(choice: int, persist: bool = true) -> void:
 	refresh_defense()
 
 func open_catalog() -> void:
+	swarm_view = false
 	defense_view = false
 	if vr:
 		cycle_catalog()
@@ -398,6 +427,7 @@ func filter_catalog(query: String) -> void:
 	catalog_results.text = "\n".join(output)
 
 func open_lab() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = true
@@ -447,6 +477,7 @@ func cycle_lab_horizon() -> void:
 	lab_horizon = posmod(lab_horizon+1,Resilience.HORIZONS.size())
 
 func open_iot() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -483,6 +514,9 @@ func cycle_left_page() -> void:
 		defense_view = true
 	elif defense_view:
 		defense_view = false
+		swarm_view = true
+	elif swarm_view:
+		swarm_view = false
 		cycle_catalog()
 	elif catalog_page == -1:
 		civ_view = true
@@ -490,6 +524,7 @@ func cycle_left_page() -> void:
 		cycle_catalog()
 
 func cycle_policy() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -498,6 +533,7 @@ func cycle_policy() -> void:
 	civ_view = true
 
 func choose_recommended() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -507,6 +543,7 @@ func choose_recommended() -> void:
 	toast = "Suggested policy selected. Advance day to apply."
 
 func advance_civ() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -576,8 +613,10 @@ func render_settlement() -> void:
 	var phase = float(civ.day%4)/4.0*TAU
 	terrain.light.light_energy = 0.85+0.35*cos(phase)
 	terrain.light.rotation_degrees = Vector3(-42-15*sin(phase),-28+30*sin(phase),0)
+	rebuild_field_blocks()
 
 func cycle_feed() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -587,6 +626,7 @@ func cycle_feed() -> void:
 	feed_page = posmod(feed_page+1,ceili(float(feed.sources.size())/2.0))
 
 func cycle_catalog() -> void:
+	swarm_view = false
 	defense_view = false
 	rpg_view = false
 	lab_view = false
@@ -599,6 +639,8 @@ func cycle_catalog() -> void:
 		civ_view = true
 
 func directory_hud() -> String:
+	if swarm_view:
+		return swarm.summary(engine.zone)+"\nL grip plan · R grip cancel · R trigger dispatch/verify"
 	if defense_view:
 		return defense.summary()+"\nL grip next case · R grip select · R trigger submit"
 	if rpg_view:
@@ -637,6 +679,8 @@ func button(parent: Node,words: String,action: Callable) -> void:
 	parent.add_child(b)
 
 func load_zone(zone: int,asset: int) -> void:
+	swarm.cancel()
+	field_mode = false
 	run_generation += 1
 	engine.reset(zone,asset)
 	apply_gear()
@@ -645,6 +689,7 @@ func load_zone(zone: int,asset: int) -> void:
 	adventure_scene = RPGScene.new()
 	terrain.zone_root.add_child(adventure_scene)
 	adventure_scene.build(terrain,adventure,engine.zone)
+	rebuild_field_blocks()
 	if is_instance_valid(pilot):
 		remove_child(pilot)
 		pilot.queue_free()
@@ -735,6 +780,7 @@ func interact(notify_save: bool = true) -> void:
 				render_settlement()
 	if changed and is_instance_valid(adventure_scene):
 		adventure_scene.refresh(adventure,engine.zone)
+		rebuild_field_blocks()
 	if notify_save:
 		save_game(false)
 
@@ -765,14 +811,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_I: open_iot()
 		KEY_H: open_lab()
 		KEY_T: open_defense()
+		KEY_U: swarm_profile()
+		KEY_M: swarm_action()
+		KEY_Z: swarm_cancel()
 		KEY_ESCAPE: toggle_pause()
 
 func _xr_button(name: StringName,is_right: bool) -> void:
 	if not vr:
 		return
 	match name:
+		&"menu_button":
+			toggle_pause()
 		&"secondary_click":
-			if defense_view:
+			if swarm_view or defense_view:
 				return
 			if rpg_view:
 				if is_right: workshop_destination()
@@ -794,14 +845,24 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			else:
 				cycle_left_page()
 		&"trigger_click":
+			if is_right and swarm_view:
+				swarm_action()
+				return
 			if is_right and defense_view:
 				defense_answer(defense.selected)
 				return
 			if is_right:
 				interact()
 			else:
-				vr_teleport()
+				if field_mode:
+					field_blink()
+				else:
+					vr_teleport()
 		&"grip_click":
+			if swarm_view:
+				if is_right: swarm_cancel()
+				else: swarm_profile()
+				return
 			if defense_view:
 				if is_right:
 					defense.selected = posmod(defense.selected+1,3)
@@ -834,16 +895,127 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 			else:
 				load_zone(engine.zone+1,engine.asset)
 		&"by_button":
-			target = NQ.STATIONS.size()
-			vr_teleport()
+			if is_right:
+				target = NQ.STATIONS.size()
+				vr_teleport()
+			else:
+				toggle_field()
+
+
+func swarm_profile() -> void:
+	if not swarm.active.is_empty():
+		toast = "Complete or cancel the current simulated trip before changing plans."
+		return
+	swarm.profile = posmod(swarm.profile+1,Swarm.PROFILES.size())
+	toast = "Swarm plan: "+Swarm.PROFILES[swarm.profile]
+
+func swarm_cancel() -> void:
+	if swarm.cancel():
+		toast = "Simulated fleet recalled. No credit awarded."
+
+func swarm_action(persist: bool = true) -> void:
+	if paused:
+		toast = "Resume before dispatching."
+		return
+	if pilot.position.length()>7:
+		toast = "Return to the operations hub to dispatch or verify."
+		return
+	if swarm.active.is_empty():
+		if swarm.start(engine.zone):
+			toast = "Three simulated relief agents dispatched."
+		else:
+			toast = "Regional relief already verified or no eligible plan."
+	elif swarm.verify(engine.zone):
+		toast = "Three deliveries verified. +300 swarm points."
+		if persist:
+			save_game(false)
+	else:
+		toast = "Wait for all three simulated agents to return."
+
+func rebuild_field_blocks() -> void:
+	field_blocks.clear()
+	if not is_instance_valid(terrain.zone_root):
+		return
+	# Approximate clearance against visible virtual props, not real-world obstacles.
+	for item in terrain.zone_root.find_children("*","MeshInstance3D",true,false):
+		var m = item as MeshInstance3D
+		if not m.is_visible_in_tree() or not (m.mesh is BoxMesh or m.mesh is CylinderMesh or m.mesh is SphereMesh):
+			continue
+		var box: AABB = m.global_transform*m.get_aabb()
+		if box.end.y>0.45 and box.position.y<2.0:
+			field_blocks.append(box)
+
+func field_anchor(point: Vector3) -> Variant:
+	for off in [Vector3.ZERO,Vector3(0,0,3.5),Vector3(3.5,0,0),Vector3(0,0,-3.5),Vector3(-3.5,0,0)]:
+		var candidate: Vector3 = point+off
+		if VRField.clear(candidate,field_blocks):
+			return candidate
+	return null
+
+func can_blink(distance: float) -> bool:
+	return is_finite(distance) and distance>=0 and engine.energy>=distance*NQ.ASSETS[engine.asset].drain*engine.drain_scale+8.0
+
+func toggle_field() -> void:
+	if paused:
+		return
+	if not field_mode:
+		var anchor = field_anchor(pilot.position)
+		if anchor==null:
+			toast = "No clear field anchor. Select a station first."
+			return
+		if anchor!=pilot.position and not can_blink(pilot.position.distance_to(anchor)):
+			toast = "Recharge at base before entering field view."
+			return
+		engine.advance(0.1,pilot.position.distance_to(anchor))
+		pilot.position = anchor
+		field_mode = true
+	else:
+		field_mode = false
+	look_from_station()
+	toast = "FIELD VIEW · point left controller at ground, trigger to blink" if field_mode else "STATION VIEW · left stick selects destination"
+
+func field_target() -> Dictionary:
+	if not field_mode or paused or not left.get_is_active():
+		return {}
+	var hit = VRField.landing(left.global_position,-left.global_basis.z,pilot.position,field_blocks)
+	if not hit.is_empty() and not can_blink(hit.distance):
+		return {}
+	return hit
+
+func update_field_pointer() -> void:
+	var hit = field_target()
+	field_marker.visible = not hit.is_empty()
+	field_beam.visible = not hit.is_empty()
+	if not hit.is_empty():
+		field_marker.global_position = hit.point+Vector3(0,0.13,0)
+		field_beam.scale.z = hit.ray_length
+		field_beam.position.z = -hit.ray_length/2
+
+func field_blink() -> void:
+	# Recompute the result on the actual trigger press; no cached teleport target.
+	var hit = field_target()
+	if hit.is_empty():
+		toast = "Point at a clear spot within 12m; check energy reserve."
+		return
+	pilot.position = hit.point
+	engine.advance(0.1,hit.distance)
+	look_from_station()
+	toast = "Field move complete. Right trigger interacts."
 
 func vr_teleport() -> void:
 	# Comfortable discrete virtual movement; never drives a physical device.
 	if paused:
 		return
 	var goal = target_position()
+	var returning = target==NQ.STATIONS.size()
+	if field_mode:
+		var anchor = field_anchor(goal)
+		if anchor==null:
+			toast = "No clear landing. Select a different destination."
+			return
+		goal = anchor
 	var distance = pilot.position.distance_to(goal)
-	if engine.choose_candidate(distance).speed <= 0 and goal != Vector3.ZERO:
+	if not can_blink(distance) and not returning:
 		toast = "Reserve insufficient; select base"
 		return
 	pilot.position = goal
@@ -854,8 +1026,12 @@ func vr_teleport() -> void:
 func look_from_station() -> void:
 	# A viewing area behind the simulated twin; head motion remains real tracking.
 	var pos = pilot.position
-	xr_origin.position = pos+Vector3(0,0.0,7)
-	xr_origin.rotation.y = 0
+	pilot.visible = not field_mode
+	if field_mode:
+		VRField.center_on(xr_origin,xr_camera,pos)
+	else:
+		xr_origin.position = pos+Vector3(0,0.0,7)
+		xr_origin.rotation.y = 0
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(pilot):
@@ -867,6 +1043,7 @@ func _process(delta: float) -> void:
 			iot_timer = 0.0
 			iot.refresh()
 	if not paused:
+		swarm.advance(delta)
 		if not vr:
 			var vec = Vector3.ZERO
 			if Input.is_physical_key_pressed(KEY_W):
@@ -913,16 +1090,24 @@ func _process(delta: float) -> void:
 			var x = right.get_vector2(&"primary").x
 			var y = left.get_vector2(&"primary").y
 			if absf(x)>0.7 and not vr_x_latched:
-				xr_origin.rotate_y(-signf(x)*PI/6)
+				VRField.snap_turn(xr_origin,xr_camera,-signf(x)*PI/6)
 				vr_x_latched = true
 			elif absf(x)<0.3:
 				vr_x_latched = false
-			if absf(y)>0.7 and not vr_y_latched:
+			if not field_mode and absf(y)>0.7 and not vr_y_latched:
 				next_target()
 				vr_y_latched = true
 			elif absf(y)<0.3:
 				vr_y_latched = false
 	terrain.update_world(elapsed_world,engine.completed,engine.quality)
+	if not swarm.active.is_empty():
+		for i in terrain.drones.size():
+			terrain.drones[i].position = swarm.pose(i)
+	if vr:
+		field_timer += delta
+		if field_timer>=0.08:
+			field_timer = 0
+			update_field_pointer()
 	if is_instance_valid(adventure_scene):
 		adventure_scene.animate(pilot.position,target_position(),elapsed_world)
 	update_camera(delta)
@@ -972,6 +1157,7 @@ func update_hud() -> void:
 	adventure_panel.text = adventure.summary(engine.zone,reality.discoveries.size())+"\n"+adventure.workshop_text()
 	civ_panel.text = civ.summary(engine.zone)+"\n\n"+reality.summary(engine.zone)
 	iot_panel.text = iot.summary(civ,engine.zone)
+	swarm_panel.text = swarm.summary(engine.zone)
 	if is_instance_valid(lab_dialog) and lab_dialog.visible and civ.checkpoint().journal!=lab_rendered_journal:
 		refresh_lab()
 	if is_instance_valid(iot_dialog) and iot_dialog.visible:
@@ -979,7 +1165,7 @@ func update_hud() -> void:
 		if iot_details.text != details:
 			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nL stick: next destination · R stick: snap turn\nRight trigger: inspect · Left trigger: teleport\nA/X: twin/region · B/Y: return · grip: pause/next\nClick L/R stick: CIV/IoT/LAB/RPG/DEF/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nY: field/station view · B: base · R stick: snap turn\nL trigger: blink / station travel · R trigger: interact\nA/X: twin/region · Menu: pause · L stick: station select\nClick L/R stick: CIV/IoT/LAB/RPG/DEF/SWARM/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -989,6 +1175,7 @@ func checkpoint_data() -> Dictionary:
 	data.super_reality = reality.checkpoint()
 	data.adventure = adventure.checkpoint()
 	data.defense = defense.checkpoint()
+	data.swarm = swarm.checkpoint()
 	return data
 
 func save_game(notify: bool = true, path: String = SAVE_PATH) -> bool:
@@ -1076,11 +1263,15 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 	var next_defense = Defense.new()
 	if data.has("defense") and not next_defense.restore_checkpoint(data.defense):
 		return false
+	var next_swarm = Swarm.new()
+	if data.has("swarm") and not next_swarm.restore_checkpoint(data.swarm):
+		return false
 	# No state is changed until all checkpoint fields are validated.
 	civ = next_civ
 	reality = next_reality
 	adventure = next_adventure
 	defense = next_defense
+	swarm = next_swarm
 	refresh_defense()
 	load_zone(int(zone),int(asset))
 	engine.completed.assign(station_ids)
@@ -1098,7 +1289,10 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 
 func unified_ontology() -> Dictionary:
 	var graph = civ.ontology()
-	graph.schema = "xunia.super-reality.v5"
+	graph.schema = "xunia.super-reality.v6"
+	var swarm_graph = swarm.ontology()
+	graph.objects.append_array(swarm_graph.objects)
+	graph.links.append_array(swarm_graph.links)
 	var defense_graph = defense.ontology()
 	graph.objects.append_array(defense_graph.objects)
 	graph.links.append_array(defense_graph.links)
@@ -1249,7 +1443,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==114+1+Defense.CASES.size()+Defense.CONTROLS.size()+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==114+16+1+Defense.CASES.size()+Defense.CONTROLS.size()+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -1357,7 +1551,9 @@ func self_test() -> void:
 	cycle_left_page()
 	assert(not rpg_view and defense_view and directory_hud().contains("TRAINING ONLY"))
 	cycle_left_page()
-	assert(not defense_view and catalog_page==0)
+	assert(not defense_view and swarm_view and directory_hud().contains("NQ SWARM"))
+	cycle_left_page()
+	assert(not swarm_view and catalog_page==0)
 	# Full historical replay, bounded multi-policy predictions, no live-state mutation.
 	var model = Resilience.new()
 	assert(model.sync(civ) and model.history[0][0].size()==181)
@@ -1541,8 +1737,79 @@ func self_test() -> void:
 		defense_ids[node.id] = true
 	for edge in defense_ontology.links:
 		assert(defense_ids.has(edge.from) and defense_ids.has(edge.to))
+	# VR field geometry and head-centred snap turn, independent of tracked hardware.
+	var no_blocks: Array[AABB] = []
+	var blocked: Array[AABB] = [AABB(Vector3(1,0,-3),Vector3(2,2,2))]
+	var ray_origin = Vector3(2,2,0)
+	var ray_direction = Vector3(0,-1,-1)
+	var ray_hit = VRField.landing(ray_origin,ray_direction,Vector3.ZERO,no_blocks)
+	assert(not ray_hit.is_empty() and ray_hit.point.is_equal_approx(Vector3(2,0,-2)))
+	assert(VRField.landing(ray_origin,ray_direction,Vector3.ZERO,blocked).is_empty())
+	assert(VRField.landing(ray_origin,Vector3.UP,Vector3.ZERO,no_blocks).is_empty())
+	assert(VRField.landing(ray_origin,ray_direction,Vector3(30,0,0),no_blocks).is_empty())
+	assert(VRField.landing(Vector3(49,2,0),ray_direction,Vector3(49,0,0),no_blocks).is_empty())
+	var test_origin = Node3D.new()
+	add_child(test_origin)
+	var test_head = Node3D.new()
+	test_origin.add_child(test_head)
+	test_head.position = Vector3(0.7,1.6,-0.5)
+	var head_before = test_head.global_position
+	VRField.snap_turn(test_origin,test_head,PI/6)
+	assert(test_head.global_position.is_equal_approx(head_before))
+	VRField.center_on(test_origin,test_head,Vector3(4,0,2))
+	assert(test_head.global_position.is_equal_approx(Vector3(4,1.6,2)))
+	test_origin.queue_free()
+	var isolated = Swarm.new()
+	assert(isolated.start(0))
+	isolated.advance(0.25)
+	assert(isolated.cancel() and not isolated.cancel())
+	assert(isolated.completed.is_empty() and not isolated.verify(0))
+	for region in 4:
+		for mode in 3:
+			var plan = isolated.evaluate(region,mode)
+			assert(plan==isolated.evaluate(region,mode) and plan.evaluations==18 and plan.rows.size()==3)
+			var assigned: Array = []
+			for task in plan.rows:
+				assert(task.cost<=Swarm.ENERGY_LIMIT and not task.service in assigned)
+				assigned.append(task.service)
+		assert(isolated.start(region) and not isolated.start(region))
+		assert(not isolated.verify(region))
+		isolated.advance(-5)
+		assert(isolated.elapsed==0)
+		for i in 500:
+			isolated.advance(0.25)
+		assert(isolated.ready() and isolated.verify(region) and not isolated.verify(region))
+		assert(not isolated.start(region))
+	assert(isolated.completed.size()==4)
+	var swarm_state = checkpoint_data()
+	load_zone(0,0)
+	swarm_action(false)
+	assert(not swarm.active.is_empty())
+	swarm_action(false)
+	assert(swarm.completed.is_empty())
+	for i in 500:
+		swarm.advance(0.25)
+	pilot.position = Vector3(20,0,0)
+	swarm_action(false)
+	assert(swarm.completed.is_empty())
+	pilot.position = Vector3.ZERO
+	swarm_action(false)
+	assert(swarm.completed==[0])
+	var swarm_done = checkpoint_data()
+	var swarm_bad = swarm_done.duplicate(true)
+	swarm_bad.swarm = {"completed":[0,0]}
+	assert(not restore_data(swarm_bad) and swarm.completed==[0])
+	assert(restore_data(swarm_done) and swarm.completed==[0])
+	assert(restore_data(swarm_state) and swarm.completed.is_empty())
+	var swarm_ids: Dictionary = {}
+	var swarm_ontology = unified_ontology()
+	for item in swarm_ontology.objects:
+		assert(not swarm_ids.has(item.id))
+		swarm_ids[item.id] = true
+	for edge in swarm_ontology.links:
+		assert(swarm_ids.has(edge.from) and swarm_ids.has(edge.to))
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation; Glass Onion 23 historical reference drills, eight control topics, duplicate rejection, isolation, checkpoint migration and graph integrity")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation; Glass Onion 23 historical reference drills, eight control topics, duplicate rejection, isolation, checkpoint migration and graph integrity; VR field bounds, obstacle rejection, head-centred turns; 12 simulated swarm deliveries, 18 candidate plans, return verification, persistence and ontology integrity")
 	get_tree().quit()

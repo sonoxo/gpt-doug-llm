@@ -252,3 +252,47 @@ vehicle control, RPG economy, public feeds and local IoT readings.
 The regression suite verifies every case, incorrect and repeated answers,
 checkpoint validation and backward compatibility, graph integrity, and unchanged
 non-training game state. No new dependencies or paid service.
+
+## KRAKEN 1.7 — immersive field VR and NQ relief fleet
+
+The original native OpenXR game adds first-person field exploration as well as
+the existing station view. Y (left controller) switches between these views.
+In field view, aim the left controller at a clear virtual landing point: a
+visible green beam and ring indicate an eligible location. Left trigger
+teleports up to 12 virtual metres, respecting a 48-metre radial gameplay area,
+movement energy and approximate clearance from static world props. Right
+stick makes 30-degree turns centred on the tracked head, preserving head height.
+B returns to base; X changes region; A changes body. Right trigger interacts
+with nearby game objects outside the SWARM and DEF panels. Station view
+retains the guided travel controls. In field view the player's external robot
+mesh is hidden, while the other world objects remain visible. These are
+virtual travel constraints, not physical-world obstacle detection.
+
+The NQ SWARM is a playable civilian relief fleet with three fictional service
+agents (Aster, Nova, Mica). Across four regions, coordinate twelve water sample,
+habitat-part and medical-supply deliveries. At the operations hub, choose
+Conserve, Balanced or Swift: a bounded RSI-style optimizer compares six unique
+agent assignments at three speed settings (18 candidates) and minimizes an
+energy/duration score subject to an energy cap. Agents visibly fly out, deliver
+and return; verify only after all three have returned. Each verified region
+awards 300 separate swarm points (1,200 maximum). Cancelling, changing regions
+or bodies, or loading a checkpoint discards an in-flight run without credit.
+Verified trips persist and cannot be credited twice. This is deterministic
+optimization, not autonomous code rewriting or model training; it has no
+connection to real vehicles, drones, or IoT actuators.
+
+Desktop: U changes the fleet plan, M dispatches or verifies at the hub, Z
+cancels; the sidebar provides the same actions. Quest: left stick click cycles
+CIV → IoT → LAB → RPG → DEF → SWARM → catalog. On SWARM, left grip changes
+plan, right grip cancels, right trigger dispatches or verifies. B returns to the
+hub. Exit SWARM to interact normally. The ontology v6 adds the relief fleet,
+three fictional agents and twelve delivery objects with explicit simulation
+provenance. No new dependencies or paid services. Existing science feeds
+and read-only local telemetry remain separate from the simulated world.
+
+The headless suite covers eligible and rejected virtual landings, head-centred
+turns, all 18 candidate combinations per region/profile, energy caps,
+cancellation, completion, duplicate rejection, checkpoint migration and
+ontology link integrity. Physical Quest motion, comfort, graphics performance
+and Android runtime compatibility require testing on a headset. The game is
+a finite procedural single-player prototype, not an AAA clone.

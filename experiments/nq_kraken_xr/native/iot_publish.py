@@ -4,11 +4,11 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 MAX_BYTES = 16384
 SCHEMA = "xunia.iot.readings.v1"
