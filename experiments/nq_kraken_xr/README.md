@@ -66,3 +66,19 @@ from this experiment directory. Optional actual browser layout and interaction s
 already installed (or omit CHROMIUM_BIN when its bundled browser is installed).
 The browser suite checks 30 template/viewport combinations, editor overflow,
 search, saved entries, recipe import/export and external request absence.
+
+## Horizon environment explorer
+
+Open the Environment explorer from the global operations header, or visit
+`dist/environment.html`. The browser visualization provides four original
+fictional research environments based on the native region labels and station
+coordinates: Pacific coast, desert basin, alpine observatory and orbital habitat.
+Move with WASD or the on-screen controls, drag to look, switch ground/overlook
+camera and day/dusk/night illumination, and approach each beacon to inspect.
+The local visualization has finite movement bounds, four inspections per region,
+a schematic minimap and adaptive render resolution. Progress is session-local
+and not synchronized with native Godot. It is procedural WebGL, not the native
+APK, full WebXR, actual GPS terrain, photorealistic game assets or real telemetry.
+No remote inference, third-party assets, credentials, or paid APIs.
+
+Validation: `node test-environment.cjs` and `python3 test-launch.py`.

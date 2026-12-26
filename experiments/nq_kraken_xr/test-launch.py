@@ -35,7 +35,7 @@ class LaunchTests(unittest.TestCase):
                 actual = server.server_port
                 try:
                     self.assertIn(b"xunia-local-bridge", get(actual)[1])
-                    for name in ["training.js", "cosmos.js", "global.js", "ontology.js", "world.html", "studio.html", "studio.js"]:
+                    for name in ["training.js", "cosmos.js", "global.js", "ontology.js", "world.html", "studio.html", "studio.js", "environment.html", "environment.js"]:
                         status, body = get(actual, "/" + name)
                         self.assertEqual(status, 200)
                         self.assertGreater(len(body), 100)

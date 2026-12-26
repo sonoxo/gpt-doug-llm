@@ -100,7 +100,9 @@ class Handler(BaseHTTPRequestHandler):
                   "/world.html": ("world.html", "text/html"), "/global.js": ("global.js", "application/javascript"),
                   "/ontology.js": ("ontology.js", "application/javascript"), "/cosmos.js": ("cosmos.js", "application/javascript"),
                   "/training.js": ("training.js", "application/javascript"),
-                  "/studio.html": ("studio.html", "text/html"), "/studio.js": ("studio.js", "application/javascript")}
+                  "/studio.html": ("studio.html", "text/html"), "/studio.js": ("studio.js", "application/javascript"),
+                  "/environment.html": ("environment.html", "text/html"),
+                  "/environment.js": ("environment.js", "application/javascript")}
         if self.path in static:
             filename, mime = static[self.path]
             data = (Path(__file__).parent / "dist" / filename).read_bytes()
