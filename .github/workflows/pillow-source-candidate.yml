@@ -1,0 +1,42 @@
+name: Pillow upstream source candidate
+on:
+  push:
+    branches: [security/pillow-upstream-source-validation]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install upstream patched source
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit pytest
+          python -m pip install "pillow @ git+https://github.com/python-pillow/Pillow.git@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
+          python -m pip check
+      - name: Verify actual upstream provenance and patched behavior
+        run: |
+          python - <<'PY'
+          import importlib.metadata as m
+          import json
+          from PIL import Image, ImageMath, __version__
+          direct = json.loads(m.distribution("pillow").read_text("direct_url.json"))
+          assert direct["url"] == "https://github.com/python-pillow/Pillow.git", direct
+          assert direct["vcs_info"]["commit_id"] == "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08", direct
+          assert __version__ == "13.1.0.dev0", __version__
+          a = Image.new("I", (1, 1), -(2**31))
+          b = Image.new("I", (1, 1), -1)
+          for op, expected in [(lambda x: x["a"] / x["b"], -(2**31)), (lambda x: x["a"] % x["b"], 0)]:
+              assert ImageMath.lambda_eval(op, a=a, b=b).getpixel((0, 0)) == expected
+          print("Verified upstream source identity and both overflow regressions")
+          PY
+      - name: Audit all installed packages through OSV without exceptions
+        run: python -m pip_audit --strict --vulnerability-service osv
+      - name: Check conventional PyPI audit and source-coverage report
+        if: always()
+        run: python -m pip_audit --format json
