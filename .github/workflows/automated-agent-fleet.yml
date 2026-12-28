@@ -54,7 +54,8 @@ jobs:
           python -m pip install -e './va3lm[dev]'
           # Core test suite includes CPU-only PyTorch Delta and Motion-1 cases.
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.3,<3"
-          python -m pip install -e ".[mlm]" "Pillow>=13,<14"
+          python -m pip install -e ".[mlm]"
+          bash scripts/install_pillow_ci.sh
       - name: Run core tests
         run: python3 -m pytest tests/ -v --tb=short --cov=. --cov-report=xml
       - name: Run hackathon agent tests
