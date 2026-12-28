@@ -130,3 +130,7 @@ domain, and the Biological Data Center links to it as a separately versioned,
 non-telemetry-sharing architecture. Validate through
 `python3 scripts/validate_cl1_rsi_ontology.py` and
 `.github/workflows/cl1-ontology.yml`.
+
+## XUNIA / SKYDIVE network observability
+
+The canonical registry and global ontology now declare the [governed Skydive bridge](../integrations/skydive/README.md). It exports minimized, pseudonymized samples from an explicitly authorized loopback analyzer, supports synthetic fixtures, bounded query paths and non-authoritative schema-drift review. The existing eight planes retain their roles and ZYRA retains execution authority. These declarations do not indicate a live connection or deployment to other repositories.

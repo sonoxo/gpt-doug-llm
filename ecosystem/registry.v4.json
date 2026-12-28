@@ -312,5 +312,28 @@
     "live_inference": false,
     "physical_biological_connection": false,
     "notes": "Research URLs and summaries only; no downloaded weights, source code, datasets, untrusted instructions, or active remote services."
+  },
+  "skydive_observability": {
+    "schema": "gpt-doug-llm/skydive-observability/v1",
+    "repository": "sonoxo/gpt-doug-llm",
+    "parent_plane": "black-house",
+    "domain": "authorized-network-observability",
+    "ontology": "integrations/skydive/ontology.json",
+    "capability_catalog": "integrations/skydive/capabilities.json",
+    "bridge": "integrations/skydive/skydive_observe.py",
+    "state": "SYNTHETIC_AND_MOCK_HTTP_TESTED_NO_LIVE_ANALYZER",
+    "requires_human_approval": true,
+    "autonomous_deployment": false,
+    "execution_authority": "zyra",
+    "plane_contracts": [
+      "black-house",
+      "xunia-hq",
+      "xunia-domain-root",
+      "zyra",
+      "red-house",
+      "green-house",
+      "orange-house",
+      "glass-onion-spatial"
+    ]
   }
 }
