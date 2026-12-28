@@ -1,0 +1,101 @@
+{
+  "id": "eden-aegis",
+  "version": 1,
+  "objects": [
+    {
+      "id": "aegis",
+      "type": "DefensivePrototype",
+      "path": "eden_aegis/__init__.py"
+    },
+    {
+      "id": "message",
+      "type": "PostQuantumAuthenticatedMessage"
+    },
+    {
+      "id": "manifest",
+      "type": "SignedReleaseManifest"
+    },
+    {
+      "id": "os",
+      "type": "NativeDiskEncryption",
+      "status": "planned"
+    },
+    {
+      "id": "llm",
+      "type": "ModelArtifact"
+    },
+    {
+      "id": "rsi",
+      "type": "CheckpointArtifact"
+    },
+    {
+      "id": "si",
+      "type": "ResearchArtifact"
+    },
+    {
+      "id": "quantum",
+      "type": "ResearchArtifact"
+    },
+    {
+      "id": "eden",
+      "type": "ConceptualIntegration"
+    },
+    {
+      "id": "cl1-nsa",
+      "type": "ConceptualIntegration"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "aegis",
+      "to": "message",
+      "type": "protects_explicit_input"
+    },
+    {
+      "from": "aegis",
+      "to": "manifest",
+      "type": "signs_and_verifies"
+    },
+    {
+      "from": "manifest",
+      "to": "os",
+      "type": "may_describe_image"
+    },
+    {
+      "from": "manifest",
+      "to": "llm",
+      "type": "may_describe"
+    },
+    {
+      "from": "manifest",
+      "to": "rsi",
+      "type": "may_describe"
+    },
+    {
+      "from": "manifest",
+      "to": "si",
+      "type": "may_describe"
+    },
+    {
+      "from": "manifest",
+      "to": "quantum",
+      "type": "may_describe"
+    },
+    {
+      "from": "aegis",
+      "to": "eden",
+      "type": "proposed_integration"
+    },
+    {
+      "from": "aegis",
+      "to": "cl1-nsa",
+      "type": "proposed_integration"
+    }
+  ],
+  "policy": {
+    "automatic_encryption": false,
+    "automatic_promotion": false,
+    "government_certification": false,
+    "network": false
+  }
+}
