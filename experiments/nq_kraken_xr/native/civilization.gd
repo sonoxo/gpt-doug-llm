@@ -2,7 +2,8 @@ extends RefCounted
 ## Fictional civilization: deterministic, local-only, bounded resource planning.
 ## All units are game units, not a real-world forecast or decision service.
 const NAMES = ["AURORA COAST","SOLSTICE BASIN","NORTHSTAR ALPINE","ORBITAL GARDEN"]
-const POLICIES = ["Balanced","Water stewardship","Renewable energy","Food resilience","Housing","Education"]
+const Daisy = preload("res://daisy.gd")
+const POLICIES = ["Balanced","Water stewardship","Renewable energy","Food resilience","Housing","Education","Infrastructure maintenance","Resource sharing"]
 const RESOURCES = ["water","energy","food","housing","education"]
 const LIMIT = 180
 var day = 0
@@ -21,7 +22,7 @@ func transition(original: Dictionary, selected: int) -> Dictionary:
 	for r in ["water","energy","food"]:
 		c[r] = clampi(int(c[r])+6-demand,0,100)
 	c.reserve = mini(100,int(c.reserve)+5)
-	var target = RESOURCES[selected-1] if selected>0 else ""
+	var target = RESOURCES[selected-1] if selected>0 and selected<=RESOURCES.size() else ""
 	if c.reserve>=10 and not target.is_empty():
 		c.reserve -= 10
 		if target=="housing":
@@ -33,6 +34,25 @@ func transition(original: Dictionary, selected: int) -> Dictionary:
 		c.reserve -= 5
 		for r in ["water","energy","food","education"]:
 			c[r] = mini(100,int(c[r])+2)
+	# New policies leave historical policy IDs and their arithmetic unchanged.
+	if selected==6 and c.reserve>=10:
+		c.reserve -= 10
+		for r in ["water","energy","food"]:
+			c[r] = mini(100,int(c[r])+3)
+		c.education = mini(100,int(c.education)+2)
+	elif selected==7 and c.reserve>=5:
+		# Conservation: shift up to 5 existing units from surplus to scarce service.
+		c.reserve -= 5
+		var low = "water"
+		var high = "water"
+		for r in ["energy","food"]:
+			if c[r]<c[low]:
+				low = r
+			if c[r]>c[high]:
+				high = r
+		var transfer = mini(5,int(c[high]-c[low])/2)
+		c[high] -= transfer
+		c[low] += transfer
 	var service = mini(100,int(float(c.housing)/float(c.population)*100))
 	c.wellbeing = clampi(int((c.water+c.energy+c.food+c.education+service)/5.0),0,100)
 	if c.wellbeing>=75 and c.population<c.housing:
@@ -53,13 +73,13 @@ func evaluate(selected: int) -> Dictionary:
 	return {"policy":selected,"score":score,"settlements":result}
 
 func recommend() -> Dictionary:
-	var best = evaluate(0)
-	for i in range(1,POLICIES.size()):
-		var candidate = evaluate(i)
-		if candidate.score>best.score:
-			best = candidate
-	# Deterministic compare; only the user-selected action advances the world.
-	return {"policy":best.policy,"score":best.score}
+	return Daisy.run("COMPARE\nVERIFY\nREPORT",self)
+
+func civic_metrics(c: Dictionary) -> Dictionary:
+	# Derived indicators in simulation units; no real economic predictions.
+	var supply = mini(int(c.water),mini(int(c.energy),int(c.food)))
+	var jobs = mini(int(c.population),int(c.buildings)*6+int(c.education)/3)
+	return {"employment":jobs,"service_index":supply,"output_index":clampi(int((c.energy+c.food+c.education)/3),0,100),"surplus":maxi(0,int(c.food)-int(c.population)/2)}
 
 func advance(selected: int) -> bool:
 	if day>=LIMIT:
@@ -76,13 +96,14 @@ func advance(selected: int) -> bool:
 func summary(region: int) -> String:
 	var c: Dictionary = settlements[posmod(region,settlements.size())]
 	var best = recommend()
-	return "%s / DAY %03d · SIM\nPop %d · wellbeing %d%% · homes %d\nWATER %d  ENERGY %d  FOOD %d\nEDU %d · reserve %d · buildings %d\nSelected: %s\nNQ suggestion: %s" % [c.name,day,c.population,c.wellbeing,c.housing,c.water,c.energy,c.food,c.education,c.reserve,c.buildings,POLICIES[policy],POLICIES[best.policy]]
+	var metrics = civic_metrics(c)
+	return "%s / DAY %03d · SIM\nPop %d · wellbeing %d%% · homes %d\nWATER %d  ENERGY %d  FOOD %d\nEDU %d · reserve %d · buildings %d\nSelected: %s\nJobs %d · output %d · surplus %d\nDAISY verified: %s" % [c.name,day,c.population,c.wellbeing,c.housing,c.water,c.energy,c.food,c.education,c.reserve,c.buildings,POLICIES[policy],metrics.employment,metrics.output_index,metrics.surplus,POLICIES[best.policy]]
 
 func ontology() -> Dictionary:
 	var objects: Array = [{"id":"sim:civilization:xunia","type":"Civilization","properties":{"name":"XUNIA","day":day,"scope":"fictional"}}]
 	var links: Array = []
 	for c in settlements:
-		objects.append({"id":c.id,"type":"Settlement","properties":c.duplicate(true)})
+		objects.append({"id":c.id,"type":"Settlement","properties":c.duplicate(true).merged(civic_metrics(c))})
 		links.append({"type":"contains","from":"sim:civilization:xunia","to":c.id})
 		for r in RESOURCES:
 			var id: String = c.id+":"+r

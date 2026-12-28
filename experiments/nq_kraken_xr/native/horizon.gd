@@ -13,6 +13,7 @@ const RPGScene = preload("res://adventure_scene.gd")
 const Defense = preload("res://defense_lab.gd")
 const VRField = preload("res://vr_field.gd")
 const Swarm = preload("res://relief_swarm.gd")
+const Motion = preload("res://motion.gd")
 const SAVE_PATH = "user://super-reality-adventure-progress.json"
 const PRE_RPG_SAVE_PATH = "user://super-reality-progress.json"
 const LEGACY_SAVE_PATH = "user://horizon-progress.json"
@@ -66,6 +67,9 @@ var xr_hud: Label3D
 var vr = false
 var field_mode = false
 var field_blocks: Array[AABB] = []
+var motion = Motion.new()
+var blocked_seconds = 0.0
+var civic_agents: Array[Node3D] = []
 var field_marker: MeshInstance3D
 var field_beam: MeshInstance3D
 var field_timer = 0.0
@@ -562,6 +566,7 @@ func render_settlement() -> void:
 	if is_instance_valid(civ_root):
 		civ_root.get_parent().remove_child(civ_root)
 		civ_root.queue_free()
+	civic_agents.clear()
 	civ_root = Node3D.new()
 	terrain.zone_root.add_child(civ_root)
 	civ_root.position = Vector3(14,0,-21)
@@ -609,6 +614,17 @@ func render_settlement() -> void:
 	gateway.rotation_degrees.x = 90
 	terrain.label_at(civ_root,"%s · POP %d" % [city.name,city.population],Vector3(0,6.6,0),Color("#b4ffe1"),0.011)
 	terrain.label_at(civ_root,"RESEARCH GATE / %02d/12" % research,Vector3(0,12.8,-5),Color("#a5e5df"),0.012)
+	# Representative civilian service agents, strictly virtual, bounded draw count.
+	var metrics = civ.civic_metrics(city)
+	for i in mini(8,maxi(2,int(metrics.employment)/6)):
+		var worker = Node3D.new()
+		worker.add_to_group("civic_dynamic")
+		civ_root.add_child(worker)
+		terrain.box(worker,Vector3(0.42,0.7,0.32),Vector3(0,0.85,0),Color("#b5b9bf"),0.55)
+		terrain.sphere(worker,0.22,Vector3(0,1.39,0),Color("#76cfc2"),0.2,0.35)
+		for side in [-1.0,1.0]:
+			terrain.box(worker,Vector3(0.17,0.48,0.22),Vector3(side*0.13,0.24,0),Color("#526b77"),0.4)
+		civic_agents.append(worker)
 	# Deterministic simulated light cycle, never tied to real location or time.
 	var phase = float(civ.day%4)/4.0*TAU
 	terrain.light.light_energy = 0.85+0.35*cos(phase)
@@ -682,6 +698,8 @@ func load_zone(zone: int,asset: int) -> void:
 	swarm.cancel()
 	field_mode = false
 	run_generation += 1
+	motion.reset()
+	blocked_seconds = 0.0
 	engine.reset(zone,asset)
 	apply_gear()
 	terrain.setup(NQ.ZONES[engine.zone],engine.zone,NQ.STATIONS)
@@ -941,6 +959,15 @@ func rebuild_field_blocks() -> void:
 		var m = item as MeshInstance3D
 		if not m.is_visible_in_tree() or not (m.mesh is BoxMesh or m.mesh is CylinderMesh or m.mesh is SphereMesh):
 			continue
+		var ancestor: Node = m
+		var dynamic = false
+		while ancestor!=terrain.zone_root and ancestor!=null:
+			if ancestor in terrain.drones or ancestor.is_in_group("civic_dynamic"):
+				dynamic = true
+				break
+			ancestor = ancestor.get_parent()
+		if dynamic:
+			continue
 		var box: AABB = m.global_transform*m.get_aabb()
 		if box.end.y>0.45 and box.position.y<2.0:
 			field_blocks.append(box)
@@ -1064,7 +1091,7 @@ func _process(delta: float) -> void:
 			var speed: float = NQ.ASSETS[engine.asset].speed * engine.speed_scale
 			if auto_route:
 				var diff = target_position()-pilot.position
-				if diff.length() < 1.2:
+				if diff.length() < 3.0:
 					auto_route = false
 					toast = "Arrived: "+adventure.label_for(target)+" · Press E."
 				else:
@@ -1079,9 +1106,19 @@ func _process(delta: float) -> void:
 			if engine.energy <= 0:
 				speed = 2.0 if auto_route and target == NQ.STATIONS.size() else 0
 			var before = pilot.position
-			pilot.position += vec*speed*minf(delta,0.1)
-			pilot.position.x = clampf(pilot.position.x,-49,49)
-			pilot.position.z = clampf(pilot.position.z,-49,49)
+			var radius = [1.7,0.9,0.65][engine.asset]
+			var remaining_energy = engine.energy / maxf(0.001,NQ.ASSETS[engine.asset].drain*engine.drain_scale)
+			if not (auto_route and target == NQ.STATIONS.size()):
+				speed = minf(speed,remaining_energy/maxf(0.001,minf(delta,0.1)))
+			pilot.position = motion.move(before,vec,speed,delta,field_blocks,radius)
+			if auto_route and before.distance_to(pilot.position)<0.01:
+				blocked_seconds += delta
+				if blocked_seconds>1.5:
+					auto_route = false
+					motion.reset()
+					toast = "Virtual obstacle ahead · use manual travel."
+			else:
+				blocked_seconds = 0.0
 			if vec.length_squared() > 0:
 				pilot.rotation.y = lerp_angle(pilot.rotation.y,atan2(-vec.x,-vec.z),minf(delta*9,1))
 			engine.advance(delta,before.distance_to(pilot.position))
@@ -1099,7 +1136,17 @@ func _process(delta: float) -> void:
 				vr_y_latched = true
 			elif absf(y)<0.3:
 				vr_y_latched = false
+	else:
+		motion.reset()
 	terrain.update_world(elapsed_world,engine.completed,engine.quality)
+	for i in civic_agents.size():
+		var worker = civic_agents[i]
+		if not is_instance_valid(worker):
+			continue
+		var phase = elapsed_world*0.13+float(i)*TAU/maxi(1,civic_agents.size())
+		# Perimeter walkway prevents crossing structures.
+		worker.position = Vector3(8.5*cos(phase),0.18,7.6*sin(phase))
+		worker.rotation.y = atan2(sin(phase),-cos(phase))
 	if not swarm.active.is_empty():
 		for i in terrain.drones.size():
 			terrain.drones[i].position = swarm.pose(i)
@@ -1281,7 +1328,8 @@ func restore_data(data: Variant, legacy: bool = false) -> bool:
 	engine.finished = finished
 	if engine.finished:
 		engine.score += 500
-	pilot.position = Vector3(clampf(float(saved_pos[0]),-49,49),0,clampf(float(saved_pos[2]),-49,49))
+	pilot.position = Vector3(clampf(float(saved_pos[0]),-49,49),0,clampf(float(saved_pos[2]),-49,49)).limit_length(Motion.FIELD_RADIUS)
+	motion.reset()
 	target = int(saved_target)
 	if vr:
 		look_from_station()
@@ -1378,6 +1426,31 @@ func advisory_done(result: int,code: int,_headers: PackedStringArray,body: Packe
 	advisory.text = "READ-ONLY ADVICE · "+" / ".join(lines)
 
 func self_test() -> void:
+	var driver = Motion.new()
+	var walls: Array[AABB] = [AABB(Vector3(2,0,-2),Vector3(1,3,4))]
+	var point = Vector3.ZERO
+	for i in 120:
+		point = driver.move(point,Vector3.RIGHT,9,1.0/60.0,walls)
+	assert(point.x>0.5 and point.x<1.46)
+	assert(driver.velocity.x==0)
+	driver.reset()
+	var clear_blocks: Array[AABB] = []
+	point = driver.move(Vector3.ZERO,Vector3.RIGHT,9,1.0/60.0,clear_blocks)
+	assert(point.x>0 and point.x<0.03)
+	for i in 600:
+		point = driver.move(point,Vector3.RIGHT,9,1.0/60.0,clear_blocks)
+	assert(point.length()<=Motion.FIELD_RADIUS)
+	var daisy_civ = Civilization.new()
+	var before_daisy = daisy_civ.checkpoint()
+	var report = daisy_civ.recommend()
+	assert(report.verified and report.evaluations==9)
+	assert(daisy_civ.checkpoint()==before_daisy)
+	assert(Civilization.Daisy.run("COMPARE\nEXEC anything\nREPORT",daisy_civ).is_empty())
+	assert(daisy_civ.advance(6) and daisy_civ.advance(7))
+	var restored_daisy = Civilization.new()
+	assert(restored_daisy.restore_checkpoint(daisy_civ.checkpoint()))
+	assert(restored_daisy.settlements==daisy_civ.settlements)
+	assert(daisy_civ.civic_metrics(daisy_civ.settlements[0]).employment>0)
 	assert(terrain.station_lamps.size()==4)
 	assert(terrain.drones.size()==3)
 	assert(engine.choose_candidate(20).speed>0)
@@ -1443,7 +1516,7 @@ func self_test() -> void:
 	assert(test_civ.day==180)
 	assert(test_civ.ontology().objects.size()==205)
 	var graph = unified_ontology()
-	assert(graph.objects.size()==114+16+1+Defense.CASES.size()+Defense.CONTROLS.size()+Feeds.Catalog.ENTRIES.size())
+	assert(graph.objects.size()==116+16+1+Defense.CASES.size()+Defense.CONTROLS.size()+Feeds.Catalog.ENTRIES.size())
 	var restored_civ = Civilization.new()
 	assert(restored_civ.restore_checkpoint(JSON.parse_string(JSON.stringify(test_civ.checkpoint()))))
 	assert(restored_civ.settlements==test_civ.settlements and restored_civ.audit==test_civ.audit)
@@ -1570,7 +1643,7 @@ func self_test() -> void:
 		assert(early.advance(i%Civilization.POLICIES.size()))
 	var before = early.checkpoint()
 	var forecast = model.previews(early,7)
-	assert(forecast.size()==6 and model.best(forecast)>=0 and model.history[0][0].size()==13)
+	assert(forecast.size()==Civilization.POLICIES.size() and model.best(forecast)>=0 and model.history[0][0].size()==13)
 	var repeat = model.previews(early,7)
 	assert(repeat==forecast)
 	for candidate in forecast:
@@ -1587,7 +1660,7 @@ func self_test() -> void:
 	assert(model.previews(early,999).is_empty())
 	assert(model.trend(0,0).days==7)
 	var export = model.ontology(early)
-	assert(export.objects.size()==23)
+	assert(export.objects.size()==17+Civilization.POLICIES.size())
 	# A preview must never alias the cache.
 	forecast[0].series[0][0][0] = -1
 	assert(model.previews(early,7)[0].series[0][0][0]>=0)
@@ -1811,5 +1884,5 @@ func self_test() -> void:
 	for i in 3:
 		engine.adapt(20)
 	assert(engine.quality==1)
-	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, six policy previews, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation; Glass Onion 23 historical reference drills, eight control topics, duplicate rejection, isolation, checkpoint migration and graph integrity; VR field bounds, obstacle rejection, head-centred turns; 12 simulated swarm deliveries, 18 candidate plans, return verification, persistence and ontology integrity")
+	print("PASS: all 12 zone/twin combinations; 48 unique inspections; duplicate rejection; scenario completion; source normalization; adaptive detail; ontology; SKYDIVE six adapters; catalog coverage and offline guards; deterministic 180-day civilization; object/link integrity; Super Reality 48 persistent discoveries, four research districts per region, full deterministic replay, atomic checkpoint write/read and invalid checkpoint rejection; IoT 16 simulated sensors / 4 gateways, read-only file validation, freshness, separation and VR page routing; 181-day historian, eight policy previews; DAISY bounded verify/replay; acceleration, braking and collision bounds; civilian service indicators, replay consistency, forecast clipping and no live state mutation; RPG 16 persistent caches, 8 guild quests, 2 crafted gear effects, resource accounting, free roam, first-person camera, deterministic journal replay, backward compatibility and ontology validation; Glass Onion 23 historical reference drills, eight control topics, duplicate rejection, isolation, checkpoint migration and graph integrity; VR field bounds, obstacle rejection, head-centred turns; 12 simulated swarm deliveries, 18 candidate plans, return verification, persistence and ontology integrity")
 	get_tree().quit()

@@ -296,3 +296,11 @@ cancellation, completion, duplicate rejection, checkpoint migration and
 ontology link integrity. Physical Quest motion, comfort, graphics performance
 and Android runtime compatibility require testing on a headset. The game is
 a finite procedural single-player prototype, not an AAA clone.
+
+### 1.8: DAISY civic simulation and virtual locomotion
+- Desktop travel uses bounded acceleration/braking, horizontal prop collision and sliding with per-twin clearance; assisted travel stops if obstructed. VR retains comfort teleport and snap turns, not simulated physical device control.
+- Four procedural terrain material variants, linear mip filtering, road edge detail, civic service androids, adaptive detail, and deterministic day lighting. These original assets target standalone mobile rendering; no proprietary game assets.
+- Eight policies (including maintenance and conservation-based resource sharing), derived employment, output, service and surplus indices. All values are simulated; old policy IDs and replay journals remain valid.
+- DAISY is a small local declarative evaluator: `COMPARE\nVERIFY\nREPORT`. It checks eight candidates and re-evaluates the winner once, never mutates the world until explicit player input. Unknown instructions are rejected. It is not a general-purpose language, autonomous learner or self-modifying agent.
+- `bash launch.sh test` exercises physics, policy replay and prior regressions. Physical Quest performance, comfort and package installation require on-device verification.
+- Developer access uses normal platform authentication. For a ZUKEY/FIDO key, connect it to the actual Mac and use `ykman list` (if supported) to detect it; register the key through the authorized account's security settings. Never reset a hardware key to troubleshoot detection. No credentials, PINs, secret keys, security bypass or hidden access is included.

@@ -10,6 +10,7 @@ var station_lamps: Array[MeshInstance3D] = []
 var drones: Array[Node3D] = []
 var zone_root: Node3D
 var ground_color: Color
+var ground_textures: Dictionary = {}
 
 func material(color: Color, metallic: float = 0.0, glow: float = 0.0) -> StandardMaterial3D:
 	var key = "%s/%s/%s" % [color,metallic,glow]
@@ -151,6 +152,7 @@ func terrain(zone: Dictionary,rng: RandomNumberGenerator,index: int) -> void:
 				var value = rng.randf_range(-0.045,0.045)
 				var tint: Color = zone.ground.lightened(maxf(value,0)).darkened(maxf(-value,0))
 				surface.set_color(tint)
+				surface.set_uv(Vector2(p.x,p.z)*0.18)
 				surface.add_vertex(p)
 	surface.generate_normals()
 	var ground = MeshInstance3D.new()
@@ -158,6 +160,8 @@ func terrain(zone: Dictionary,rng: RandomNumberGenerator,index: int) -> void:
 	var mt = StandardMaterial3D.new()
 	mt.vertex_color_use_as_albedo = true
 	mt.roughness = 1
+	mt.albedo_texture = ground_texture(index)
+	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ground.material_override = mt
 	zone_root.add_child(ground)
 	# Instancing keeps the surrounding environment bounded and inexpensive.
@@ -197,6 +201,26 @@ func terrain(zone: Dictionary,rng: RandomNumberGenerator,index: int) -> void:
 		var rr = mesh(zone_root,ring,Vector3(-53,48,-105),Color("#bbc1d5"),0,0.15)
 		rr.rotation_degrees = Vector3(21,0,32)
 
+func ground_texture(index: int) -> ImageTexture:
+	# Four small seamless original material tiles, generated locally and cached.
+	if ground_textures.has(index):
+		return ground_textures[index]
+	var image = Image.create(128,128,false,Image.FORMAT_RGB8)
+	var random = RandomNumberGenerator.new()
+	random.seed = 1821+index
+	for y in 128:
+		for x in 128:
+			var u = TAU*float(x)/128
+			var v = TAU*float(y)/128
+			var grains = 0.83+0.08*sin(u*7+cos(v*5))+0.04*cos(v*13+sin(u*11))+random.randf_range(-0.05,0.05)
+			if index==3 and (x%32<2 or y%32<2):
+				grains *= 0.65
+			image.set_pixel(x,y,Color(grains,grains,grains))
+	image.generate_mipmaps()
+	var texture = ImageTexture.create_from_image(image)
+	ground_textures[index] = texture
+	return texture
+
 func land_height(x: float,z: float,seed: int) -> float:
 	var r = Vector2(x,z).length()
 	var scale = smoothstep(49.0,103.0,r)
@@ -206,6 +230,9 @@ func road(a: Vector3,b: Vector3) -> void:
 	var mid = (a+b)/2
 	var segment = box(zone_root,Vector3(5.8,0.07,a.distance_to(b)),mid+Vector3(0,0.035,0),Color("#29363d"))
 	segment.rotation.y = atan2(b.x-a.x,b.z-a.z)
+	for side in [-1.0,1.0]:
+		var rim = box(zone_root,Vector3(0.16,0.10,a.distance_to(b)),mid+Vector3(0,0.08,0)+Vector3(side*2.77,0,0).rotated(Vector3.UP,segment.rotation.y),Color("#627b80"),0.35)
+		rim.rotation.y = segment.rotation.y
 	for i in range(1,9):
 		var p = a.lerp(b,i/9.0)
 		var stripe = box(zone_root,Vector3(0.09,0.025,1.5),p+Vector3(0,0.09,0),Color("#b6bfaa"),0,0.16)
