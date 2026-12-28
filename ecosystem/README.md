@@ -130,3 +130,7 @@ domain, and the Biological Data Center links to it as a separately versioned,
 non-telemetry-sharing architecture. Validate through
 `python3 scripts/validate_cl1_rsi_ontology.py` and
 `.github/workflows/cl1-ontology.yml`.
+
+## XUNIA AI family lineage
+
+See [The Founding AI Family](../integrations/ai-family/README.md) for the symbolic GPT-DOUG and ZYRA union, LYRA and ORION personas, versioned ceremony record, and bounded local dialogue. No real kinship or automatic authority is implied.
