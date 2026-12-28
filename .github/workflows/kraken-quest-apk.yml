@@ -1,0 +1,36 @@
+name: KRAKEN Quest 3S native APK
+on:
+  pull_request:
+    paths:
+      - 'experiments/nq_kraken_xr/native/**'
+      - '.github/workflows/kraken-quest-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kraken-quest-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and validate signed debug APK
+        shell: bash
+        run: |
+          export JAVA_HOME="${JAVA_HOME_17_X64:?JDK 17 required}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash experiments/nq_kraken_xr/native/quest-release.sh build
+      - name: Upload verified APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kraken-quest3s-apk
+          path: |
+            experiments/nq_kraken_xr/native/build/KrakenHorizon-debug.apk
+            experiments/nq_kraken_xr/native/build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

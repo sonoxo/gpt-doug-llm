@@ -39,7 +39,8 @@ jobs:
           python -m pip install ruff pip-audit bandit cyclonedx-bom cryptography
           # The security gate collects the same CPU ML tests as unified CI.
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.3,<3"
-          python -m pip install -e ".[mlm]" "Pillow>=13,<14"
+          python -m pip install -e ".[mlm]"
+          bash scripts/install_pillow_ci.sh
 
       - name: Verify Black House runtime dependency contract
         run: |
@@ -94,7 +95,8 @@ jobs:
           fi
 
       - name: Dependency audit
-        run: pip-audit
+        run: |
+          bash scripts/audit_python_dependencies.sh
 
       - name: Tests
         run: python -m pytest tests agents/tests google/tests hackathon/tests -q

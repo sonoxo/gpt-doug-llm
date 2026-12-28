@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install free image processor
-        run: python -m pip install "Pillow>=13,<14"
+        run: bash scripts/install_pillow_ci.sh
       - name: Validate source syntax
         run: python -m py_compile scripts/skull_ascii_ultra.py
       - name: Test photographic skull rendering offline

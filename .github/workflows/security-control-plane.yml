@@ -38,7 +38,8 @@ jobs:
           # Core security gate collects real PyTorch and video tests.
           # Install free official CPU wheels, without CUDA or cloud services.
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.3,<3"
-          python -m pip install -e ".[mlm]" "Pillow>=13,<14"
+          python -m pip install -e ".[mlm]"
+          bash scripts/install_pillow_ci.sh
       - name: Verify Black House runtime dependency contract
         run: |
           python -c "import fastapi, httpx, pydantic, va3lm; print('VA3LM runtime dependencies OK')"
@@ -139,7 +140,7 @@ jobs:
           python zyra_agent.py --self-test
           python zyra_laser.py
           python -m pytest tests agents/tests google/tests hackathon/tests -q
-          pip-audit
+          bash scripts/audit_python_dependencies.sh
           cyclonedx-py environment --output-file /tmp/sbom.cdx.json
           test -s /tmp/sbom.cdx.json
 
