@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 
 def _print(payload: object) -> None:
@@ -9,9 +10,15 @@ def _print(payload: object) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "neuralese":
+        from .neuralese import main as neuralese_main
+
+        return neuralese_main(sys.argv[2:] or ["demo"], peer="GPT_CHAOS")
+
     parser = argparse.ArgumentParser(prog="gpt-chaos")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    sub.add_parser("neuralese", help="Learned semantic codec and peer review.")
     sub.add_parser("status", help="Show GPT-Chaos + Universal Hive status.")
     sub.add_parser("blended-wing", help="Show the US-20260274413-A1-derived simulation pattern.")
     sub.add_parser("blended-wing-stress", help="Run the bounded blended-wing concept stress-test checklist.")

@@ -130,3 +130,7 @@ domain, and the Biological Data Center links to it as a separately versioned,
 non-telemetry-sharing architecture. Validate through
 `python3 scripts/validate_cl1_rsi_ontology.py` and
 `.github/workflows/cl1-ontology.yml`.
+
+## Neuralese peer codec
+
+[GPT-DOUG × GPT-CHAOS](../docs/NEURALESE_DOUG_CHAOS.md) shares a bounded synthetic trained intent codec, advisory UAP-MATRIX evidence exchange, benchmark and separate classical quantum circuit simulation. No new execution authority or LLM weight training is implied.

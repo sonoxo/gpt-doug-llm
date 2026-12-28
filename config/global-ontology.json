@@ -315,6 +315,28 @@
         "No physical CL1 hardware, model-weight update, or live remote execution is implied."
       ],
       "state": "REGISTERED_METADATA_ONLY"
+    },
+    "neuralese_peer_codec": {
+      "purpose": "Shared six-intent learned probability representation and deterministic peer review for GPT-Doug and GPT-Chaos.",
+      "runtime": "gpt_chaos/neuralese.py",
+      "types": [
+        "IntentPacket",
+        "PeerReview",
+        "SyntheticBenchmark",
+        "SimulatedQuantumCircuit"
+      ],
+      "semantics": [
+        "SYNTHETIC_TRAINING_DATA",
+        "LEARNED_STATISTICAL_INTENT",
+        "ADVISORY_ONLY",
+        "CLASSICAL_STATEVECTOR_SIMULATION"
+      ],
+      "rules": [
+        "Abstain on unknown or ambiguous inputs.",
+        "Checksums are consistency checks, not authentication.",
+        "Only explicit local advisory evidence publication; no tools or automatic actions.",
+        "Do not claim hidden LLM language, weight updates, quantum hardware or acceleration."
+      ]
     }
   },
   "governance": {
