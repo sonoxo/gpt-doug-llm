@@ -1,0 +1,82 @@
+{
+  "id": "xunia-usa-cmd-mil-exercise",
+  "version": 1,
+  "scope": "synthetic civil-support tabletop",
+  "objects": [
+    {
+      "id": "exercise",
+      "type": "TrainingScenario"
+    },
+    {
+      "id": "zone",
+      "type": "FictionalSupportZone"
+    },
+    {
+      "id": "service",
+      "type": "ContinuityScore"
+    },
+    {
+      "id": "allocation",
+      "type": "SimulatedRecoveryResource"
+    },
+    {
+      "id": "pq",
+      "type": "SyntheticMigrationScore"
+    },
+    {
+      "id": "report",
+      "type": "ExerciseReport"
+    },
+    {
+      "id": "eden",
+      "type": "ConceptualSecurityReference"
+    },
+    {
+      "id": "cl1-nsa",
+      "type": "ConceptualAssuranceReference"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "exercise",
+      "to": "zone",
+      "type": "contains"
+    },
+    {
+      "from": "zone",
+      "to": "service",
+      "type": "tracks"
+    },
+    {
+      "from": "allocation",
+      "to": "service",
+      "type": "improves_in_model"
+    },
+    {
+      "from": "zone",
+      "to": "pq",
+      "type": "tracks"
+    },
+    {
+      "from": "exercise",
+      "to": "report",
+      "type": "exports"
+    },
+    {
+      "from": "pq",
+      "to": "eden",
+      "type": "conceptually_references"
+    },
+    {
+      "from": "pq",
+      "to": "cl1-nsa",
+      "type": "conceptually_references"
+    }
+  ],
+  "policy": {
+    "real_world_control": false,
+    "network_api": false,
+    "real_facility_data": false,
+    "official_affiliation": false
+  }
+}
