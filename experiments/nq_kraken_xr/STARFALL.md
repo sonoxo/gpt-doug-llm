@@ -1,4 +1,17 @@
 # Starfall Park
+
+## Terminal edition (default)
+
+    bash experiments/nq_kraken_xr/starfall/kraken.sh
+
+Python 3 on macOS or Linux, offline. Use a UTF-8 terminal at least 56 columns by 19 lines. Try 120 by 40 for a larger view. This edition draws animated ANSI pixel art directly in your shell. It never starts a browser, build tool or headset connection.
+
+Play the Q/E pattern shown for each robot. Pip starts with Q E E. A and D move between stations and clear unfinished sequences. A mistake resets the current sequence. Repaired robots stay online until reset or exit. Watch the signal flash across the four fixed agents and press 1 through 4 to inspect the last input, routing, check or relay. Finish all four for the fireworks finale. R resets and X exits.
+
+Use `bash experiments/nq_kraken_xr/starfall/kraken.sh terminal --snapshot` for one frame. Redirected output uses plain text. Set NO_COLOR=1 to disable colors. Run `python3 experiments/nq_kraken_xr/starfall/test_terminal_park.py` to check game rules, screen sizes and a full pseudo-terminal session.
+
+## Optional headset edition
+
 Use the KRAKEN Quest APK produced by the GitHub Actions PR build. Extract the artifact, connect an authorized development headset and run from the repository root:
 
     bash experiments/nq_kraken_xr/native/quest-release.sh install "/path/to/extracted/artifact"
