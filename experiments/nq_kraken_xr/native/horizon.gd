@@ -100,6 +100,15 @@ var advisory: Label
 var elapsed_world = 0.0
 var run_generation = 0
 
+var park
+
+func toggle_park():
+	if park == null:
+		park = preload("res://starfall.gd").new()
+		add_child(park)
+		park.build(self)
+	park.toggle()
+
 func _ready() -> void:
 	add_child(terrain)
 	add_child(feed)
@@ -114,6 +123,8 @@ func _ready() -> void:
 	update_hud()
 	if OS.get_cmdline_user_args().has("--self-test"):
 		call_deferred("self_test")
+	elif OS.get_cmdline_user_args().has("--starfall"):
+		toggle_park()
 	elif FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(PRE_RPG_SAVE_PATH) or FileAccess.file_exists(LEGACY_SAVE_PATH):
 		load_game()
 
@@ -810,6 +821,16 @@ func toggle_pause() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if vr or not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if event.keycode==KEY_F6:
+		toggle_park()
+		return
+	if park and park.active:
+		match event.keycode:
+			KEY_Q: park.pulse(0)
+			KEY_E: park.pulse(1)
+			KEY_TAB: park.move(1)
+			KEY_ESCAPE: toggle_park()
+		return
 	match event.keycode:
 		KEY_1: load_zone(engine.zone+1,engine.asset)
 		KEY_2: load_zone(engine.zone,engine.asset+1)
@@ -836,6 +857,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _xr_button(name: StringName,is_right: bool) -> void:
 	if not vr:
+		return
+	if park and park.active:
+		match name:
+			&"ax_button": park.move(1 if is_right else -1)
+			&"by_button": toggle_park()
+			&"trigger_click": park.pulse(int(is_right))
+		return
+	if name==&"ax_button" and is_right and left.is_button_pressed(&"grip_click"):
+		toggle_park()
 		return
 	match name:
 		&"menu_button":
@@ -1061,6 +1091,9 @@ func look_from_station() -> void:
 		xr_origin.rotation.y = 0
 
 func _process(delta: float) -> void:
+	if park and park.active:
+		park.tick(delta)
+		return
 	if not is_instance_valid(pilot):
 		return
 	elapsed_world += delta
@@ -1212,7 +1245,7 @@ func update_hud() -> void:
 		if iot_details.text != details:
 			iot_details.text = details
 	feeds_label.text = "SKYDIVE / %d portals · feed page %d/%d\n%s" % [Feeds.Catalog.ENTRIES.size(),feed_page+1,ceili(float(feed.sources.size())/2.0),feed.display(feed_page)]
-	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nY: field/station view · B: base · R stick: snap turn\nL trigger: blink / station travel · R trigger: interact\nA/X: twin/region · Menu: pause · L stick: station select\nClick L/R stick: CIV/IoT/LAB/RPG/DEF/SWARM/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
+	xr_hud.text = "%s / %s\n%d/4  ENERGY %.0f%%  %s\n%s\nY: field/station view · B: base · R stick: snap turn\nL trigger: blink / station travel · R trigger: interact\nL grip + A: Starfall · A/X: twin/region · Menu: pause · L stick: station select\nClick L/R stick: CIV/IoT/LAB/RPG/DEF/SWARM/catalog vs feeds\nCIV: L grip policy · R day | RPG: L quest · R shop\n%s" % [NQ.ZONES[engine.zone].name,NQ.ASSETS[engine.asset].name,engine.completed.size(),engine.energy,dest,toast,directory_hud()]
 
 func checkpoint_data() -> Dictionary:
 	var data = engine.snapshot()
@@ -1426,6 +1459,18 @@ func advisory_done(result: int,code: int,_headers: PackedStringArray,body: Packe
 	advisory.text = "READ-ONLY ADVICE · "+" / ".join(lines)
 
 func self_test() -> void:
+	var park_before = camera.transform
+	toggle_park()
+	assert(park.active and not park.crew.active.is_empty())
+	for slot in 4:
+		for tap in range(3+slot):
+			park.pulse((slot+tap+tap/2)%2)
+		park.move(1)
+	park.tick(0.02)
+	assert(park.repaired==15 and park.sparks[0].visible)
+	toggle_park()
+	assert(camera.transform==park_before and not park.active)
+	print("PASS Starfall park crew, pads, fireworks and return")
 	var driver = Motion.new()
 	var walls: Array[AABB] = [AABB(Vector3(2,0,-2),Vector3(1,3,4))]
 	var point = Vector3.ZERO
