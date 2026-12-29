@@ -2,7 +2,6 @@ import os
 import pty
 import select
 import subprocess
-import sys
 import termios
 import time
 import unittest

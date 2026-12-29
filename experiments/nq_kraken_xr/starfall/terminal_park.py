@@ -1,6 +1,5 @@
 """Starfall Park • offline ANSI edition for macOS and POSIX terminals."""
 import argparse
-from math import ceil
 import os
 import select
 import shutil
@@ -9,7 +8,7 @@ import sys
 import termios
 import time
 import tty
-from math import sin, cos, tau
+from math import ceil, cos, sin, tau
 
 BOTS = ("PIP", "VEGA", "SOL", "ECHO")
 AGENTS = ("SKYDIVE", "DOUG", "CHAOS", "HIVE")
@@ -214,9 +213,11 @@ def run():
             last = rows
             if select.select([fd],[],[],.08)[0]:
                 keys = os.read(fd,64)
-                if not keys: return
+                if not keys:
+                    return
                 for k in keys.lower():
-                    if k in (27,120): return
+                    if k in (27, 120):
+                        return
                     game.key(chr(k), time.monotonic()-start)
     except KeyboardInterrupt:
         pass
