@@ -24,11 +24,12 @@ if [[ ${1:-} == cinema ]]; then
   set -- atlas
 fi
 case "${1:-world}" in
-atlas)
+atlas|browser)
   envdir="${XDG_CACHE_HOME:-$HOME/.cache}/xunia-atlas"
   if [[ ! -x "$envdir/bin/python" ]]; then python3 -m venv "$envdir"; fi
   py="$envdir/bin/python"
   "$py" -c 'import PIL,geonamescache' 2>/dev/null || "$py" -m pip install --only-binary=:all: 'Pillow>=12' 'geonamescache>=3'
+  if [[ "$1" == browser ]]; then exec "$py" "$PWD/skyline.py"; fi
   if [[ "${STARFALL_MAPS:-1}" == 1 ]]; then
     echo "Atlas requests nearby streets and USGS or EOX imagery for game coordinates. STARFALL_MAPS=0 skips startup fetch."
   fi
@@ -57,7 +58,7 @@ quest)
   bash ../native/quest-release.sh install "$tmp"
   exit;;
 unreal) ;;
-*) stop 'Use cinema, atlas, world, terminal, agents, quest or unreal';;
+*) stop 'Use browser, cinema, atlas, world, terminal, agents, quest or unreal';;
 esac
 [[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
 df -h "$HOME"
