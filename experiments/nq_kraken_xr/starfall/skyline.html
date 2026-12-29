@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XUNIA Earth • Skyview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101f2c;color:white;font:14px system-ui}canvas{position:fixed;inset:0;touch-action:none;cursor:grab;z-index:-2}body:before{content:"";inset:0;position:fixed;background:linear-gradient(#12223899,transparent 20%,transparent 68%,#061328bf);z-index:-1;pointer-events:none}
+header,footer{position:absolute;left:3%;right:3%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{top:4%}footer{bottom:4%;align-items:end}
+b{font-size:19px;letter-spacing:4px}i{color:#aff5df;font-style:normal}small,label{font:11px monospace;letter-spacing:1.5px}form,nav{background:#102130dc;border:1px solid #ffffff45;border-radius:28px;padding:5px;display:flex;gap:4px}input,button{font:inherit;color:white;outline-offset:2px;border:none;background:none;border-radius:23px;padding:10px 16px}input{width:180px}button{cursor:pointer}button.active,form button{background:#b5f6dc;color:#132c32;font-weight:600}button:hover{box-shadow:inset 0 0 0 1px white}
+h1{font-size:clamp(24px,3vw,48px);letter-spacing:-1px;margin:4px 0;font-weight:500}#log{font:12px monospace;max-width:540px}#credit{font-size:10px;margin-top:8px}#panel{text-align:right;line-height:2.4}#help{font-size:12px}#err{position:absolute;left:4%;top:35%;max-width:65%}
+@media(max-width:750px){#help,header small{display:none}nav button{padding:8px}footer{gap:6px}#panel{text-align:left}header{top:2%}}
+</style>
+<header><div><b>◉ XUNIA <i>EARTH</i></b>　<small>STARFALL  /  01</small></div>
+<form><input aria-label="Search cities" list="places" placeholder="Search city" value="Richmond"><datalist id="places"></datalist><button>Fly to ↗</button></form></header>
+<div id="err">Starting 3D engine… If this persists, enable WebGL 2 and check access to jsDelivr.</div>
+<footer><div><small id="info">NQ SWARM</small><h1 id="city">Starfall Bay</h1><div id="log">Simulated district • Enter a city to load map data</div><div id="credit"></div></div>
+<div id="panel"><div id="help">WASD move　·　Drag to look　·　Scroll for altitude　·　R reset</div>
+<nav><button class="active">Orbit</button><button>Fly</button><button>Street</button><button>Follow car</button><button id="time">Sunset</button></nav></div></footer>
+<script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/build/three.min.js" crossorigin="anonymous" integrity="sha384-T0aPHVj59bnuhOH27TkOKoOaIHLx4bJRRV5UJ6/O48mVZw8wzfoxtFfsyOSg1T74"></script><script src="skyline.js"></script></html>

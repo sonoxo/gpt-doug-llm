@@ -116,3 +116,15 @@ For tests run the atlas environment's Python with `-m unittest discover` here. P
 On a Mac this opens a fresh iTerm2 session when needed and installs iTerm2 through Homebrew if missing. Allow the first launch if macOS prompts. Use a wide window with color enabled, outside tmux. The PHOTO heading indicates projected imagery. Look for USGS or EOX in the source label. Use Z to switch between photo flight and 3D overlays. F lands in 3D. Traffic remains simulated. The two mosaics blend at the edges and the camera projects them onto flat ground. Buildings in the photos have no depth. These are historical images and may differ from current map data.
 
 Outside the US box or on USGS failure, Atlas attempts [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Only the original 2016 layer is requested from [EOX Maps](https://maps.eox.at/) at zoom 13 and 10. Atlas projects, resamples and shades it. This coarser layer cannot show individual street details reliably. No imagery requests at or beyond 85 degrees latitude. A lookup sends the simulated district to the map providers. Unavailable imagery leaves the 3D renderer active. Use STARFALL_MAPS=0 to skip startup networking for the map.
+
+### XUNIA Earth browser flight
+
+    bash experiments/nq_kraken_xr/starfall/kraken.sh browser
+
+This starts an ephemeral loopback server, opens the default browser and prints its private local URL. Keep Terminal open. Ctrl+C stops it. Requires Python 3, WebGL and network access for the pinned Three.js r150 script via jsDelivr. The launcher uses the Atlas Python environment. No API key or iTerm2 required.
+
+Start in the fictional Starfall Bay demo. Select **Fly to** for Richmond or search by city prefix. Confirm the displayed provider, image layer count, building and way counts in the browser and Terminal. A zero count means that layer failed or has no coverage. Wait 30 seconds between queries. A failed lookup leaves the previous view in place. Lookups send selected game coordinates to the Atlas providers listed above. Map imagery is archival. Each request loads a neighborhood, without continuous planet streaming.
+
+Drag to look around, scroll for altitude and use WASD to fly. R or Orbit resets the view. Street gives a low free camera without collisions. Follow car cycles through simulated drivers. Click Sunset to change time. The browser mode has its own session and does not edit terminal saves. The frame rate controller adjusts pixel density.
+
+OpenStreetMap geometry uses the Atlas limits and estimated heights. Roof imagery is projected vertically. Facades, rooftop equipment, street widths, cars, signals, lighting and sky are synthetic. The lane simulation uses connected endpoints, following distances and alternating traffic phases. It does not model all turn or one-way rules. This is a flat-ground visualization, not survey-grade photogrammetry or a live traffic feed.
