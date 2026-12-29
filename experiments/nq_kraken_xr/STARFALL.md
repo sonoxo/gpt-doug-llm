@@ -6,6 +6,18 @@
 
 Walk through the illuminated promenade at sunset. Twelve visitors choose quieter destinations, stop to watch attractions and pause to talk. Look north for a lantern flight during the last 19 seconds of each minute. Sunset and night repeat every three minutes. The renderer uses up to 230 columns by 144 half-block pixels. Use a smaller Terminal font for more detail. COLORTERM=truecolor or 24bit enables the extended palette in compatible terminals.
 
+### Civilization
+
+Press V to open or close the town ledger. Use A/D or Tab to browse all 20 residents, C to talk, W to work for five credits once per shift when funded and B to buy the selected service. Escape leaves the conversation. The player starts with 40 fictional credits. Purchases count toward market volume and improve rapport. There are no real payments.
+
+Every 18 seconds of active play, residents produce inventory, earn wages and choose suppliers using price, stock, workplace and trust. The NQ feedback loop adjusts prices between 2 and 9 credits, production up to six units in stock and treasury fees between one and two credits. A resident gains skill from work. Trade and conversation strengthen ties. Visitors alternate between quiet attractions, job sites and visits to their closest contact's workplace.
+
+On odd shifts a pair can exchange two short messages using Ollama over the town radio. The second speaker receives the first line. Only one background exchange runs at once. Busy shifts may be skipped. Set STARFALL_SOCIAL=0 for scripted town dialogue. Model failures show offline lines. No text response can transfer credits or issue commands. Radio broadcasts are public inside the game.
+
+Each resident keeps lifetime totals, relationship scores, eight recent events, three incoming town remarks and up to three private player notes. In chat, type `/remember I like the Sky Wheel`, `/memory` or `/forget`. Notes are plain text in the local save and included in private conversations with that character. Avoid sensitive information. Only public events and remarks enter automated NPC exchanges.
+
+Run `python3 experiments/nq_kraken_xr/starfall/test_park_city.py` for market, conversation, migration and restart tests.
+
 ### Local conversations
 
 Press 1–4 to call SKYDIVE, DOUG, CHAOS or HIVE. C calls the current robot during a repair, the closest guest within three metres, or the selected agent. Tab cycles through all 20 contacts and clears the draft. Type a message, press Enter, then Escape to close the radio. Wait for a reply before sending another. The label identifies the model or scripted offline fallback. No model is required to play.
@@ -14,7 +26,7 @@ The launcher tries to start an existing /Applications/Ollama.app on an interacti
 
 ### Local progress
 
-P saves immediately. Autosave runs every 15 seconds, on repairs, boarding and normal exit. Resume at your last position or boarding gate. The single local slot at ~/.local/share/starfall-park/world.json stores position, heading, destination, puzzle steps, retries, visited rides and park clock. Chat, visitor positions and ride motion are session-only. A second running session or invalid file shows NO SAVE and leaves the slot alone. R twice within three seconds resets the slot.
+P saves immediately. Autosave runs every 15 seconds, on repairs, boarding and normal exit. Resume at your last position or boarding gate. The single local slot at ~/.local/share/starfall-park/world.json stores position, heading, destination, puzzle steps, retries, visited rides and park clock. Existing v1 saves upgrade on write. Resident records, positions and market data share that checkpoint. Private chat transcripts and ride motion are session-only. A second running session or invalid file shows NO SAVE and leaves the slot alone. R twice within three seconds resets the slot.
 
 Run `python3 experiments/nq_kraken_xr/starfall/test_park_life.py` to test local API behavior, characters, corrupted saves and locking.
 
@@ -29,7 +41,7 @@ Use Python 3.8+ and a UTF-8 terminal with 256 colors. Try 120 columns by 40 line
 - Press F within 3.3 metres to talk or board. F again leaves the conversation or returns you to the gate. The Sky Wheel, Carousel and Comet Express run independently of repair progress.
 - Pip, Vega, Sol and Echo each have a Q/E signal puzzle. A wrong pulse resets only that robot. Repair all four to release the Kraken. R twice resets the session. X exits.
 - Radio the fixed local agents at any time. 1 asks SKYDIVE for the nearest attraction. 2 asks DOUG to face the goal while walking. 3 requests a CHAOS pulse review. 4 requests the HIVE completion report.
-- The NQ feedback loop samples 16 render times, lowers decorative detail above 52 ms and restores it below 22 ms. The level stays between 0 and 2 and has no effect on game rules. Agent navigation and graphics run locally. Only the optional chat sends requests to loopback.
+- The NQ feedback loop samples 16 render times, lowers decorative detail above 52 ms and restores it below 22 ms. The level stays between 0 and 2 and has no effect on game rules. Agent navigation and graphics run locally. Player and town radio use local loopback.
 
 For a single frame use `bash experiments/nq_kraken_xr/starfall/kraken.sh world --snapshot`. Test the guided tour with `python3 experiments/nq_kraken_xr/starfall/test_park_world.py`.
 
