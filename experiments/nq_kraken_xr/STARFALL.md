@@ -1,6 +1,24 @@
 # Starfall Park
 
-## First-person terminal park (default)
+## Living park (default)
+
+    bash experiments/nq_kraken_xr/starfall/kraken.sh
+
+Walk through the illuminated promenade at sunset. Twelve visitors choose quieter destinations, stop to watch attractions and pause to talk. Look north for a lantern flight during the last 19 seconds of each minute. Sunset and night repeat every three minutes. The renderer uses up to 230 columns by 144 half-block pixels. Use a smaller Terminal font for more detail. COLORTERM=truecolor or 24bit enables the extended palette in compatible terminals.
+
+### Local conversations
+
+Press 1–4 to call SKYDIVE, DOUG, CHAOS or HIVE. C calls the current robot during a repair, the closest guest within three metres, or the selected agent. Tab cycles through all 20 contacts and clears the draft. Type a message, press Enter, then Escape to close the radio. Wait for a reply before sending another. The label identifies the model or scripted offline fallback. No model is required to play.
+
+The launcher tries to start an existing /Applications/Ollama.app on an interactive Mac launch. Set STARFALL_START_OLLAMA=0 to skip starting it. It never installs or pulls models. The radio requests local models from 127.0.0.1:11434, skips cloud-tagged or remote entries and prefers gpt-xunia-brain:latest. Override STARFALL_MODEL with an exact installed model name. Prompts include the last few turns for the selected character and a park summary. Replies are display-only. Each contact keeps eight messages in memory.
+
+### Local progress
+
+P saves immediately. Autosave runs every 15 seconds, on repairs, boarding and normal exit. Resume at your last position or boarding gate. The single local slot at ~/.local/share/starfall-park/world.json stores position, heading, destination, puzzle steps, retries, visited rides and park clock. Chat, visitor positions and ride motion are session-only. A second running session or invalid file shows NO SAVE and leaves the slot alone. R twice within three seconds resets the slot.
+
+Run `python3 experiments/nq_kraken_xr/starfall/test_park_life.py` to test local API behavior, characters, corrupted saves and locking.
+
+### First-person controls
 
     bash experiments/nq_kraken_xr/starfall/kraken.sh
 
@@ -9,9 +27,9 @@ Use Python 3.8+ and a UTF-8 terminal with 256 colors. Try 120 columns by 40 line
 - Walk with WASD, turn with J/L and tilt with I/K. Tap M for the north-up map. Your position or boarding gate is @.
 - Cycle seven destinations with Tab or T. N follows a walkable route to the selected destination. N again or manual movement cancels guidance. A gold marker identifies your goal.
 - Press F within 3.3 metres to talk or board. F again leaves the conversation or returns you to the gate. The Sky Wheel, Carousel and Comet Express run independently of repair progress.
-- Pip, Vega, Sol and Echo each have a Q/E signal puzzle. A wrong pulse resets only that robot. Repair all four to release the Kraken. R resets the session. X exits.
+- Pip, Vega, Sol and Echo each have a Q/E signal puzzle. A wrong pulse resets only that robot. Repair all four to release the Kraken. R twice resets the session. X exits.
 - Radio the fixed local agents at any time. 1 asks SKYDIVE for the nearest attraction. 2 asks DOUG to face the goal while walking. 3 requests a CHAOS pulse review. 4 requests the HIVE completion report.
-- The NQ feedback loop samples 16 render times, lowers decorative detail above 52 ms and restores it below 22 ms. The level stays between 0 and 2 and has no effect on game rules. No model training, network traffic or real devices.
+- The NQ feedback loop samples 16 render times, lowers decorative detail above 52 ms and restores it below 22 ms. The level stays between 0 and 2 and has no effect on game rules. Agent navigation and graphics run locally. Only the optional chat sends requests to loopback.
 
 For a single frame use `bash experiments/nq_kraken_xr/starfall/kraken.sh world --snapshot`. Test the guided tour with `python3 experiments/nq_kraken_xr/starfall/test_park_world.py`.
 

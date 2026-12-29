@@ -3,7 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 stop(){ echo "$*" >&2; exit 1; }
 case "${1:-world}" in
-world) if (( $# )); then shift; fi; exec python3 "$PWD/park_world.py" "$@";;
+world)
+  if (( $# )); then shift; fi
+  if [[ -t 0 && -t 1 && "$(uname -s)" == Darwin && ${STARFALL_START_OLLAMA:-1} == 1 && $# == 0 ]]; then
+    if [[ -d /Applications/Ollama.app ]] && ! pgrep -x ollama >/dev/null; then
+      open -gj /Applications/Ollama.app || echo "Ollama unavailable. Using offline dialogue."
+    fi
+  fi
+  exec python3 "$PWD/park_world.py" "$@";;
 terminal) if (( $# )); then shift; fi; exec python3 "$PWD/terminal_park.py" "$@";;
 agents) exec open "$PWD/agents.html";;
 quest)
