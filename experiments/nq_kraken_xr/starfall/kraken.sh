@@ -3,6 +3,20 @@ set -euo pipefail
 cd "$(dirname "$0")"
 stop(){ echo "$*" >&2; exit 1; }
 case "${1:-world}" in
+atlas)
+  envdir="${XDG_CACHE_HOME:-$HOME/.cache}/xunia-atlas"
+  if [[ ! -x "$envdir/bin/python" ]]; then python3 -m venv "$envdir"; fi
+  py="$envdir/bin/python"
+  "$py" -c 'import PIL,geonamescache' 2>/dev/null || "$py" -m pip install --only-binary=:all: 'Pillow>=12' 'geonamescache>=3'
+  if [[ "${STARFALL_MAPS:-1}" == 1 ]]; then
+    echo "Atlas requests nearby streets and US imagery for game coordinates. STARFALL_MAPS=0 skips startup fetch."
+  fi
+  if [[ "$(uname -s)" == Darwin && "${STARFALL_START_OLLAMA:-1}" == 1 && -d /Applications/Ollama.app ]] && ! pgrep -x ollama >/dev/null; then
+    open -gj /Applications/Ollama.app || echo "Using offline dialogue."
+  fi
+  export STARFALL_ATLAS=1
+  shift
+  exec "$py" "$PWD/park_world.py" "$@";;
 world)
   if (( $# )); then shift; fi
   if [[ -t 0 && -t 1 && "$(uname -s)" == Darwin && ${STARFALL_START_OLLAMA:-1} == 1 && $# == 0 ]]; then
@@ -22,7 +36,7 @@ quest)
   bash ../native/quest-release.sh install "$tmp"
   exit;;
 unreal) ;;
-*) stop 'Use world, terminal, agents, quest or unreal';;
+*) stop 'Use atlas, world, terminal, agents, quest or unreal';;
 esac
 [[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
 df -h "$HOME"

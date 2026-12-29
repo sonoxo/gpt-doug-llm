@@ -90,6 +90,11 @@ class World:
             self.lock = (path.parent/"world.lock").open("a")
             fcntl.flock(self.lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
             restore(self,path,free)
+            if self.globe.atlas:
+                self.globe.active = True
+                self.globe.mode = min(1,self.globe.mode)
+                if os.getenv("STARFALL_MAPS","1")=="1":
+                    self.globe.atlas.load(self.globe.pos)
             self.save_path = path
             self.save_status = "AUTO"
         except (OSError,KeyError,TypeError,ValueError,OverflowError,RecursionError):
@@ -143,6 +148,14 @@ class World:
             fallback = self.message if self.message.startswith(name) else fallback
         if self.globe.active:
             context = fallback = self.globe.brief()
+            atlas = self.globe.atlas
+            if atlas and self.globe.mode!=2 and atlas.district(self.globe.pos):
+                import earth_life
+                row = earth_life.update(self.globe.settlements,atlas.center,self.city.state["tick"])
+                if row:
+                    local = (f"{atlas.name} has {row[1]} simulated residents, {row[4]} farm workers, "
+                             f"{row[2]} portions and {row[3]}% approval. E on foot makes a delivery. ")
+                    context = fallback = local+context
         i = PEOPLE.index(name)
         if key in ("\r","\n") and self.radio.input.strip() and not self.radio.pending:
             command = self.radio.input.strip()
