@@ -7,6 +7,7 @@ from functools import lru_cache
 from math import atan2, cos, hypot, pi, sin, tau
 from pathlib import Path
 
+from park_globe import Globe
 from park_city import SHIFT, City
 from park_life import GUESTS, JOBS, PEOPLE, Guest, Radio, fit, restore, store_progress
 from terminal_park import ACCENT, AGENTS, BOTS, ESC, RESET, Park, run
@@ -62,6 +63,7 @@ def coaster(a):
 class World:
     def __init__(self):
         self.game = Park()
+        self.globe = Globe()
         self.x, self.y = 0., -9.
         self.yaw = self.boarded = 0.
         self.pitch = .16
@@ -112,6 +114,9 @@ class World:
         return min(self.guests,key=lambda n:hypot(n.x-self.x,n.y-self.y))
 
     def open_radio(self):
+        if self.globe.active:
+            self.radio.target = AGENTS[self.globe.jobs%4]
+            return
         guest = self.closest_guest()
         if self.talk is not None:
             self.radio.target = BOTS[self.talk]
@@ -136,6 +141,8 @@ class World:
             context += " "+fallback
         if name in AGENTS:
             fallback = self.message if self.message.startswith(name) else fallback
+        if self.globe.active:
+            context = fallback = self.globe.brief()
         i = PEOPLE.index(name)
         if key in ("\r","\n") and self.radio.input.strip() and not self.radio.pending:
             command = self.radio.input.strip()
@@ -206,6 +213,9 @@ class World:
             guest.tick(min(dt,.2),self,route,SITES)
         if self.radio.target or self.city.visible:
             return
+        if self.globe.active:
+            self.globe.advance(dt)
+            return
         if not self.path:
             return
         u, v = self.path[0]
@@ -252,7 +262,20 @@ class World:
             return
         if key == "p":
             self.checkpoint()
+            self.globe.note = self.save_status
             self.message = self.save_status
+            return
+        if self.globe.active:
+            self.globe.key(key,self)
+            return
+        if key=="g":
+            if self.ride is not None or self.talk is not None:
+                self.message = "F to leave first, then G for Earth."
+                return
+            self.path.clear()
+            self.map = False
+            self.confirm = 0.
+            self.globe.active = True
             return
         if key != "r":
             self.confirm = 0.
@@ -634,6 +657,8 @@ def world_frame(g, width, height, t, color=True):
         if g.radio.target:
             rows = rows[:3]+[ink(87,fit(line,w)) for line in g.radio.panel(w,min(13,h))]
         return rows
+    if g.globe.active and not g.radio.target:
+        return g.globe.render(g,w,h,t,paint,ink,color)
     if g.map:
         rows.extend(map_rows(g,w,h))
     else:
@@ -672,7 +697,7 @@ def world_frame(g, width, height, t, color=True):
                                (str(i+1)+" "+agent).center(w//4)) for i,agent in enumerate(AGENTS)))
         j = g.game.inspect
         rows += [ink(ACCENT[j],center(AGENTS[j]+" / "+g.game.trace[j])),
-                 center("V CITY   1-4 radio   C talk   P save   R twice reset")]
+                 center("G EARTH   V CITY   1-4 radio   C talk   P save")]
     rows += [ink(153,center("WASD walk   JL turn   IK tilt   M map   Tab goal")),
              ink(153,center("F use   QE pulse   N guide   R twice reset   X exit"))]
     if g.city.state["feed"] and not g.map and not g.radio.target and g.clock%SHIFT<7:
