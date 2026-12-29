@@ -149,7 +149,14 @@ class Guest:
         if not self.path:
             # Favor quiet destinations. Different strides break ties.
             choices = [(self.goal+self.step*j)%7 for j in range(1,7)]
-            self.goal = min(choices,key=lambda i:sum(n.goal==i for n in world.guests))
+            person = world.city.people[PEOPLE.index(self.name)]
+            if self.visits%3==1:
+                self.goal = person["post"]
+            elif self.visits%3==2 and max(person["links"]):
+                friend = person["links"].index(max(person["links"]))
+                self.goal = world.city.people[friend]["post"]
+            else:
+                self.goal = min(choices,key=lambda i:sum(n.goal==i for n in world.guests))
             self.path = route(self.x,self.y,sites[self.goal])
             if not self.path:
                 self.wait = 1.
@@ -165,11 +172,15 @@ class Guest:
             self.path.pop(0)
             if not self.path:
                 self.visits += 1
+                index = PEOPLE.index(self.name)
+                if self.goal==world.city.people[index]["post"]:
+                    world.city.remember(index,"Checked in at my workplace.")
                 self.wait = 2+self.step
 
 
 def save_data(world):
-    return dict(version=1,pos=[world.x,world.y],yaw=world.yaw if world.ride is None else 0,
+    return dict(version=2,city=world.city.state,
+                visitors=[[n.x,n.y,n.visits,n.goal] for n in world.guests],pos=[world.x,world.y],yaw=world.yaw if world.ride is None else 0,
                 goal=world.goal,steps=world.game.steps,ridden=sorted(world.ridden),
                 retries=world.retries,clock=world.clock)
 
@@ -177,14 +188,19 @@ def save_data(world):
 def restore(world, path, free):
     if not path.exists():
         return
+    from park_city import LIMIT, SHIFT, check_city
+
     with path.open("rb") as f:
-        data = json.loads(f.read(16385))
+        raw = f.read(LIMIT+1)
+        if len(raw)>LIMIT:
+            raise ValueError("Oversized save")
+        data = json.loads(raw)
     x,y = data["pos"]
     steps = data["steps"]
     ridden = data["ridden"]
     def integer(n, limit):
         return type(n) is int and 0<=n<=limit
-    if not (data["version"]==1 and isinstance(steps,list) and len(steps)==4
+    if not (type(data["version"]) is int and data["version"] in (1,2) and isinstance(steps,list) and len(steps)==4
             and all(integer(n,i+3) for i,n in enumerate(steps))
             and isinstance(ridden,list) and len(ridden)<=3
             and all(integer(n,6) and n>=4 for n in ridden)
@@ -193,6 +209,21 @@ def restore(world, path, free):
                     for n in (x,y,data["yaw"],data["clock"]))
             and data["clock"]>=0 and free(x,y)):
         raise ValueError("Invalid checkpoint")
+    if data["version"]==2:
+        check_city(data["city"])
+        guests = data["visitors"]
+        if type(guests) is not list or len(guests)!=len(world.guests):
+            raise ValueError("Bad visitor list")
+        for row in guests:
+            a,b,visits,goal = row
+            if not (type(row) is list and type(a) in (int,float) and type(b) in (int,float)
+                    and -33<=a<=33 and -20<=b<=36
+                    and integer(visits,10**10) and integer(goal,6)):
+                raise ValueError("Invalid visitor")
+        world.city.state = data["city"]
+        for n,row in zip(world.guests,guests):
+            n.x,n.y,n.visits,n.goal = row
+    world.city.last = int(data["clock"]//SHIFT)
     world.x,world.y,world.yaw = x,y,data["yaw"]
     world.game.steps = steps
     world.goal,world.retries,world.clock = data["goal"],data["retries"],data["clock"]
@@ -203,10 +234,10 @@ def restore(world, path, free):
 def store_progress(world, path):
     path = Path(path)
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
-    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,mode="w") as f:
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,mode="w",encoding="utf-8") as f:
         temp = Path(f.name)
         try:
-            json.dump(save_data(world),f,allow_nan=False)
+            json.dump(save_data(world),f,allow_nan=False,ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
             f.close()

@@ -7,6 +7,7 @@ from functools import lru_cache
 from math import atan2, cos, hypot, pi, sin, tau
 from pathlib import Path
 
+from park_city import SHIFT, City
 from park_life import GUESTS, JOBS, PEOPLE, Guest, Radio, fit, restore, store_progress
 from terminal_park import ACCENT, AGENTS, BOTS, ESC, RESET, Park, run
 
@@ -74,6 +75,7 @@ class World:
         self.samples = []
         self.clock = self.save_elapsed = 0.
         self.radio = Radio()
+        self.city = City()
         self.guests = [Guest(i) for i in range(len(GUESTS))]
         self.save_path = self.lock = None
         self.save_status = "DEMO"
@@ -134,6 +136,29 @@ class World:
             context += " "+fallback
         if name in AGENTS:
             fallback = self.message if self.message.startswith(name) else fallback
+        i = PEOPLE.index(name)
+        if key in ("\r","\n") and self.radio.input.strip() and not self.radio.pending:
+            command = self.radio.input.strip()
+            person = self.city.people[i]
+            if command.startswith("/remember ") or command in ("/forget","/memory"):
+                if command.startswith("/remember "):
+                    note = " ".join(command[10:].split())[:120].strip()
+                    if note:
+                        person["notes"].append(note)
+                        del person["notes"][:-3]
+                if command=="/forget":
+                    person["notes"].clear()
+                    self.radio.log[name].clear()
+                log = self.radio.log[name]
+                log.append(("memory"," | ".join(person["notes"]) or "No notes."))
+                del log[:-8]
+                self.radio.input = ""
+                self.checkpoint()
+                return
+            person["player"] += 1
+            self.city.remember(i,"Spoke to the player on the radio.")
+            context += " "+self.city.context(i,private=True)
+            fallback += " "+self.city.context(i,private=True)
         self.radio.key(key,context,fallback)
 
 
@@ -176,9 +201,10 @@ class World:
             self.save_elapsed = 0.
             self.checkpoint()
         self.radio.poll()
+        self.city.advance(self)
         for guest in self.guests:
             guest.tick(min(dt,.2),self,route,SITES)
-        if self.radio.target:
+        if self.radio.target or self.city.visible:
             return
         if not self.path:
             return
@@ -214,6 +240,13 @@ class World:
             self.message = f"HIVE / {self.game.online}/4 repairs   {len(self.ridden)}/3 rides"
 
     def key(self, key, now):
+        if key=="v":
+            self.city.visible = not self.city.visible
+            self.confirm = 0.
+            return
+        if self.city.visible and key!="p":
+            self.city.action(key,self)
+            return
         if key == "c":
             self.open_radio()
             return
@@ -595,6 +628,12 @@ def world_frame(g, width, height, t, color=True):
         event = "LANTERN SHOW" if g.clock%60>41 else "12 VISITORS"
         rows[0] = ink(87,center(f"STARFALL  /  {sky}  /  {event}   +   {g.game.online}/4 ONLINE   {len(g.ridden)}/3 RIDES   NQ {g.detail}   {g.save_status}"))
     cam = g.camera(t)
+    if g.city.visible:
+        rows = [ink(222 if i in (0,2,4) else 87 if i==1 else 230, line)
+                for i,line in enumerate(g.city.panel(w,height))]
+        if g.radio.target:
+            rows = rows[:3]+[ink(87,fit(line,w)) for line in g.radio.panel(w,min(13,h))]
+        return rows
     if g.map:
         rows.extend(map_rows(g,w,h))
     else:
@@ -633,9 +672,11 @@ def world_frame(g, width, height, t, color=True):
                                (str(i+1)+" "+agent).center(w//4)) for i,agent in enumerate(AGENTS)))
         j = g.game.inspect
         rows += [ink(ACCENT[j],center(AGENTS[j]+" / "+g.game.trace[j])),
-                 center("1-4 agent radio   C talk   P save   R twice reset")]
+                 center("V CITY   1-4 radio   C talk   P save   R twice reset")]
     rows += [ink(153,center("WASD walk   JL turn   IK tilt   M map   Tab goal")),
              ink(153,center("F use   QE pulse   N guide   R twice reset   X exit"))]
+    if g.city.state["feed"] and not g.map and not g.radio.target and g.clock%SHIFT<7:
+        rows[-4] = ink(222,fit("Town / "+g.city.state["feed"][int(g.clock%SHIFT>=3.5)-2],w))
     if g.radio.target:
         panel = g.radio.panel(w,min(13,h))
         rows[-len(panel):] = [ink(87 if i==0 else 230,fit(line,w)) for i,line in enumerate(panel)]
