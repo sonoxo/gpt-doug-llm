@@ -215,7 +215,13 @@ def run(factory=Park, render=frame):
             if len(last)!=len(rows):
                 out.append(ESC+"2J")
                 last = []
+            inline = len(rows)>1 and "]1337;File=" in rows[1]
             for i,row in enumerate(rows):
+                if inline and i>1 and not row:
+                    continue
+                if inline and i==1:
+                    out.append(row)
+                    continue
                 if i>=len(last) or row!=last[i]:
                     out.append(f"{ESC}{i+1};1H"+row+ESC+"K")
             sys.stdout.write("".join(out))
@@ -226,6 +232,10 @@ def run(factory=Park, render=frame):
                 if not keys:
                     return
                 for k in decoder.decode(keys):
+                    atlas = getattr(getattr(game,"globe",None),"atlas",None)
+                    if atlas and atlas.entry is not None:
+                        atlas.search(game.globe,k)
+                        continue
                     if hasattr(game, "chat_key") and game.radio.target:
                         game.chat_key(k)
                         continue
