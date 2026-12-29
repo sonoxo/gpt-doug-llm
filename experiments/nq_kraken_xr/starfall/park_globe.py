@@ -165,6 +165,10 @@ class Globe:
             self.atlas.entry = ""
             self.atlas.matches = []
             return
+        if self.atlas and k=="z":
+            self.photo_view = not getattr(self,"photo_view",True)
+            self.note = "Photo flight if available" if self.photo_view else "3D overlays"
+            return
         if self.atlas and k=="m":
             if self.mode==2:
                 self.mode = 1
@@ -298,8 +302,8 @@ class Globe:
                 return ["/ Find city "+atlas.entry,atlas.matches[0][0] if atlas.matches else "Type a city name"]
             row = earth_life.update(self.settlements,atlas.center,g.city.state["tick"])
             inline = color and os.getenv("TERM_PROGRAM")=="iTerm.app" and not os.getenv("TMUX")
-            scale = (3,5,7)[g.detail] if inline else 2
-            frame = scene(zone,self,w*scale,h*scale*2,t,day,kind,12+min(72,row[1]//5) if row else 12,g.detail)
+            scale = min((6,8,10)[g.detail],1680/w,1050/(2*h)) if inline else 2
+            frame = scene(zone,self,round(w*scale),round(h*scale*2),t,day,kind,12+min(72,row[1]//5) if row else 12,g.detail)
             if color:
                 art = display(frame,w,h,inline)
             else:
@@ -309,16 +313,20 @@ class Globe:
                 art += [""]*(h-1)
             def line(s):
                 return fit(s,w)
-            search = "/ find city   M load map   E work on foot   G park"
+            search = "/ find city   M map   Z photo/3D   E work   G park"
             if atlas.entry is not None:
                 search = "Find "+atlas.entry+" > "+(atlas.matches[0][0] if atlas.matches else "...")+"  Tab/Enter"
             stats = f"{row[1]} locals / {row[4]} farmers / {row[2]} food / {row[3]}% approval" if row else "Settlement limit"
-            return [ink(87,line(f"XUNIA  {atlas.name} / {zone.source()} / {atlas.status}"))]+art+[
+            if zone.eox:
+                stats = "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH"
+            credit = "Modified Copernicus Sentinel data 2016 & 2017 / CC BY 4.0" if zone.eox else "GeoNames / © OpenStreetMap contributors / SIM traffic"
+            style = "PHOTO" if zone.photo and self.mode and getattr(self,"photo_view",True) else "3D"
+            return [ink(87,line(f"XUNIA {style}  {atlas.name} / {zone.source()} / {atlas.status}"))]+art+[
                 ink(222,line(search)),line(stats),
                 line(f"{g.city.state['wallet']} cr  {kind} "+("LIVE" if live else "SIM")+" / "+self.note),
                 line(f"{PORTS[self.target][0]} {distance/1000:.1f}km  N guide  V city  C crew"),
                 line("WASD move JL turn IK altitude F land O weather X exit"),
-                line("GeoNames / © OpenStreetMap contributors / SIM traffic")]
+                line(credit)]
         if self.mode==2:
             pixels = planet(w,h*2,self.pos,self.target,self.visited)
         else:
