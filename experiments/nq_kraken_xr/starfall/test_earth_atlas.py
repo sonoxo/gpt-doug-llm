@@ -106,3 +106,28 @@ class Render(unittest.TestCase):
         zone = District(self.g.pos,[],[],photo)
         image = scene(zone,self.g,300,200,0,True,"Clear",15,2)
         self.assertGreater(image.getpixel((150,150))[0],200)
+
+    @patch("earth_atlas.request")
+    def test_international_flight(self,fetch):
+        tile = io.BytesIO()
+        Image.new("RGB",(256,256),"green").save(tile,"JPEG")
+        fetch.return_value = tile.getvalue()
+        self.assertIsNone(aerial((86,0),13,True))
+        photo = aerial((51,179.999),13,True)
+        self.assertEqual(fetch.call_count,9)
+        self.assertTrue(any(c.args[1].endswith("/0.jpg") for c in fetch.call_args_list))
+        self.assertTrue(all(c.args[0]=="tiles.maps.eox.at" for c in fetch.call_args_list))
+        self.assertEqual(photo[0].getpixel((0,0))[3],0)
+
+    def test_photo_switch(self):
+        photo = (Image.new("RGBA",(768,768),"red"),384,384,2)
+        zone = District(self.g.pos,[],[([(-80,-80),(80,-80),(80,80),(-80,80),(-80,-80)],70)],photo)
+        zone.far = (Image.new("RGBA",(768,768),"blue"),384,384,30)
+        def frame():
+            return scene(zone,self.g,480,280,1,True,"Clear",0,1)
+        a = frame()
+        self.assertGreater(a.getpixel((240,180))[0],220)
+        self.assertGreater(a.getpixel((240,70))[2],a.getpixel((240,70))[0])
+        self.w.key("z",0)
+        self.assertFalse(self.g.photo_view)
+        self.assertNotEqual(a.tobytes(),frame().tobytes())

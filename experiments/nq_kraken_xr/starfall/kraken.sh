@@ -2,6 +2,27 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 stop(){ echo "$*" >&2; exit 1; }
+if [[ ${1:-} == cinema ]]; then
+  if [[ $(uname -s) == Darwin && ( ${TERM_PROGRAM:-} != iTerm.app || -n ${TMUX:-} ) ]]; then
+    app=/Applications/iTerm.app
+    if [[ ! -d "$app" && -d "$HOME/Applications/iTerm.app" ]]; then app="$HOME/Applications/iTerm.app"; fi
+    if [[ ! -d "$app" ]]; then
+      command -v brew >/dev/null || stop "Install Homebrew or iTerm2 first."
+      brew install --cask iterm2
+    fi
+    folder=$(mktemp -d "${TMPDIR:-/tmp}/xunia.XXXXXXXX")
+    script="$folder/Flight.command"
+    {
+      echo '#!/bin/bash'
+      echo 'rm -f "$0"'
+      printf 'export STARFALL_MAPS=%q STARFALL_START_OLLAMA=%q\n' "${STARFALL_MAPS:-1}" "${STARFALL_START_OLLAMA:-1}"
+      printf 'exec /bin/bash %q atlas\n' "$PWD/kraken.sh"
+    } > "$script"
+    chmod 700 "$script"
+    exec open -a "$app" "$script"
+  fi
+  set -- atlas
+fi
 case "${1:-world}" in
 atlas)
   envdir="${XDG_CACHE_HOME:-$HOME/.cache}/xunia-atlas"
@@ -9,7 +30,7 @@ atlas)
   py="$envdir/bin/python"
   "$py" -c 'import PIL,geonamescache' 2>/dev/null || "$py" -m pip install --only-binary=:all: 'Pillow>=12' 'geonamescache>=3'
   if [[ "${STARFALL_MAPS:-1}" == 1 ]]; then
-    echo "Atlas requests nearby streets and US imagery for game coordinates. STARFALL_MAPS=0 skips startup fetch."
+    echo "Atlas requests nearby streets and USGS or EOX imagery for game coordinates. STARFALL_MAPS=0 skips startup fetch."
   fi
   if [[ "$(uname -s)" == Darwin && "${STARFALL_START_OLLAMA:-1}" == 1 && -d /Applications/Ollama.app ]] && ! pgrep -x ollama >/dev/null; then
     open -gj /Applications/Ollama.app || echo "Using offline dialogue."
@@ -36,7 +57,7 @@ quest)
   bash ../native/quest-release.sh install "$tmp"
   exit;;
 unreal) ;;
-*) stop 'Use atlas, world, terminal, agents, quest or unreal';;
+*) stop 'Use cinema, atlas, world, terminal, agents, quest or unreal';;
 esac
 [[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
 df -h "$HOME"
