@@ -1,0 +1,36 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Signal Deck · GPT-DOUG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071118;color:#f2f5eb;font:15px system-ui}main{max-width:1180px;margin:auto;padding:4vw}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,footer,small,button,text{font:600 12px monospace;letter-spacing:1px}header{border-bottom:1px solid #284149;padding-bottom:20px;color:#6ee8d2}h1{font-size:clamp(38px,6vw,78px);letter-spacing:-.055em;margin:26px 0 2px}p,footer{color:#a2b8bc;line-height:1.6}p{margin:6px 0 22px}svg{width:100%;background:radial-gradient(ellipse,#12323b,transparent 74%),radial-gradient(#26434a 1px,transparent 1px) 0 0/18px 18px;border:1px solid #304851;border-radius:15px}g[role]{cursor:pointer;outline:none}text{fill:#b8ced0;font-size:17px;text-anchor:middle}g[role]:is(:hover,:focus,.selected) .ring{stroke:white;stroke-width:3}.active{filter:drop-shadow(0 0 10px #6afadd)}button{background:#122933;color:#c3e9e4;border:1px solid #426069;padding:14px 18px;border-radius:6px;cursor:pointer}button:hover{border-color:white}button.primary{background:#81f1d9;color:#081820}article{padding:22px 0;min-height:116px}b{color:#ffc471}footer{border-top:1px solid #284149;padding-top:20px}#result{font:15px monospace;color:#8fffe4} @media(max-width:580px){text{font-size:24px}button{padding:12px}nav{justify-content:start}}
+</style>
+<main><header><span>✦ &nbsp; GPT-DOUG-LLM &nbsp; / &nbsp; STARFALL PARK</span><span>LOCAL SIMULATION &nbsp; 01 — 04</span></header>
+<h1>Signal deck</h1><p>Choose an agent to inspect its role. Send the requested pulses to bring all four robots online.</p>
+<svg viewBox="0 0 960 276" aria-label="Four fixed agents connected from left to right">
+<path stroke="#48717b" stroke-dasharray="4 5" d="M120 131H840"/><g id="nodes"></g><circle id="orb" cy="131" cx="120" r="7" fill="#ffcb78" visibility="hidden"/></svg>
+<article><b id="role"></b><p id="detail"></p></article>
+<nav><strong id="result" aria-live="polite"></strong><div><button class="primary" id="left">Q · LEFT</button> <button class="primary" id="right">E · RIGHT</button> <button id="next">NEXT →</button> <button id="reset">RESET</button></div></nav>
+<p id="status" aria-live="polite"></p><footer><span>NQ SWARM &nbsp; / &nbsp; FIXED RULES</span><span id="score"></span></footer></main>
+<script>
+const $=id=>document.getElementById(id), names=['SKYDIVE','DOUG','CHAOS','HIVE'], roles=['Sense','Route','Check','Relay'], info=['Reads one left or right pulse from your controls.','Routes the pulse to the currently selected robot.','Compares the pulse with the sequence. A miss resets only the current robot.','Relays the result to the park and tracks completed repairs.'],bots=['Pip','Vega','Sol','Echo']
+let station=0,steps=[0,0,0,0],start=-5000,frame
+const icons=['M-38 0 Q0 -46 38 0 Q0 46 -38 0Z M-11 0a11 11 0 1 0 22 0a11 11 0 1 0 -22 0','M-30 0H0L26 -26M0 0L26 26M9 -26H26V-9M9 26H26V9','M0 -34L30 -22V0Q30 22 0 36Q-30 22 -30 0V-22Z M-14 0L-4 10L15 -10','M0 -34L30 -17V17L0 34L-30 17V-17Z M0 0L30 -17M0 0L-30 -17M0 0V34']
+names.forEach((name,i)=>{
+$('nodes').insertAdjacentHTML('beforeend',`<g role="button" aria-label="${name}" tabindex="0" transform="translate(${120+i*240} 131)" stroke="${['#67f1de','#77c4ff','#ffba74','#c1a0ff'][i]}" fill="none"><circle r="79" stroke-dasharray="1 6" stroke-width="5"/><circle class="ring" r="67" fill="#0a1b24"/><circle r="57" opacity=".24"/><path d="${icons[i]}" stroke-width="4" stroke-linejoin="round"/><text stroke="none" y="-98">0${i+1}</text><text stroke="none" y="118">${name}</text></g>`)
+})
+const nodes=[...document.querySelectorAll('g[role]')]
+function select(i){nodes.forEach((n,j)=>n.classList.toggle('selected',i===j));$('role').textContent=names[i]+'  /  '+roles[i];$('detail').textContent=info[i]}
+nodes.forEach((n,i)=>{n.onclick=()=>select(i);n.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();select(i)}}})
+function required(j){return (station+j+Math.floor(j/2))%2}
+function display(msg){let seq=[];for(let i=steps[station];i<3+station;i++)seq.push(required(i)?'R':'L')
+$('result').textContent=bots[station]+'   /   '+(seq.join(' · ')||'ONLINE')
+let count=steps.filter((s,i)=>s===3+i).length;$('score').textContent=count+' / 4 ONLINE';$('status').textContent=count===4?'Starfall restored. All four robots online.':msg}
+function animate(t){let f=Math.min(1,(t-start)/1000);$('orb').setAttribute('visibility',f===1?'hidden':'visible');$('orb').setAttribute('cx',120+720*f);nodes.forEach((n,i)=>n.classList.toggle('active',f<1&&Math.round(f*3)===i));if(f<1)frame=requestAnimationFrame(animate)}
+function pulse(side){if(steps[station]===3+station)return
+let ok=side===required(steps[station]);steps[station]=ok?steps[station]+1:0;display(ok?(steps[station]===3+station?'Online. Choose Next.':'Accepted. Continue the sequence.'):'Mismatch. Retry this robot.')
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(frame);start=performance.now();frame=requestAnimationFrame(animate)}}
+$('left').onclick=()=>pulse(0);$('right').onclick=()=>pulse(1)
+function change(reset){cancelAnimationFrame(frame);start=-5000;animate(performance.now());if(reset)steps.fill(0);else if(steps[station]<3+station)steps[station]=0;station=reset?0:(station+1)%4;display('Match L with Q and R with E. Switching resets an unfinished sequence.')}
+$('next').onclick=()=>change(false);$('reset').onclick=()=>change(true)
+onkeydown=e=>{if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&['q','e'].includes(e.key.toLowerCase()))pulse(Number(e.key.toLowerCase()==='e'))}
+select(0);change(true)
+</script></html>

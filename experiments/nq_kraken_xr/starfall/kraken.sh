@@ -1,0 +1,88 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+stop(){ echo "$*" >&2; exit 1; }
+case "${1:-agents}" in
+agents) exec open "$PWD/agents.html";;
+quest)
+  command -v gh >/dev/null || brew install gh
+  gh auth status --hostname github.com >/dev/null 2>&1 || gh auth login --hostname github.com --web
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  gh run download 52571784565 --repo sonoxo/gpt-doug-llm -n kraken-quest3s-apk -D "$tmp"
+  bash ../native/quest-release.sh install "$tmp"
+  exit;;
+unreal) ;;
+*) stop 'Use agents, quest or unreal';;
+esac
+[[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
+df -h "$HOME"
+ue=${UE_ROOT:-}
+if [[ -z "$ue" ]]; then
+  for d in /Users/Shared/Epic*/UE_5.*; do
+    if [[ -x "$d/Engine/Build/BatchFiles/RunUAT.sh" ]]; then ue=$d; fi
+  done
+fi
+if [[ -z "$ue" ]]; then
+  if ! open -a 'Epic Games Launcher'; then
+    brew install --cask epic-games
+    open -a 'Epic Games Launcher'
+  fi
+  stop "Sign in to Epic and install UE5 with Templates and Android support. Check free space in the installer. Rerun this command."
+fi
+xcrun --find metal >/dev/null || stop "Install Xcode and Metal tools, finish first launch and retry."
+editor="$ue/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+uat="$ue/Engine/Build/BatchFiles/RunUAT.sh"
+[[ -x "$editor" && -x "$uat" ]] || stop "Set UE_ROOT to the installed UE_5.x folder."
+template=""
+for d in "$ue"/Templates/*; do
+  if [[ -f "$d/Content/VRTemplate/Blueprints/VRGameMode.uasset" ]]; then template=$d; break; fi
+done
+[[ -n "$template" ]] || stop "Install Epic's VR template with VRGameMode. No template matching this layout."
+[[ $(df -Pk "$HOME" | awk 'END{print $4}') -ge 20971520 ]] || stop "Build guard needs 20 GiB of working space. No files removed."
+"$uat" Turnkey -Command=InstallSDK -platform=Android -SdkType=Full -BestAvailable -Unattended -nocompile -nocompileuat
+"$uat" Turnkey -Command=VerifySdk -platform=Android
+export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb -d shell getprop ro.product.model | tr -d '\r' | grep -Eiq '^((Meta|Oculus) )?Quest 3S$' || stop "Connect one Quest 3S and approve USB debugging."
+work=$(mktemp -d "$HOME/Starfall.XXXXXXXX")
+echo "Working in $work"
+cp -R "$template/Content" "$template/Config" "$work/"
+cp scene.py "$work/"
+project="$work/Starfall.uproject"
+python3 - "$template" "$work" <<'PY'
+import json, pathlib, sys
+src,dst=map(pathlib.Path,sys.argv[1:])
+p=json.loads(next(src.glob('*.uproject')).read_text(encoding='utf-8-sig'))
+if p.get('Modules'): raise SystemExit('Blueprint template required')
+plugins=p.setdefault('Plugins',[])
+for name in ('OpenXR','PythonScriptPlugin','EditorScriptingUtilities'):
+    plugins[:]=[x for x in plugins if x['Name']!=name]
+    plugins.append(dict(Name=name,Enabled=True))
+(dst/'Starfall.uproject').write_text(json.dumps(p))
+with (dst/'Config/DefaultEngine.ini').open('a') as f:
+    f.write("""
+[/Script/EngineSettings.GameMapsSettings]
+GameDefaultMap=/Game/StarfallPark/Plaza
+EditorStartupMap=/Engine/Maps/Entry
+
+[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]
+PackageName=org.xunia.starfallpark
+bBuildForArm64=True
+bSupportsVulkan=True
+bPackageDataInsideApk=True
+bPackageForMetaQuest=True
+
+[/Script/Engine.RendererSettings]
+r.MobileHDR=False
+vr.MobileMultiView=True
+""")
+PY
+export STARFALL_GENERATE=1
+"$editor" "$project" "-ExecutePythonScript=$work/scene.py" -unattended -nosplash -stdout
+[[ -s "$work/Saved/Starfall.ready" ]] || stop "Scene validation failed. Inspect $work/Saved/Logs"
+"$uat" BuildCookRun -project="$project" -platform=Android -cookflavor=ASTC -map=/Game/StarfallPark/Plaza -clientconfig=Development -build -cook -stage -pak -package -archive -archivedirectory="$work/out"
+apk=$(find "$work/out" -name '*.apk' ! -name '*unaligned*' -print)
+[[ -f "$apk" ]] || stop "Expected one packaged APK in $work/out."
+adb -d shell getprop ro.product.model | tr -d '\r' | grep -Eiq '^((Meta|Oculus) )?Quest 3S$' || stop "Reconnect Quest 3S."
+adb -d install -r "$apk"
+adb -d shell am start -W -a android.intent.action.MAIN -c com.oculus.intent.category.VR -p org.xunia.starfallpark
