@@ -1,5 +1,6 @@
 """Starfall Park • offline ANSI edition for macOS and POSIX terminals."""
 import argparse
+import codecs
 import os
 import select
 import shutil
@@ -195,6 +196,9 @@ def run(factory=Park, render=frame):
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)
     try:
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="ignore")
+        if hasattr(game, "begin"):
+            game.begin()
         tty.setcbreak(fd)
         print(ESC+"?1049h"+ESC+"?25l",end="")
         last = []
@@ -221,15 +225,20 @@ def run(factory=Park, render=frame):
                 keys = os.read(fd,64)
                 if not keys:
                     return
-                for k in keys.lower():
-                    if k in (27, 120):
+                for k in decoder.decode(keys):
+                    if hasattr(game, "chat_key") and game.radio.target:
+                        game.chat_key(k)
+                        continue
+                    if k in ("\x1b", "x", "X"):
                         return
-                    game.key(chr(k), time.monotonic()-start)
+                    game.key(k.lower(), time.monotonic()-start)
     except KeyboardInterrupt:
         pass
     finally:
         termios.tcsetattr(fd,termios.TCSADRAIN,old)
         print(RESET+ESC+"?25h"+ESC+"?1049l",end="",flush=True)
+        if hasattr(game, "end"):
+            game.end()
 
 
 if __name__=="__main__":
