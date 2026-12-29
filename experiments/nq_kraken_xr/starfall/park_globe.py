@@ -159,7 +159,7 @@ class Globe:
 
     def key(self,k,g):
         state = g.city.state
-        if self.atlas and k=="/" and not os.getenv("TERM")=="dumb" and "NO_COLOR" not in os.environ:
+        if self.atlas and k=="/":
             self.mode = 1
             self.auto = False
             self.atlas.entry = ""
@@ -289,7 +289,7 @@ class Globe:
         live = report and time.monotonic()-report[1]<900 and course(self.pos,report[0])[0]<25000
         kind,day,temp = report[2] if live else (("Clear","Cloud","Rain")[int(g.clock//90)%3],
                                                  (g.clock/180+b/360)%1<.58,"")
-        if self.atlas and self.mode!=2 and color and (self.atlas.district(self.pos) or self.atlas.entry is not None):
+        if self.atlas and self.mode!=2 and (self.atlas.district(self.pos) or self.atlas.entry is not None):
             from earth_atlas import scene,display
             from park_life import fit
             atlas = self.atlas
@@ -297,10 +297,14 @@ class Globe:
             if not zone:
                 return ["/ Find city "+atlas.entry,atlas.matches[0][0] if atlas.matches else "Type a city name"]
             row = earth_life.update(self.settlements,atlas.center,g.city.state["tick"])
-            inline = os.getenv("TERM_PROGRAM")=="iTerm.app" and not os.getenv("TMUX")
+            inline = color and os.getenv("TERM_PROGRAM")=="iTerm.app" and not os.getenv("TMUX")
             scale = (3,5,7)[g.detail] if inline else 2
             frame = scene(zone,self,w*scale,h*scale*2,t,day,kind,12+min(72,row[1]//5) if row else 12,g.detail)
-            art = display(frame,w,h,inline)
+            if color:
+                art = display(frame,w,h,inline)
+            else:
+                gray = frame.convert("L").resize((w,h)).load()
+                art = ["".join(" .:-=+*#%@"[gray[x,y]//26] for x in range(w)) for y in range(h)]
             if inline:
                 art += [""]*(h-1)
             def line(s):
