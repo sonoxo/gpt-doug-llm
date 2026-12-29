@@ -1,5 +1,7 @@
 """XUNIA Earth. Spherical travel, local terrain and persistent outposts."""
 import json
+import os
+import earth_life
 import threading
 import time
 from bisect import bisect
@@ -90,14 +92,23 @@ class Globe:
         self.home = None
         self.jobs = 0
         self.note = "N to fly to New York. F to land and deliver."
+        self.settlements = {}
+        self.atlas = None
+        if os.getenv("STARFALL_ATLAS")=="1":
+            from earth_atlas import Atlas,catalog
+            self.atlas = Atlas(catalog())
+            self.active = True
+            self.mode = 1
         self.report = None
         self.retry = 0.
 
     def dump(self):
-        return dict(pos=self.pos,yaw=self.yaw,mode=self.mode,target=self.target,
+        return dict(settlements=self.settlements,pos=self.pos,yaw=self.yaw,mode=self.mode,target=self.target,
                     harvest=self.harvest,last=self.last,visited=self.visited,homes=self.homes,home=self.home,jobs=self.jobs,active=self.active)
 
     def load(self,data):
+        if type(data) is dict:
+            earth_life.validate(data.setdefault("settlements",{}))
         def coord(p):
             return (type(p) is list and len(p)==2 and all(type(n) in (float,int) and isfinite(n)
                     for n in p) and abs(p[0])<=90 and abs(p[1])<=180)
@@ -148,6 +159,34 @@ class Globe:
 
     def key(self,k,g):
         state = g.city.state
+        if self.atlas and k=="/" and not os.getenv("TERM")=="dumb" and "NO_COLOR" not in os.environ:
+            self.mode = 1
+            self.auto = False
+            self.atlas.entry = ""
+            self.atlas.matches = []
+            return
+        if self.atlas and k=="m":
+            if self.mode==2:
+                self.mode = 1
+            self.auto = False
+            self.atlas.load(self.pos)
+            return
+        if self.atlas and k=="e" and not self.mode:
+            if self.atlas.district(self.pos) is None:
+                self.note = "No nearby settlement."
+                return
+            row = earth_life.update(self.settlements,self.atlas.center,state["tick"])
+            if row and row[5]!=state["tick"]+1 and state["bank"]>=3:
+                row[5] = state["tick"]+1
+                row[2] = min(25000,row[2]+30)
+                state["bank"] -= 3
+                state["wallet"] += 3
+                g.city.remember(3,"Local delivery completed in "+self.atlas.name[:40])
+                self.note = "Food run +3 cr / 30 portions delivered"
+                g.checkpoint()
+            else:
+                self.note = "No shift available."
+            return
         if k=="g":
             self.active = self.auto = False
             g.message = "Welcome to Starfall. G resumes the globe."
@@ -250,6 +289,32 @@ class Globe:
         live = report and time.monotonic()-report[1]<900 and course(self.pos,report[0])[0]<25000
         kind,day,temp = report[2] if live else (("Clear","Cloud","Rain")[int(g.clock//90)%3],
                                                  (g.clock/180+b/360)%1<.58,"")
+        if self.atlas and self.mode!=2 and color and (self.atlas.district(self.pos) or self.atlas.entry is not None):
+            from earth_atlas import scene,display
+            from park_life import fit
+            atlas = self.atlas
+            zone = atlas.district(self.pos)
+            if not zone:
+                return ["/ Find city "+atlas.entry,atlas.matches[0][0] if atlas.matches else "Type a city name"]
+            row = earth_life.update(self.settlements,atlas.center,g.city.state["tick"])
+            inline = os.getenv("TERM_PROGRAM")=="iTerm.app" and not os.getenv("TMUX")
+            scale = (3,5,7)[g.detail] if inline else 2
+            frame = scene(zone,self,w*scale,h*scale*2,t,day,kind,12+min(72,row[1]//5) if row else 12,g.detail)
+            art = display(frame,w,h,inline)
+            if inline:
+                art += [""]*(h-1)
+            def line(s):
+                return fit(s,w)
+            search = "/ find city   M load map   E work on foot   G park"
+            if atlas.entry is not None:
+                search = "Find "+atlas.entry+" > "+(atlas.matches[0][0] if atlas.matches else "...")+"  Tab/Enter"
+            stats = f"{row[1]} locals / {row[4]} farmers / {row[2]} food / {row[3]}% approval" if row else "Settlement limit"
+            return [ink(87,line(f"XUNIA  {atlas.name} / {zone.source()} / {atlas.status}"))]+art+[
+                ink(222,line(search)),line(stats),
+                line(f"{g.city.state['wallet']} cr  {kind} "+("LIVE" if live else "SIM")+" / "+self.note),
+                line(f"{PORTS[self.target][0]} {distance/1000:.1f}km  N guide  V city  C crew"),
+                line("WASD move JL turn IK altitude F land O weather X exit"),
+                line("GeoNames / © OpenStreetMap contributors / SIM traffic")]
         if self.mode==2:
             pixels = planet(w,h*2,self.pos,self.target,self.visited)
         else:
@@ -281,6 +346,8 @@ class Globe:
         if i is not None:
             crates = max(0,min(6,(g.city.state["tick"]-self.harvest[i])//2))
             footer = f"Home {i+1} / {crates}/6 crates  U sell  G park  X exit"
+        if self.atlas:
+            footer = "/ city  M local map  G park  X exit"
         rows.extend([label(222,f"{agent} > {PORTS[self.target][0]}  {distance/1000:.2f} km  {turn}"),
                      label(87,self.note),
                      label(230,f"{g.city.state['wallet']} cr / {len(self.homes)} homes / {self.jobs} drops / "+
