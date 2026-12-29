@@ -125,6 +125,7 @@ func build(h):
 		helpers.append(m.sphere(self,0.32,Vector3.ZERO,BLUE,0.3,3))
 	for i in 60:
 		sparks.append(m.sphere(self,0.13,Vector3.ZERO,[GOLD,BLUE,Color.HOT_PINK][i%3],0,6))
+	build_board(m)
 	hud.font_size = 42
 	hud.pixel_size = 0.0009
 	hud.position = Vector3(0,-0.39,-1.8)
@@ -164,22 +165,31 @@ func toggle():
 
 func move(step):
 	station = posmod(station+step,4)
+	board.position = PADS[station]+Vector3(0,1.65,-2.1)
+	phase = 3.0
+	signal_text = "Online" if repaired & (1<<station) else "Waiting for a pulse"
 	progress = 0
 	var rig = host.xr_origin if host.vr else host.camera
 	rig.transform = Transform3D(Basis.IDENTITY,PADS[station]+(Vector3.ZERO if host.vr else Vector3.UP*1.65))
 
 func pulse(side):
 	if repaired & (1<<station): return
+	phase = 0.0
+	signal_text = "L accepted" if side==0 else "R accepted"
 	if side != ((station+progress+progress/2)%2):
+		signal_text = "Retry sequence"
 		progress = 0
 		return
 	progress += 1
 	if progress==3+station:
+		signal_text = "Online"
 		repaired |= 1<<station
 		progress = 0
 		robots[station].get_child(-1).text = NAMES[station]+"  ONLINE"
 
 func tick(dt):
+	phase += dt
+	update_board()
 	elapsed += dt
 	sample += dt
 	if sample>=1:
@@ -203,7 +213,43 @@ func tick(dt):
 		code += "L " if (station+j+j/2)%2==0 else "R "
 	if repaired & (1<<station): code = "ONLINE"
 	if repaired==15: code = "FINALE  /  all robots online"
-	hud.text = "STARFALL    %s    %s\n%s" % [NAMES[station],code,"Triggers L/R • A next • B exit" if host.vr else "Q/E pulses • Tab next • F6 exit"]
+	hud.text = "STARFALL    %s    %s\n%s" % [NAMES[station],code,"Triggers L/R • A next • Y agents • B exit" if host.vr else "Q/E pulses • Tab next • G agents • F6 exit"]
 
 func _exit_tree():
 	if is_instance_valid(hud) and hud.get_parent()==null: hud.free()
+
+# Fixed signal path. Input determines state transitions, never agent identity.
+const ROLES = ["SKYDIVE","DOUG","CHAOS","HIVE"]
+const JOBS = ["Sense","Route","Check","Relay"]
+var board
+var beacons = []
+var packet
+var readout
+var phase = 0.0
+var signal_text = "Waiting for a pulse"
+
+func build_board(m):
+	board = group(self,Vector3.ZERO)
+	m.box(board,Vector3(3.48,1.08,0.04),Vector3.ZERO,Color("#081227"),0)
+	m.label_at(board,"GPT-DOUG  /  NQ    +    SIGNAL PATH",Vector3(0,0.39,0.04),GOLD,0.0028)
+	m.box(board,Vector3(2.46,0.009,0.01),Vector3(0,0.1,0.04),BLUE,0,1)
+	for i in 4:
+		var x = (i-1.5)*0.82
+		beacons.append(m.sphere(board,0.052,Vector3(x,0.1,0.1),BLUE,0,2))
+		m.label_at(board,ROLES[i]+"\n"+JOBS[i],Vector3(x,-0.115,0.05),PEARL,0.0027)
+	packet = m.sphere(board,0.065,Vector3.ZERO,GOLD,0,2)
+	readout = m.label_at(board,"",Vector3(0,-0.39,0.05),GOLD,0.0025)
+	board.hide()
+
+func show_agents():
+	board.visible = not board.visible
+	update_board()
+
+func update_board():
+	if not board.visible: return
+	var t = minf(phase*2.0,3.0)
+	packet.visible = phase<2.1
+	packet.position = Vector3((t-1.5)*0.82,0.1,0.19)
+	for i in 4:
+		beacons[i].scale = Vector3.ONE*(1.4 if packet.visible and roundi(t)==i else 1.0)
+	readout.text = NAMES[station]+"  /  "+signal_text+"  /  "+str(3+station if repaired & (1<<station) else progress)+" of "+str(3+station)

@@ -826,6 +826,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if park and park.active:
 		match event.keycode:
+			KEY_G: park.show_agents()
 			KEY_Q: park.pulse(0)
 			KEY_E: park.pulse(1)
 			KEY_TAB: park.move(1)
@@ -861,7 +862,9 @@ func _xr_button(name: StringName,is_right: bool) -> void:
 	if park and park.active:
 		match name:
 			&"ax_button": park.move(1 if is_right else -1)
-			&"by_button": toggle_park()
+			&"by_button":
+				if is_right: toggle_park()
+				else: park.show_agents()
 			&"trigger_click": park.pulse(int(is_right))
 		return
 	if name==&"ax_button" and is_right and left.is_button_pressed(&"grip_click"):
@@ -1462,6 +1465,11 @@ func self_test() -> void:
 	var park_before = camera.transform
 	toggle_park()
 	assert(park.active and not park.crew.active.is_empty())
+	park.show_agents()
+	park.pulse(1)
+	park.tick(0.1)
+	assert(park.board.visible and park.packet.visible and park.progress==0 and park.signal_text=="Retry sequence")
+	park.show_agents()
 	for slot in 4:
 		for tap in range(3+slot):
 			park.pulse((slot+tap+tap/2)%2)

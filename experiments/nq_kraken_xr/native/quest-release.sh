@@ -63,7 +63,7 @@ build)
   export XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" XDG_CACHE_HOME="$WORK/cache"
   export GRADLE_USER_HOME="$WORK/gradle"
   # Do not copy local caches, signing keys, or unrelated files.
-  cp "$ROOT/"*.gd "$ROOT/"*.tscn "$ROOT/"*.tres "$ROOT/project.godot" "$ROOT/export_presets.cfg" "$WORK/project/"
+  cp "$ROOT/star.svg" "$ROOT/"*.gd "$ROOT/"*.tscn "$ROOT/"*.tres "$ROOT/project.godot" "$ROOT/export_presets.cfg" "$WORK/project/"
   if compgen -G "$ROOT/*.uid" >/dev/null; then cp "$ROOT/"*.uid "$WORK/project/"; fi
   # Verify the official release checksum list against the pinned Godot 4.8 digests.
   # This avoids unauthenticated GitHub API rate limits.
@@ -156,6 +156,8 @@ func _get_android_manifest_activity_element_contents(_platform: EditorExportPlat
     """
 GD
   printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/kraken_quest/plugin.cfg")\n' >> "$WORK/project/project.godot"
+  # Package only. A runnable Android preset polls ADB through editor teardown.
+  sed -i "s/^runnable=true$/runnable=false/" "$WORK/project/export_presets.cfg"
   sed -i '/^xr_features\/enable_meta_plugin=/d; /^xr_features\/enable_khronos_plugin=/d; /^meta_xr_features\//d' "$WORK/project/export_presets.cfg"
   printf '\ngradle_build/min_sdk="32"\ngradle_build/target_sdk="34"\n' >> "$WORK/project/export_presets.cfg"
   # Import the project before configuring Android; prevents editor ADB probing during import.
@@ -173,11 +175,10 @@ PY
   export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$KEY"
   export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
   export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-  # Godot editor polls ADB during export.
-  "$SDK/platform-tools/adb" start-server
   "$ENGINE" --headless --xr-mode off --path "$WORK/project" --quit-after 250 -- --offline --self-test | tee "$WORK/tests.log"
   grep -q '^PASS: all 12' "$WORK/tests.log"
-  "$ENGINE" --headless --xr-mode off --path "$WORK/project" --install-android-build-template --export-debug "Meta Quest" "$WORK/$APK"
+  "$ENGINE" --headless --xr-mode off --path "$WORK/project" --install-android-build-template --export-debug "Meta Quest" "$WORK/$APK" 2>&1 | tee "$WORK/export.err"
+  if grep -E "^(SCRIPT )?ERROR:" "$WORK/export.err"; then fail "Godot exporter reported errors."; fi
   [[ -s "$WORK/$APK" ]] || fail "No APK produced."
   TOOLS="$SDK/build-tools/36.1.0"
   "$TOOLS/apksigner" verify --verbose --print-certs "$WORK/$APK"
