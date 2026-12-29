@@ -81,6 +81,13 @@ class Render(unittest.TestCase):
                 image = scene(zone,self.g,200,112,1,True,"Clear",20,1)
                 self.assertEqual(image.size,(200,112))
 
+    def test_mono(self):
+        self.w.key("/",0)
+        self.g.atlas.search(self.g,"T")
+        rows = world_frame(self.w,80,25,0,False)
+        self.assertIn("Tokyo","".join(rows))
+        self.assertNotIn("\033","".join(rows))
+
     def test_frames(self):
         for terminal in ("Apple_Terminal","iTerm.app","other"):
             with patch.dict("os.environ",{"TERM_PROGRAM":terminal,"TMUX":""}):
