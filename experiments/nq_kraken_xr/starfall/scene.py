@@ -1,5 +1,6 @@
 """Run in an empty, saved UE5 desktop map via Execute Python Script."""
 import math
+
 import unreal as u
 
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
