@@ -179,7 +179,7 @@ class Guest:
 
 
 def save_data(world):
-    return dict(version=2,city=world.city.state,
+    return dict(version=2,globe=world.globe.dump(),city=world.city.state,
                 visitors=[[n.x,n.y,n.visits,n.goal] for n in world.guests],pos=[world.x,world.y],yaw=world.yaw if world.ride is None else 0,
                 goal=world.goal,steps=world.game.steps,ridden=sorted(world.ridden),
                 retries=world.retries,clock=world.clock)
@@ -220,6 +220,8 @@ def restore(world, path, free):
                     and -33<=a<=33 and -20<=b<=36
                     and integer(visits,10**10) and integer(goal,6)):
                 raise ValueError("Invalid visitor")
+        if "globe" in data:
+            world.globe.load(data["globe"])
         world.city.state = data["city"]
         for n,row in zip(world.guests,guests):
             n.x,n.y,n.visits,n.goal = row
