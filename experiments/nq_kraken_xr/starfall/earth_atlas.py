@@ -61,25 +61,37 @@ def osm(center):
     return features(center,json.loads(data))
 
 
-def aerial(center):
-    # Nine adjacent USGS Web Mercator tiles, no background crawling.
+def aerial(center, zoom=15, eox=False):
+    # Nine adjacent Web Mercator tiles, no background crawling.
     lat,lon = center
-    if not (24<lat<50 and -125<lon<-66):
+    if abs(lat)>=85 or not eox and not (24<lat<50 and -125<lon<-66):
         return None
-    n = 2**15
+    n = 2**zoom
     tx = (lon+180)*n/360
     ty = (1-math.asinh(math.tan(math.radians(lat)))/math.pi)*n/2
     canvas = Image.new("RGB",(768,768))
     def fetch(pair):
         x,y = pair
-        path = f"/arcgis/rest/services/USGSImageryOnly/MapServer/tile/15/{int(ty)+y}/{int(tx)+x}"
-        tile = Image.open(io.BytesIO(request("basemap.nationalmap.gov",path,500000)),formats=["JPEG","PNG"])
+        row,col = min(n-1,max(0,int(ty)+y)),(int(tx)+x)%n
+        if eox:
+            host = "tiles.maps.eox.at"
+            path = f"/wmts/1.0.0/s2cloudless-3857/default/g/{zoom}/{row}/{col}.jpg"
+        else:
+            host = "basemap.nationalmap.gov"
+            path = f"/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{zoom}/{row}/{col}"
+        tile = Image.open(io.BytesIO(request(host,path,500000)),formats=["JPEG","PNG"])
         if tile.size!=(256,256):
             raise ValueError("Tile size")
         return x,y,tile.convert("RGB")
     with ThreadPoolExecutor(3) as pool:
         for x,y,tile in pool.map(fetch,[(x,y) for x in range(-1,2) for y in range(-1,2)]):
             canvas.paste(tile,((x+1)*256,(y+1)*256))
+    # Feather the near mosaic into the wider landscape at its boundary.
+    alpha = Image.new("L",canvas.size,255)
+    pen = ImageDraw.Draw(alpha)
+    for i in range(32):
+        pen.rectangle((i,i,767-i,767-i),outline=i*8)
+    canvas.putalpha(alpha)
     return canvas,(1+tx%1)*256,(1+ty%1)*256,40075017*math.cos(math.radians(lat))/(256*n)
 
 
@@ -114,6 +126,8 @@ def travel(track,meters):
 class District:
     def __init__(self,center,roads,blocks,photo=None,mapped=False):
         self.center,self.photo,self.mapped = center,photo,mapped
+        self.far = None
+        self.eox = False
         self.roads,self.blocks = roads,blocks
         self.tracks = [route(p) for p,motor in roads if motor and math.dist(p[0],p[-1])>25]
         self.walks = [route(p) for p,_ in roads if math.dist(p[0],p[-1])>15]
@@ -123,7 +137,8 @@ class District:
     def source(self):
         parts = ["OSM © contributors" if self.mapped else "SIM grid"]
         if self.photo:
-            parts = parts+["USGS"] if self.mapped else ["USGS photo"]
+            provider = "EOX 2016" if self.eox else "USGS"
+            parts = parts+[provider] if self.mapped else [provider+" photo"]
         return " + ".join(parts)
 
 
@@ -183,18 +198,25 @@ class Atlas:
         self.status = "Loading map"
         def worker():
             try:
-                try:
-                    roads,blocks = osm(key)
-                except Exception:
-                    roads,blocks = [],[]
-                try:
-                    photo = aerial(key)
-                except Exception:
-                    photo = None
+                def attempt(fn,*args):
+                    try:
+                        return fn(*args)
+                    except Exception:
+                        return None
+                with ThreadPoolExecutor(2) as pool:
+                    mapping = pool.submit(attempt,osm,key)
+                    photo = attempt(aerial,key,16)
+                    eox = photo is None
+                    if eox:
+                        photo = attempt(aerial,key,13,True)
+                    far = attempt(aerial,key,10 if eox else 12,eox) if photo else None
+                    roads,blocks = mapping.result() or ([],[])
                 if roads or blocks or photo:
                     if len(self.cache)>=6:
                         self.cache.pop(next(iter(self.cache)))
-                    self.cache[key] = District(key,roads,blocks,photo,bool(roads or blocks))
+                    zone = District(key,roads,blocks,photo,bool(roads or blocks))
+                    zone.far,zone.eox = far,eox
+                    self.cache[key] = zone
                     self.status = "Map ready"
                 else:
                     self.status = "Map unavailable"
@@ -228,12 +250,17 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
     """Project ground imagery and extrude local footprints in camera space."""
     ox,oy = xy(zone.center,g.pos)
     sa,ca = math.sin(g.yaw),math.cos(g.yaw)
+    cinematic = bool(zone.photo and g.mode and getattr(g,"photo_view",True))
     eye = 150 if g.mode else 2.2
     if g.mode:
-        ox -= sa*235
-        oy -= ca*235
+        if cinematic and zone.far:
+            eye = 260 if not zone.eox else 1000
+        ox -= sa*eye*1.62
+        oy -= ca*eye*1.62
     f = .82*h
     horizon = int(h*(.14 if g.mode else .49))
+    tilt = (h/2-horizon)/f if cinematic else 0
+    sec = math.sqrt(1+tilt*tilt)
     blue,gold = ((53,121,184),(255,219,165)) if day else ((7,14,43),(123,78,125))
     if kind!="Clear":
         blue,gold = (59,78,105),(172,184,194)
@@ -246,28 +273,32 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
         draw.line((0,y,w,y),fill=col)
     if day and kind=="Clear":
         sun = int(w*(.5+.38*math.cos(g.yaw)))
-        radius = max(2,h//30)
+        radius = max(2,h//(72 if cinematic else 30))
         draw.ellipse((sun-radius,horizon//2-radius,sun+radius,horizon//2+radius),(255,250,212))
-    if zone.photo:
-        tile,u,v,scale = zone.photo
+    for layer in (zone.far,zone.photo):
+        if layer is None:
+            continue
+        tile,u,v,scale = layer
         # Pixel offsets relative to the horizon are inversely proportional to depth.
-        a = u+ox/scale
-        b = v-oy/scale
-        m = eye/scale
-        coeff = (ca*m,a, a+ (sa*f-ca*w/2)*m,
-                 sa*m,b, b- (ca*f+sa*w/2)*m,0,1)
+        a = u+(ox-sa*eye*tilt)/scale
+        b = v-(oy-ca*eye*tilt)/scale
+        m = eye*sec/scale
+        coeff = (ca*m,a, a+ (sa*f*sec-ca*w/2)*m,
+                 sa*m,b, b- (ca*f*sec+sa*w/2)*m,0,1)
         floor = tile.transform((w,h-horizon-1),Image.Transform.PERSPECTIVE,coeff,
-                               Image.Resampling.BILINEAR,fillcolor=(114,119,109))
+                               Image.Resampling.BILINEAR,fillcolor=(0,0,0,0) if tile.mode=="RGBA" else (114,119,109))
+        mask = floor.getchannel("A") if floor.mode=="RGBA" else None
         if not day:
-            floor = floor.point(lambda c:int(c*.34))
-        image.paste(floor,(0,horizon+1))
+            floor = floor.convert("RGB").point(lambda c:int(c*.34))
+        image.paste(floor,(0,horizon+1),mask)
 
     def local(p):
         x,y = p[0]-ox,p[1]-oy
         return x*ca-y*sa,x*sa+y*ca
 
     def project(p,z=0):
-        return (round(w/2+p[0]*f/p[1]),round(horizon+(eye-z)*f/p[1]))
+        depth = p[1]+(eye-z)*tilt
+        return (round(w/2+p[0]*f*sec/depth),round(horizon+(eye-z)*f*sec*sec/depth))
 
     def clip(points):
         out = []
@@ -280,7 +311,7 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
             last = p
         return out
 
-    for road,motor in zone.roads:
+    for road,motor in (() if cinematic else zone.roads):
         points = list(map(local,road))
         for a,b in zip(points,points[1:]):
             line = clip([a,b])
@@ -295,7 +326,7 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
             if size>3 and motor:
                 draw.line(ends,(220,190,126),1)
     objects = []
-    for idx,(ring,z) in enumerate(zone.blocks):
+    for idx,(ring,z) in enumerate(() if cinematic else zone.blocks):
         poly = clip(list(map(local,ring)))
         if len(poly)<3:
             continue
@@ -340,9 +371,19 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
             draw.polygon(roof,(c,c-5,c-13),outline=(shade,shade,shade))
     mist = Image.new("L",(1,h))
     for y in range(h):
-        mist.putpixel((0,y),int((182 if kind=="Clear" else 224)*math.exp(-abs(y-horizon)/(h*.16))))
+        opacity = (182 if kind=="Clear" else 224)*math.exp(-abs(y-horizon)/(h*.16))
+        if cinematic:
+            depth = abs(y-horizon)/h
+            opacity = 255*math.exp(-depth*(10 if kind=="Clear" else 6))
+        mist.putpixel((0,y),round(opacity))
     image.paste(gold,(0,0,w,h),mist.resize((w,h)))
-    if g.mode and day:
+    if cinematic and day and kind=="Clear":
+        # Soft, directional sunlight on the distant ground and sky.
+        glow = Image.radial_gradient("L").point(lambda c:round(124*(1-c/255)**3))
+        radius = max(1,h//4)
+        image.paste((255,241,198),(sun-radius*2,horizon-radius,sun+radius*2,horizon+radius),
+                    glow.resize((radius*4,radius*2)))
+    if g.mode and day and not cinematic:
         # Sunlit cloud banks drift past the lens.
         clouds = Image.new("L",(max(1,w//4),max(1,h//4)))
         brush = ImageDraw.Draw(clouds)
@@ -366,7 +407,7 @@ def scene(zone,g,w,h,t,day,kind,activity,detail):
 def display(image,w,h,inline):
     if inline:
         out = io.BytesIO()
-        image.save(out,format="JPEG",quality=83)
+        image.save(out,format="JPEG",quality=91)
         data = base64.b64encode(out.getvalue()).decode("ascii")
         return [f"{ESC}2;1H\033]1337;File=inline=1;width={w};height={h};preserveAspectRatio=0:{data}\a"]
     pix = image.resize((w,h*2),Image.Resampling.BILINEAR).load()
