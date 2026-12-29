@@ -1,8 +1,23 @@
 # Starfall Park
 
-## Terminal edition (default)
+## First-person terminal park (default)
 
     bash experiments/nq_kraken_xr/starfall/kraken.sh
+
+Use Python 3.8+ and a UTF-8 terminal with 256 colors. Try 120 columns by 40 lines. The park is a bounded 3D scene drawn as two pixels per character with perspective projection, depth testing and a moving camera. No graphics drivers, package installs or headset required.
+
+- Walk with WASD, turn with J/L and tilt with I/K. Tap M for the north-up map. Your position or boarding gate is @.
+- Cycle seven destinations with Tab or T. N follows a walkable route to the selected destination. N again or manual movement cancels guidance. A gold marker identifies your goal.
+- Press F within 3.3 metres to talk or board. F again leaves the conversation or returns you to the gate. The Sky Wheel, Carousel and Comet Express run independently of repair progress.
+- Pip, Vega, Sol and Echo each have a Q/E signal puzzle. A wrong pulse resets only that robot. Repair all four to release the Kraken. R resets the session. X exits.
+- Radio the fixed local agents at any time. 1 asks SKYDIVE for the nearest attraction. 2 asks DOUG to face the goal while walking. 3 requests a CHAOS pulse review. 4 requests the HIVE completion report.
+- The NQ feedback loop samples 16 render times, lowers decorative detail above 52 ms and restores it below 22 ms. The level stays between 0 and 2 and has no effect on game rules. No model training, network traffic or real devices.
+
+For a single frame use `bash experiments/nq_kraken_xr/starfall/kraken.sh world --snapshot`. Test the guided tour with `python3 experiments/nq_kraken_xr/starfall/test_park_world.py`.
+
+## Classic terminal edition
+
+    bash experiments/nq_kraken_xr/starfall/kraken.sh terminal
 
 Python 3 on macOS or Linux, offline. Use a UTF-8 terminal at least 56 columns by 19 lines. Try 120 by 40 for a larger view. This edition draws animated ANSI pixel art directly in your shell. It never starts a browser, build tool or headset connection.
 

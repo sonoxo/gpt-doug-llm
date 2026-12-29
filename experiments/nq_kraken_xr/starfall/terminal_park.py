@@ -178,14 +178,14 @@ def frame(game, width, height, t, color=True):
     return rows
 
 
-def run():
+def run(factory=Park, render=frame):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", action="store_true")
     args = parser.parse_args()
-    game = Park()
+    game = factory()
     color = "NO_COLOR" not in os.environ and os.getenv("TERM")!="dumb"
     if args.snapshot or not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print("\n".join(frame(game,*shutil.get_terminal_size(),0,color and sys.stdout.isatty())))
+        print("\n".join(render(game,*shutil.get_terminal_size(),0,color and sys.stdout.isatty())))
         return
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
@@ -198,9 +198,15 @@ def run():
         tty.setcbreak(fd)
         print(ESC+"?1049h"+ESC+"?25l",end="")
         last = []
+        previous = 0.0
         while True:
             t = time.monotonic()-start
-            rows = frame(game,*shutil.get_terminal_size(),t,color)
+            if hasattr(game, "advance"):
+                game.advance(t-previous)
+            previous = t
+            rows = render(game,*shutil.get_terminal_size(),t,color)
+            if hasattr(game, "budget"):
+                game.budget(time.monotonic()-start-t)
             out = []
             if len(last)!=len(rows):
                 out.append(ESC+"2J")

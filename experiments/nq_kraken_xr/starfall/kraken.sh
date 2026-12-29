@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 stop(){ echo "$*" >&2; exit 1; }
-case "${1:-terminal}" in
+case "${1:-world}" in
+world) if (( $# )); then shift; fi; exec python3 "$PWD/park_world.py" "$@";;
 terminal) if (( $# )); then shift; fi; exec python3 "$PWD/terminal_park.py" "$@";;
 agents) exec open "$PWD/agents.html";;
 quest)
@@ -14,7 +15,7 @@ quest)
   bash ../native/quest-release.sh install "$tmp"
   exit;;
 unreal) ;;
-*) stop 'Use terminal, agents, quest or unreal';;
+*) stop 'Use world, terminal, agents, quest or unreal';;
 esac
 [[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
 df -h "$HOME"
