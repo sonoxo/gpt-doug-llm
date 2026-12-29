@@ -93,3 +93,18 @@ Launch the living park and press **G**. Your park position stays intact while th
 Globe geography uses Natural Earth 1:110m physical land, public domain (https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson). coast.json stores exterior rings rounded to hundredths of a degree. Small islands and inland waterways may be missing. Streets, water, buildings and terrain are procedural scenery. The park is a separate playable district. The 20 residents share one economy across the map. This is a game, unsuitable for real navigation.
 
 Run tests from the starfall directory with `python3 -m unittest discover`.
+
+### XUNIA Earth Atlas
+
+    bash experiments/nq_kraken_xr/starfall/kraken.sh atlas
+
+This optional Mac/POSIX mode installs Pillow and geonamescache in an isolated user cache on first launch. Use a current Python 3 with available binary wheels. iTerm2 outside tmux receives inline JPEG frames. Apple Terminal uses 256-color half-blocks. Other color terminals receive truecolor blocks. The existing world command still runs with the Python standard library.
+
+The atlas opens above the current Earth position or Richmond and requests the surrounding map once. Set STARFALL_MAPS=0 to skip the initial request. In a color terminal press /, type a city prefix, Tab through matches and press Enter to travel. Press M to request local data there. The public map service is limited to one manual lookup per 30 seconds plus six in-memory districts. This is a personal interactive preview. For multi-user deployment, provide your own data service.
+
+- WASD moves, JL turns, F lands or lifts off. I returns to orbit from flight. G returns to the park. Use C for crew radio or V for the original town economy. E while landed brings 30 portions to a settlement for three credits from the treasury once per local shift. B builds a home, H returns home, U sells crates. P saves and X exits.
+- The city directory uses [GeoNames](https://www.geonames.org/) via geonamescache, CC BY 4.0, minimum population 1,000. Search shows up to 30 prefix matches. Each visited settlement has a simulated council balancing food production, workers, migration and approval. Away time catches up in bounded steps on return using game time. The shared save supports 2,048 local economies. Counts are fictional. The park crew can discuss the current simulation through local Ollama. Local populations are aggregates and moving sprites.
+- M sends game coordinates to [Overpass](https://overpass-api.de/) for a 650 m radius of highway ways and building footprints. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The renderer limits geometry and estimates missing heights. It omits multipolygon relations. Cars and pedestrians follow simulated routes, with no live tracking. The mapped scene switches out beyond 480 m from the query center. Request another area with M.
+- In the contiguous US bounding box the loader also requests nine zoom-15 [USGS National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) orthoimagery tiles. Coverage and availability vary. Outside loaded districts a SIM grid or the original terrain renders. This is a stylized perspective simulation, with no street-view panoramas or global photogrammetry.
+
+For tests run the atlas environment's Python with `-m unittest discover` here. Pillow tests skip on standard-library-only installs.
