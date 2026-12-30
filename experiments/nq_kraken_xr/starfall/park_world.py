@@ -84,10 +84,10 @@ class World:
         self.confirm = 0.
 
     def begin(self):
-        path = Path.home()/".local"/"share"/"starfall-park"/"world.json"
+        path = Path.home()/".local"/"share"/"starfall-park"/("infinity.json" if self.city.unlimited else "world.json")
         try:
             path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
-            self.lock = (path.parent/"world.lock").open("a")
+            self.lock = path.with_suffix(".lock").open("a")
             fcntl.flock(self.lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
             restore(self,path,free)
             if self.globe.atlas:
