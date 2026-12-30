@@ -109,5 +109,45 @@ class CivilizationTest(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()),data)
 
 
+class InfinityTest(unittest.TestCase):
+    @patch.dict("os.environ", {"STARFALL_INFINITY":"1"})
+    def test_grants(self):
+        w = World()
+        c = w.city
+        s = c.state
+        for buyer in (None, 1):
+            for _ in range(25):
+                c.people[0]["stock"] = 1
+                self.assertTrue(c.trade(buyer,0))
+                self.assertFalse(c.trade(buyer,0))
+        self.assertEqual(s["wallet"],40)
+        self.assertEqual(c.people[1]["coins"],30)
+        self.assertEqual(c.people[0]["coins"],230)
+        self.assertEqual(s["issued"],200)
+        w.globe.mode = 0
+        w.globe.key("b",w)
+        self.assertEqual(s["issued"],210)
+        self.assertEqual(s["wallet"],40)
+        for _ in range(1200):
+            c.shift()
+        check_city(json.loads(json.dumps(s)))
+        s["issued"] += 1
+        with self.assertRaises(ValueError):
+            check_city(s)
+
+    @patch.dict("os.environ", {"STARFALL_INFINITY":"1"})
+    def test_isolation(self):
+        with tempfile.TemporaryDirectory() as home, patch.object(Path,"home",return_value=Path(home)):
+            w = World()
+            w.begin()
+            try:
+                w.checkpoint()
+                self.assertEqual(w.save_path.name,"infinity.json")
+                self.assertTrue(w.save_path.exists())
+                self.assertFalse(w.save_path.with_name("world.json").exists())
+            finally:
+                w.lock.close()
+
+
 if __name__=="__main__":
     unittest.main()
