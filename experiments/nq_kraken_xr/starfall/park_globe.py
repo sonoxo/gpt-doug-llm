@@ -183,7 +183,7 @@ class Globe:
             if row and row[5]!=state["tick"]+1 and state["bank"]>=3:
                 row[5] = state["tick"]+1
                 row[2] = min(25000,row[2]+30)
-                state["bank"] -= 3
+                g.city.spend(state,"bank",3)
                 state["wallet"] += 3
                 g.city.remember(3,"Local delivery completed in "+self.atlas.name[:40])
                 self.note = "Food run +3 cr / 30 portions delivered"
@@ -221,12 +221,12 @@ class Globe:
         elif k=="b":
             if self.mode:
                 self.note = "Land first."
-            elif len(self.homes)>=64 or state["wallet"]<10:
+            elif len(self.homes)>=64 or (not g.city.unlimited and state["wallet"]<10):
                 self.note = "Need 10 credits and a free plot (64 max)."
             elif any(course(self.pos,p)[0]<100 for p in self.homes):
                 self.note = "Already settled within 100 m."
             else:
-                state["wallet"] -= 10
+                g.city.spend(state,"wallet",10)
                 state["bank"] += 10
                 self.home = list(self.pos)
                 self.homes.append(self.home)
@@ -243,7 +243,7 @@ class Globe:
                 self.note = "No surplus or treasury funds yet."
                 return
             self.harvest[i] = state["tick"]
-            state["bank"] -= 2*count
+            g.city.spend(state,"bank",2*count)
             state["wallet"] += 2*count
             g.city.remember(3,f"Received {count} supply crates from habitat {i+1}.")
             g.city.people[3]["player"] += 1
@@ -267,7 +267,7 @@ class Globe:
         self.visited |= 1<<i
         agent = self.jobs%4
         reward = min(8,s["bank"])
-        s["bank"] -= reward
+        g.city.spend(s,"bank",reward)
         s["wallet"] += reward
         g.city.people[agent]["player"] += 1
         g.city.remember(agent,"Player delivered to "+PORTS[i][0])
@@ -323,7 +323,7 @@ class Globe:
             style = "PHOTO" if zone.photo and self.mode and getattr(self,"photo_view",True) else "3D"
             return [ink(87,line(f"XUNIA {style}  {atlas.name} / {zone.source()} / {atlas.status}"))]+art+[
                 ink(222,line(search)),line(stats),
-                line(f"{g.city.state['wallet']} cr  {kind} "+("LIVE" if live else "SIM")+" / "+self.note),
+                line(f"{'Unlimited SIM' if g.city.unlimited else g.city.state['wallet']} cr  {kind} "+("LIVE" if live else "SIM")+" / "+self.note),
                 line(f"{PORTS[self.target][0]} {distance/1000:.1f}km  N guide  V city  C crew"),
                 line("WASD move JL turn IK altitude F land O weather X exit"),
                 line(credit)]
@@ -362,7 +362,7 @@ class Globe:
             footer = "/ city  M local map  G park  X exit"
         rows.extend([label(222,f"{agent} > {PORTS[self.target][0]}  {distance/1000:.2f} km  {turn}"),
                      label(87,self.note),
-                     label(230,f"{g.city.state['wallet']} cr / {len(self.homes)} homes / {self.jobs} drops / "+
+                     label(230,f"{'Unlimited SIM' if g.city.unlimited else g.city.state['wallet']} cr / {len(self.homes)} homes / {self.jobs} drops / "+
                            ("LIVE " if live else "SIM ")+kind+" "+temp),
                      label(153,"WASD move  JL turn  IK altitude  F land/lift"),
                      label(153,"Tab/Y port  N autopilot  B build  H homes  V town"),

@@ -33,7 +33,7 @@ def resident(i):
 
 
 def new_city():
-    return dict(tick=0, bank=MONEY-30*COUNT-40, wallet=40, paid=-1,
+    return dict(**({"issued":0} if os.getenv("STARFALL_INFINITY")=="1" else {}),tick=0, bank=MONEY-30*COUNT-40, wallet=40, paid=-1,
                 citizens=[resident(i) for i in range(COUNT)], news=[], feed=[],
                 cursor=0, volume=0, passes=0)
 
@@ -72,7 +72,9 @@ def check_city(state):
         check(links[i]==0)
     check(all(p["links"][j]==q["links"][i] for i,p in enumerate(people)
               for j,q in enumerate(people)))
-    check(state["bank"]+state["wallet"]+sum(p["coins"] for p in people)==MONEY)
+    issued = state.get("issued",0)
+    check(number(issued))
+    check(state["bank"]+state["wallet"]+sum(p["coins"] for p in people)==MONEY+issued)
 
 
 def append(items, text, count=8):
@@ -104,6 +106,17 @@ class City:
     def people(self):
         return self.state["citizens"]
 
+    @property
+    def unlimited(self):
+        return "issued" in self.state
+
+    def spend(self, account, key, amount):
+        # Sandbox grants cover the debit. The recipient still books the payment.
+        if self.unlimited:
+            self.state["issued"] += amount
+        else:
+            account[key] -= amount
+
     def remember(self, i, line):
         append(self.people[i]["events"], f"S{self.state['tick']} {line}")
 
@@ -123,7 +136,7 @@ class City:
     def partner(self, i):
         p = self.people[i]
         options = [j for j,q in enumerate(self.people)
-                   if i!=j and q["stock"] and q["price"]<=p["coins"]]
+                   if i!=j and q["stock"] and (self.unlimited or q["price"]<=p["coins"])]
         if not options:
             return None
         # Compare price, availability and trust. Rotate ties each shift.
@@ -138,21 +151,21 @@ class City:
         q = self.people[seller]
         cost = q["price"]
         funds = s["wallet"] if buyer is None else self.people[buyer]["coins"]
-        if buyer==seller or funds<cost or not q["stock"]:
+        if buyer==seller or (not self.unlimited and funds<cost) or not q["stock"]:
             return False
         if buyer is None:
-            s["wallet"] -= cost
+            self.spend(s,"wallet",cost)
             s["passes"] += 1
             q["player"] += 2
             customer = "Player"
         else:
             p = self.people[buyer]
-            p["coins"] -= cost
+            self.spend(p,"coins",cost)
             p["buys"] += 1
             self.link(buyer,seller,1)
             customer = PEOPLE[buyer]
             self.remember(buyer,f"Bought {GOODS[seller]} from {PEOPLE[seller]} for {cost}.")
-        fee = 1+int(s["bank"]<500 and q["coins"]>50 and cost>2)
+        fee = 0 if self.unlimited else 1+int(s["bank"]<500 and q["coins"]>50 and cost>2)
         q["coins"] += cost-fee
         s["bank"] += fee
         s["volume"] += cost
@@ -176,7 +189,7 @@ class City:
                 p["work"] += 1
                 p["skill"] = min(5,p["work"]//4)
                 wage = min(s["bank"],int(s["bank"]>=500 or p["coins"]<50)+int(p["coins"]<10))
-                s["bank"] -= wage
+                self.spend(s,"bank",wage)
                 p["coins"] += wage
                 if p["work"]==1 or p["work"]%5==0:
                     self.remember(i,f"Worked as {TRADES[i]}, earned {wage}.")
@@ -254,7 +267,7 @@ class City:
                 self.status = "No paid work left this shift."
                 return
             s["paid"] = s["tick"]
-            s["bank"] -= 5
+            self.spend(s,"bank",5)
             s["wallet"] += 5
             self.people[i]["player"] += 1
             self.remember(i,"Player helped me at work.")
@@ -273,7 +286,7 @@ class City:
         s = self.state
         lines = [
             f"STARFALL   /   CIVILIZATION   /   SHIFT {s['tick']}",
-            f"You {s['wallet']} cr   Treasury {s['bank']}   Traded {s['volume']}",
+            "SIM   Unlimited credits / zero fees" if self.unlimited else f"You {s['wallet']} cr   Treasury {s['bank']}   Traded {s['volume']}",
             f"{i+1:02}/{COUNT}   {PEOPLE[i]}   /   {TRADES[i]}   /   Skill {p['skill']}",
             f"Wallet {p['coins']}   Sold {p['sales']}   Shifts {p['work']}",
             f"{GOODS[i].upper()}   {p['price']} cr   {p['stock']} available",

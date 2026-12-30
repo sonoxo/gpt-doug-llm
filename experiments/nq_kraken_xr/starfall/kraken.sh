@@ -23,6 +23,11 @@ if [[ ${1:-} == cinema ]]; then
   fi
   set -- atlas
 fi
+if [[ ${1:-} == infinity ]]; then
+  export STARFALL_INFINITY=1
+  echo "Starfall simulation • unlimited credits • zero fees • separate save"
+  set -- world
+fi
 case "${1:-world}" in
 atlas|browser)
   envdir="${XDG_CACHE_HOME:-$HOME/.cache}/xunia-atlas"
@@ -58,7 +63,7 @@ quest)
   bash ../native/quest-release.sh install "$tmp"
   exit;;
 unreal) ;;
-*) stop 'Use browser, cinema, atlas, world, terminal, agents, quest or unreal';;
+*) stop 'Use infinity, browser, cinema, atlas, world, terminal, agents, quest or unreal';;
 esac
 [[ "$(uname -s)" == Darwin ]] || stop "Unreal setup requires macOS."
 df -h "$HOME"
