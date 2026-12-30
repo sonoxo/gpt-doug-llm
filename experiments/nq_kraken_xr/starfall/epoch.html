@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XUNIA Earth — 6,600 years</title>
+<title>XUNIA Earth — Jetstream</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1560px;background:#050c14;color:#eef8fc;font:15px system-ui;padding:2.5vw}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{margin-bottom:22px}b,small{font:600 12px monospace;letter-spacing:2px;color:#7fe6d0}h1{font-size:clamp(25px,3vw,45px);margin:4px 0;letter-spacing:-1px}strong{font-size:clamp(23px,3vw,44px);font-weight:450;font-variant-numeric:tabular-nums}main{display:grid;grid-template-columns:3fr 1fr;background:radial-gradient(ellipse at 30% 30%,#113047,#07131e 72%);border:1px solid #264254;border-radius:18px;overflow:hidden}aside{padding:22px;background:#081721cc}article{padding:16px;min-width:0}svg{display:block;width:100%}circle{cursor:pointer}button,select{background:#123044;color:white;padding:11px 15px;border:1px solid #31546a;border-radius:8px;font:inherit;cursor:pointer}button:hover,button:focus{border-color:#87ffe8}#play{background:#82efd4;color:#062731;font-weight:bold;min-width:95px}#year{color:#ffcc85}input{width:100%;accent-color:#86edda;cursor:pointer;margin:15px 0}nav{justify-content:flex-start;margin:18px 0;gap:8px}p,details{color:#aac2d2;line-height:1.55}aside select{width:100%;margin:12px 0}aside div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #203546}details{margin-top:16px}summary{cursor:pointer}#history{height:80px}#event{color:#ffcf91} @media(max-width:850px){main{display:block}aside{padding:14px}small{letter-spacing:1px}}
 
@@ -28,14 +28,45 @@ body.immersed{overflow:hidden}
 #touchpad{display:none}
 #enter{background:#a2f3dc;color:#062333}
 @media(pointer:coarse),(max-width:800px){#touchpad{display:flex}#roam button{font-size:12px;padding:8px 11px}#hint3d{display:none}}
+#roam.portrait{width:min(100vw,56.25dvh);margin:auto;box-shadow:0 0 0 200vw #060e19;container-type:inline-size}
+#roam #fx{pointer-events:none;z-index:0}
+#roam nav{gap:5px}#roam section{gap:8px}
+#roam nav button{font-size:12px;padding:8px 12px}
+#roam #boost{background:#127ac0;border-color:#65e8ff;font-weight:700}
+#roam #boost:active{background:#d96b30}
+#roam #tele{font:600 13px monospace;color:#93f4ff;margin-top:7px}
+#roam #hint3d{font:12px system-ui;max-width:410px;line-height:1.7}
+#roam #credit{font:10px system-ui;pointer-events:auto;max-width:420px}
+#roam a{color:#eefaff}
+#roam dialog{margin:auto;width:min(390px,91vw);color:white;background:#0b1929f7;border:1px solid #648399;border-radius:18px;padding:22px}
+#roam dialog::backdrop{background:#03132699}
+#roam dialog input,#roam dialog select{background:#183045;color:white;width:100%;padding:10px;border:1px solid #456581;border-radius:6px;margin:6px 0 12px}
+#roam dialog input[type=checkbox]{width:auto}
+#roam dialog p{line-height:1.5;font-size:13px;color:#bed3df}
+#roam h2{font-size:clamp(21px,3vw,38px)}
+#roam.portrait #hint3d{display:none}
+#roam.portrait nav button{padding:6px 9px;font-size:11px}
+#roam.portrait section{top:auto;bottom:2%}
+#roam.portrait section:first-of-type{top:2%;bottom:auto}
+#roam.portrait #touchpad{display:flex}
+#roam section:first-of-type{top:2.5%}
+#roam section:last-of-type{bottom:2.5%}
+#roam small{letter-spacing:1px}
+@media(max-width:680px){#roam nav button{font-size:11px;padding:6px 8px}#roam h2{font-size:21px}}
 </style>
 <div id="roam" hidden>
-<canvas id="viewport"></canvas>
-<section><div><small>XUNIA　 /　 SIMULATED CITY</small><h2 id="location"></h2><small id="readout"></small></div>
-<nav><button id="landBtn">Land</button><button id="nightBtn">Night</button><button id="century">+100 years</button><button id="recenter">Reset view</button><button id="atlasBtn">Map &amp; council</button></nav></section>
-<section><div><small>FOLLOW THE GOLD BEACON</small><br><span id="bearing">▲</span><span id="routeText"></span></div>
-<div id="hint3d">WASD move　·　Drag to look　·　E / Q altitude　·　Shift boost　·　F land　·　M map</div>
-<nav id="touchpad"><button data-key="KeyA">←</button><button data-key="KeyW">↑</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="KeyE">＋</button><button data-key="KeyQ">−</button></nav></section></div>
+<canvas id="viewport"></canvas><canvas id="fx"></canvas>
+<dialog id="flightPlan"><form id="plan"><small>XUNIA / GLOBAL FLIGHT</small><h2>Plot a course</h2>
+<label>Settlement<select id="dest"></select></label>
+<label>Or enter latitude, longitude<input id="coords" placeholder="40.75, -73.98" maxlength="48"></label>
+<label><input type="checkbox" id="online"> Load Earth imagery and street data</label>
+<p>Online mode sends game coordinates to USGS or EOX and OpenStreetMap Overpass. Imagery is archival. Local map coverage varies. The nearest council supplies the simulation.</p>
+<button type="submit" id="depart">Fly there ↗</button> <button type="button" id="cancelTrip">Cancel</button></form></dialog>
+<section><div><small id="source">XUNIA / JETSTREAM</small><h2 id="location"></h2><small id="readout"></small><div id="tele"></div></div>
+<nav><button id="travel">Earth ↗</button><button id="aspectBtn">9:16</button><button id="landBtn">Land</button><button id="nightBtn">Night</button><button id="century">+100 years</button><button id="recenter">Reset</button><button id="atlasBtn">Council</button></nav></section>
+<section><div><small id="quest">SKY RELAY / FOLLOW THE BEACON</small><br><span id="bearing">▲</span><span id="routeText"></span><div id="credit" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · USGS · <a href="https://maps.eox.at/" target="_blank" rel="noreferrer">Sentinel-2 cloudless by EOX</a> · modified Copernicus data 2016 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></div></div>
+<div id="hint3d">WASD move · Drag to steer · ↑ pull up / ↓ dive · E / Q altitude<br>Shift boost through glass · Z / C roll · F land · M council</div>
+<nav id="touchpad"><button data-key="KeyA">←</button><button data-key="KeyW">↑</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="KeyE">＋</button><button data-key="KeyQ">−</button></nav><nav><button id="boost" data-key="ShiftLeft">BOOST　»</button></nav></section></div>
 <header><button id="enter">Explore in 3D ↗</button><div><b>XUNIA　/　STARFALL EARTH</b><h1>6,600 years of civilization</h1></div><div><small>ELAPSED YEAR</small><br><strong id="year">0</strong> / 6,600</div></header>
 <main><article>
 <section><div><small>POPULATION</small><br><strong id="pop"></strong></div><div><small>CAPITAL · SIM CR</small><br><strong id="cap"></strong></div><div><small>FOOD TRADED</small><br><strong id="trade"></strong></div></section>
