@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 stop(){ echo "$*" >&2; exit 1; }
+if [[ ${1:-} == 6600 ]]; then shift; exec python3 "$PWD/epoch.py" "$@"; fi
 if [[ ${1:-} == cinema ]]; then
   if [[ $(uname -s) == Darwin && ( ${TERM_PROGRAM:-} != iTerm.app || -n ${TMUX:-} ) ]]; then
     app=/Applications/iTerm.app
