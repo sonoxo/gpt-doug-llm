@@ -24,4 +24,17 @@ for(let policy=0;policy<4;policy++){
  assert.equal(states[6600].pop,after.pop);
 }
 assert.equal(totals.size,4);
+const timeline=forecast([origin()],0,0);
+const before=JSON.stringify(timeline[6600]);
+for(let site=0;site<ports.length;site++){
+ const off=drill(timeline,6600,site,Array(6).fill(false));
+ assert.equal(off.start,6590);assert.deepEqual(off.base,off.guarded);
+ for(let i=0;i<6;i++){
+  const flags=Array(6).fill(false);flags[i]=true;
+  const {base,guarded}=drill(timeline,1250,site,flags);
+  assert.ok(guarded.duration<base.duration||guarded.loss<base.loss);
+  assert.ok(Number.isFinite(guarded.unmet));
+ }
+}
+assert.equal(JSON.stringify(timeline[6600]),before);
 `,{assert,console});
