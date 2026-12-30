@@ -11,6 +11,8 @@ from park_globe import PORTS, RINGS
 def build():
     html = Path(__file__).with_name("epoch.html").read_text(encoding="utf-8")
     data = json.dumps([PORTS, RINGS], separators=(",", ":")).replace("<", r"\u003c")
+    code = Path(__file__).with_name("roam.js").read_text(encoding="utf-8")
+    html = html.replace("/*ROAM*/", code)
     return html.replace("/*GEOGRAPHY*/null", data)
 
 
