@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XUNIA Earth — 6,600 years</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1560px;background:#050c14;color:#eef8fc;font:15px system-ui;padding:2.5vw}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{margin-bottom:22px}b,small{font:600 12px monospace;letter-spacing:2px;color:#7fe6d0}h1{font-size:clamp(25px,3vw,45px);margin:4px 0;letter-spacing:-1px}strong{font-size:clamp(23px,3vw,44px);font-weight:450;font-variant-numeric:tabular-nums}main{display:grid;grid-template-columns:3fr 1fr;background:radial-gradient(ellipse at 30% 30%,#113047,#07131e 72%);border:1px solid #264254;border-radius:18px;overflow:hidden}aside{padding:22px;background:#081721cc}article{padding:16px;min-width:0}svg{display:block;width:100%}circle{cursor:pointer}button,select{background:#123044;color:white;padding:11px 15px;border:1px solid #31546a;border-radius:8px;font:inherit;cursor:pointer}button:hover,button:focus{border-color:#87ffe8}#play{background:#82efd4;color:#062731;font-weight:bold;min-width:95px}#year{color:#ffcc85}input{width:100%;accent-color:#86edda;cursor:pointer;margin:15px 0}nav{justify-content:flex-start;margin:18px 0;gap:8px}p,details{color:#aac2d2;line-height:1.55}aside select{width:100%;margin:12px 0}aside div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #203546}details{margin-top:16px}summary{cursor:pointer}#history{height:80px}#event{color:#ffcf91} @media(max-width:850px){main{display:block}aside{padding:14px}small{letter-spacing:1px}}
+</style>
+<header><div><b>XUNIA　/　STARFALL EARTH</b><h1>6,600 years of civilization</h1></div><div><small>ELAPSED YEAR</small><br><strong id="year">0</strong> / 6,600</div></header>
+<main><article>
+<section><div><small>POPULATION</small><br><strong id="pop"></strong></div><div><small>CAPITAL · SIM CR</small><br><strong id="cap"></strong></div><div><small>FOOD TRADED</small><br><strong id="trade"></strong></div></section>
+<svg id="map" viewBox="0 0 900 450" aria-label="Interactive Earth settlements"><defs><pattern width="75" height="75" patternUnits="userSpaceOnUse" id="grid"><path d="M75 0H0V75" fill="none" stroke="#244357"/></pattern></defs><rect width="900" height="450" fill="url(#grid)"/><path id="land" fill="#235060" stroke="#477382" stroke-width=".65"/><g id="arcs"></g><g id="dots"></g></svg>
+<section><small>GLOBAL POPULATION　/　0 — 6,600</small><span>🟢 Fed　🟠 Shortage</span></section>
+<svg id="history" viewBox="0 0 900 80" preserveAspectRatio="none"><path id="trend" stroke="#77e8cf" stroke-width="2" fill="none"/><path id="needle" stroke="#ffcb7e" stroke-width="2"/></svg>
+<input type="range" id="seek" min="0" max="6600" value="0" aria-label="Simulation year">
+</article>
+<aside><small>SETTLEMENT</small><select id="place" aria-label="Settlement"></select><section id="stats" style="display:block"></section>
+<p id="event"></p><small>COUNCIL POLICY</small>
+<select id="policy" aria-label="Council policy"><option>Adaptive</option><option>Food reserves</option><option>Industrial growth</option><option>Open trade</option></select>
+<p>Change policy to recalculate the years ahead. Earlier years stay intact.</p><button id="export">Export history CSV</button></aside></main>
+<nav><button id="play">Pause</button><select id="rate" aria-label="Years per second"><option value="1">1 year / s</option><option value="25">25 years / s</option><option selected value="100">100 years / s</option><option value="500">500 years / s</option></select><button id="step">+1 year</button><button id="jump">+100 years</button><button id="end">Year 6,600</button><button id="reset">Start over</button></nav>
+<details><summary>How this simulation works</summary>Fictional scenario using 17 Starfall ports and Natural Earth coastlines. One annual step per year, with regional crop cycles, periodic disasters, food reserves, a shared trade market, population pressure, innovation and capital depreciation. One food unit feeds one resident for a year. Adaptive councils allocate more labor to food when reserves fall. Lines show transfers, not transport routes. All values are simulated, with no historical calibration, predictions, game save changes or real payments. Export before closing to keep your results.</details>
+<script>
+'use strict';
+const [ports,rings]=/*GEOGRAPHY*/null;
+const limit=6600, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function snapshot(cities,flows,policy){
+ const sum=k=>cities.reduce((n,c)=>n+c[k],0);
+ return {cities,flows,policy,pop:sum('p'),capital:sum('k'),trade:flows.reduce((n,f)=>n+f[2],0)};
+}
+function origin(){
+ return snapshot(ports.map(([,lat],i)=>({p:800+i*43,k:2400,f:420,t:1,h:1,shock:false,labor:.55})),[],0);
+}
+function advance(prev,y,policy){
+ const cities=prev.cities.map(({p,k,f,t,h},i)=>{
+  const shock=(y+53*i)%(131+i*7)<3;
+  const climate=1+.19*Math.sin(y/29+i)+.12*Math.sin(y/107-i*.2);
+  const labor=[clamp(.59-.16*(f/p-.45),.4,.76),.67,.46,.55][policy];
+  const land=(3700+900*Math.cos(i))*Math.sqrt(t);
+  const yieldRate=2.1*climate*(shock?.42:1)*Math.pow(t,.21);
+  const food=.76*f+yieldRate*labor*p/(1+.45*p/land);
+  return {p,k,f:food,t,h,shock,labor,land};
+ });
+ const flows=[];
+ for(const [i,a] of cities.entries()){
+  let supply=Math.max(0,a.f-a.p*(policy===3?1.04:1.27));
+  for(let j=1;j<=cities.length && supply>0;j++){
+   const id=(i+j+y)%cities.length,b=cities[id];
+   const units=Math.floor(Math.min(supply,b.p-b.f,b.k*2));
+   if(units<=0)continue;
+   a.f-=units;b.f+=units;supply-=units;
+   a.k+=units/2;b.k-=units/2;flows.push([i,id,units]);
+  }
+ }
+ for(const a of cities){
+  const {p,k,f,t,labor,land}=a;
+  a.h=Math.min(1,f/p);
+  a.f=Math.min(p*2,Math.max(0,f-p));
+  const output=p*(1-labor)*t*a.h;
+  a.k=k*.963+output;
+  a.t=clamp(t+.00036*(1-labor)*a.h*(1+Math.log1p(k/p))-.00009*t,1,12);
+  a.p=Math.max(10,p*(1+.023*(1-p/land)-.11*(1-a.h)-(a.shock?.018:0)));
+ }
+ return snapshot(cities,flows,policy);
+}
+function forecast(history,start,policy){
+ history.length=start+1;
+ for(let y=start+1;y<=limit;y++)history.push(advance(history[y-1],y,policy));
+ return history;
+}
+// UI
+const el=id=>document.getElementById(id),fmt=v=>Math.round(v).toLocaleString('en-US');
+let data=forecast([origin()],0,0),year=0,playing=true,carry=0,last=performance.now();
+const points=ports.map(([name,lat,lon],i)=>{
+ el('place').add(new Option(name,i));return [450+lon*2.5,225-lat*2.5];
+});
+el('land').setAttribute('d',rings.map(r=>'M'+r.map(([x,y])=>[450+x/40,225-y/40].map(n=>n.toFixed(1)).join(',')).join('L')+'Z').join(''));
+function chart(){
+ const peak=data.reduce((n,x)=>Math.max(n,x.pop),1);
+ el('trend').setAttribute('d',data.map((x,i)=>(i?'L':'M')+(900*i/limit).toFixed(2)+','+(77-74*x.pop/peak).toFixed(1)).join(''));
+}
+function draw(){
+ const s=data[year],id=+el('place').value,c=s.cities[id];
+ el('year').textContent=fmt(year);el('seek').value=year;
+ el('play').textContent=playing?'Pause':year===limit?'Replay':'Play';
+ el('pop').textContent=fmt(s.pop);el('cap').textContent=fmt(s.capital);el('trade').textContent=fmt(s.trade);
+ el('policy').disabled=year===limit;el('policy').selectedIndex=data[Math.min(limit,year+1)].policy;
+ el('needle').setAttribute('d','M'+900*year/limit+' 0v80');
+ el('arcs').innerHTML=s.flows.map(([a,b,n])=>'<path d="M'+points[a]+' Q'+[(points[a][0]+points[b][0])/2,Math.min(points[a][1],points[b][1])-45]+' '+points[b]+'" fill="none" stroke="#ffd392" opacity=".7" stroke-width="'+Math.min(4,1+n/200)+'"/>').join('');
+ el('dots').innerHTML=s.cities.map((a,i)=>'<circle data-i="'+i+'" cx="'+points[i][0]+'" cy="'+points[i][1]+'" r="'+(4+Math.sqrt(a.p)/19)+'" fill="'+(a.h<.999?'#ff9d59':'#75f5d4')+'" stroke="'+(i===id?'white':'#113644')+'" stroke-width="'+(i===id?3:1)+'"><title>'+ports[i][0]+' · '+fmt(a.p)+'</title></circle>').join('');
+ el('stats').innerHTML=Object.entries({'Population':fmt(c.p),'Food reserves':fmt(c.f),'Demand met':(c.h*100).toFixed(1)+'%','Farm labor':fmt(c.labor*100)+'%','Capital':fmt(c.k)+' cr','Technology':c.t.toFixed(2)}).map(([k,v])=>'<div>'+k+'<span>'+v+'</span></div>').join('');
+ el('event').textContent=(c.shock?'Crop disaster':c.h<.999?'Food shortage':'Demand covered')+' · '+s.flows.length+' global trades';
+}
+function move(y,active=false){year=clamp(y,0,limit);playing=active&&year<limit;carry=0;draw()}
+el('map').onpointerdown=e=>{if(e.target.dataset.i!==undefined){el('place').value=e.target.dataset.i;move(year)}};
+el('place').onchange=()=>move(year);
+el('seek').oninput=e=>move(+e.target.value);
+el('play').onclick=()=>move(year===limit?0:year,!playing);
+el('step').onclick=()=>move(year+1);
+el('jump').onclick=()=>move(year+100);
+el('end').onclick=()=>move(limit);
+el('reset').onclick=()=>{forecast(data,0,0);chart();move(0)};
+el('policy').onchange=e=>{const start=year===limit?0:year;forecast(data,start,e.target.selectedIndex);chart();move(start)};
+el('export').onclick=()=>{
+ const rows=['year,policy,people,capital_sim_cr,food_traded'];
+ data.forEach((s,y)=>rows.push([y,el('policy').options[s.policy].text,fmtRaw(s.pop),fmtRaw(s.capital),s.trade].join(',')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='XUNIA-6600.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+function fmtRaw(n){return n.toFixed(2)}
+chart();draw();
+setInterval(()=>{
+ const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
+ if(!playing||document.hidden)return;
+ carry+=dt*Number(el('rate').value);
+ if(carry>=1){year=Math.min(limit,year+Math.floor(carry));carry%=1;if(year===limit)playing=false;draw()}
+},60);
+</script></html>
