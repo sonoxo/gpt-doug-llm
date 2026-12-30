@@ -2,6 +2,13 @@
 <title>XUNIA Earth — 6,600 years</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1560px;background:#050c14;color:#eef8fc;font:15px system-ui;padding:2.5vw}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{margin-bottom:22px}b,small{font:600 12px monospace;letter-spacing:2px;color:#7fe6d0}h1{font-size:clamp(25px,3vw,45px);margin:4px 0;letter-spacing:-1px}strong{font-size:clamp(23px,3vw,44px);font-weight:450;font-variant-numeric:tabular-nums}main{display:grid;grid-template-columns:3fr 1fr;background:radial-gradient(ellipse at 30% 30%,#113047,#07131e 72%);border:1px solid #264254;border-radius:18px;overflow:hidden}aside{padding:22px;background:#081721cc}article{padding:16px;min-width:0}svg{display:block;width:100%}circle{cursor:pointer}button,select{background:#123044;color:white;padding:11px 15px;border:1px solid #31546a;border-radius:8px;font:inherit;cursor:pointer}button:hover,button:focus{border-color:#87ffe8}#play{background:#82efd4;color:#062731;font-weight:bold;min-width:95px}#year{color:#ffcc85}input{width:100%;accent-color:#86edda;cursor:pointer;margin:15px 0}nav{justify-content:flex-start;margin:18px 0;gap:8px}p,details{color:#aac2d2;line-height:1.55}aside select{width:100%;margin:12px 0}aside div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #203546}details{margin-top:16px}summary{cursor:pointer}#history{height:80px}#event{color:#ffcf91} @media(max-width:850px){main{display:block}aside{padding:14px}small{letter-spacing:1px}}
+
+#drill{border:1px solid #355b76;background:linear-gradient(120deg,#0b2035,#0b1521);padding:19px;border-radius:16px;margin:15px 0}
+#drill label{display:flex;align-items:center;gap:8px;font-size:14px}
+#drill input{width:17px;height:17px;margin:0}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin:18px 0}
+#result{color:#a1f4de;line-height:1.6}
+#exercise{background:#ffce89;color:#14202d;font-weight:bold}
 </style>
 <header><div><b>XUNIA　/　STARFALL EARTH</b><h1>6,600 years of civilization</h1></div><div><small>ELAPSED YEAR</small><br><strong id="year">0</strong> / 6,600</div></header>
 <main><article>
@@ -15,7 +22,19 @@
 <p id="event"></p><small>COUNCIL POLICY</small>
 <select id="policy" aria-label="Council policy"><option>Adaptive</option><option>Food reserves</option><option>Industrial growth</option><option>Open trade</option></select>
 <p>Change policy to recalculate the years ahead. Earlier years stay intact.</p><button id="export">Export history CSV</button></aside></main>
-<nav><button id="play">Pause</button><select id="rate" aria-label="Years per second"><option value="1">1 year / s</option><option value="25">25 years / s</option><option selected value="100">100 years / s</option><option value="500">500 years / s</option></select><button id="step">+1 year</button><button id="jump">+100 years</button><button id="end">Year 6,600</button><button id="reset">Start over</button></nav>
+<nav><button onclick="move(year);el('drill').scrollIntoView()">Countershift ↓</button><button id="play">Pause</button><select id="rate" aria-label="Years per second"><option value="1">1 year / s</option><option value="25">25 years / s</option><option selected value="100">100 years / s</option><option value="500">500 years / s</option></select><button id="step">+1 year</button><button id="jump">+100 years</button><button id="end">Year 6,600</button><button id="reset">Start over</button></nav>
+<div id="drill">
+<section><small>COUNTERSHIFT　 /　 OFFLINE EXERCISE</small><button id="exercise">Run disruption drill</button></section>
+<p>Test a regional service outage at the selected settlement. Compare 10 years with and without safeguards, starting at the displayed year or year 6,590 if later. Your timeline stays unchanged.</p>
+<div id="choices">
+<label><input type="checkbox" checked>Rapid alert response</label>
+<label><input type="checkbox" checked>Scoped machine identities</label>
+<label><input type="checkbox" checked>Verified software</label>
+<label><input type="checkbox" checked>Human approval for AI</label>
+<label><input type="checkbox" checked>Access reviews &amp; MFA</label>
+<label><input type="checkbox" checked>Tested recovery</label>
+</div><output id="result" aria-live="polite"></output>
+<details><summary>Exercise assumptions</summary>Illustrative values only. An outage reduces food production and industrial output by 65% for five years. Rapid alerts shorten disruption by one year and tested recovery by two. Machine identity, software integrity, AI oversight and access controls reduce the loss by 10, 15, 8 and 12 percentage points respectively. These are game rules with no measured effectiveness implied. The baseline uses the same council policy and crop cycle.</details></div>
 <details><summary>How this simulation works</summary>Fictional scenario using 17 Starfall ports and Natural Earth coastlines. One annual step per year, with regional crop cycles, periodic disasters, food reserves, a shared trade market, population pressure, innovation and capital depreciation. One food unit feeds one resident for a year. Adaptive councils allocate more labor to food when reserves fall. Lines show transfers, not transport routes. All values are simulated, with no historical calibration, predictions, game save changes or real payments. Export before closing to keep your results.</details>
 <script>
 'use strict';
@@ -28,15 +47,16 @@ function snapshot(cities,flows,policy){
 function origin(){
  return snapshot(ports.map(([,lat],i)=>({p:800+i*43,k:2400,f:420,t:1,h:1,shock:false,labor:.55})),[],0);
 }
-function advance(prev,y,policy){
+function advance(prev,y,policy,incident=null){
  const cities=prev.cities.map(({p,k,f,t,h},i)=>{
   const shock=(y+53*i)%(131+i*7)<3;
   const climate=1+.19*Math.sin(y/29+i)+.12*Math.sin(y/107-i*.2);
   const labor=[clamp(.59-.16*(f/p-.45),.4,.76),.67,.46,.55][policy];
   const land=(3700+900*Math.cos(i))*Math.sqrt(t);
   const yieldRate=2.1*climate*(shock?.42:1)*Math.pow(t,.21);
-  const food=.76*f+yieldRate*labor*p/(1+.45*p/land);
-  return {p,k,f:food,t,h,shock,labor,land};
+  const service=incident?.site===i?1-incident.loss:1;
+  const food=.76*f+service*yieldRate*labor*p/(1+.45*p/land);
+  return {p,k,f:food,t,h,shock,labor,land,service};
  });
  const flows=[];
  for(const [i,a] of cities.entries()){
@@ -53,7 +73,7 @@ function advance(prev,y,policy){
   const {p,k,f,t,labor,land}=a;
   a.h=Math.min(1,f/p);
   a.f=Math.min(p*2,Math.max(0,f-p));
-  const output=p*(1-labor)*t*a.h;
+  const output=a.service*p*(1-labor)*t*a.h;
   a.k=k*.963+output;
   a.t=clamp(t+.00036*(1-labor)*a.h*(1+Math.log1p(k/p))-.00009*t,1,12);
   a.p=Math.max(10,p*(1+.023*(1-p/land)-.11*(1-a.h)-(a.shock?.018:0)));
@@ -64,6 +84,19 @@ function forecast(history,start,policy){
  history.length=start+1;
  for(let y=start+1;y<=limit;y++)history.push(advance(history[y-1],y,policy));
  return history;
+}
+function drill(states,year,site,flags){
+ const start=Math.min(year,limit-10);
+ function trial([alert,identity,software,approval,access,recovery]){
+  const duration=5-alert-2*recovery,loss=.65-.1*identity-.15*software-.08*approval-.12*access;
+  let state=states[start],unmet=0;
+  for(let n=1;n<=10;n++){
+   state=advance(state,start+n,states[start+n].policy,n<=duration?{site,loss}:null);
+   unmet+=state.cities.reduce((total,c)=>total+c.p*(1-c.h),0);
+  }
+  return {duration,loss,unmet,capital:state.capital,pop:state.pop};
+ }
+ return {start,base:trial(Array(6).fill(false)),guarded:trial(flags)};
 }
 // UI
 const el=id=>document.getElementById(id),fmt=v=>Math.round(v).toLocaleString('en-US');
@@ -88,7 +121,7 @@ function draw(){
  el('stats').innerHTML=Object.entries({'Population':fmt(c.p),'Food reserves':fmt(c.f),'Demand met':(c.h*100).toFixed(1)+'%','Farm labor':fmt(c.labor*100)+'%','Capital':fmt(c.k)+' cr','Technology':c.t.toFixed(2)}).map(([k,v])=>'<div>'+k+'<span>'+v+'</span></div>').join('');
  el('event').textContent=(c.shock?'Crop disaster':c.h<.999?'Food shortage':'Demand covered')+' · '+s.flows.length+' global trades';
 }
-function move(y,active=false){year=clamp(y,0,limit);playing=active&&year<limit;carry=0;draw()}
+function move(y,active=false){el("result").textContent="";year=clamp(y,0,limit);playing=active&&year<limit;carry=0;draw()}
 el('map').onpointerdown=e=>{if(e.target.dataset.i!==undefined){el('place').value=e.target.dataset.i;move(year)}};
 el('place').onchange=()=>move(year);
 el('seek').oninput=e=>move(+e.target.value);
@@ -104,6 +137,14 @@ el('export').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='XUNIA-6600.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 };
 function fmtRaw(n){return n.toFixed(2)}
+el('exercise').onclick=()=>{
+ move(year);
+ const id=+el('place').value;
+ const flags=Array.from(document.querySelectorAll('#choices input'),box=>box.checked);
+ const {start,base,guarded}=drill(data,year,id,flags);
+ el('result').textContent=ports[id][0]+' • Years '+start+'–'+(start+10)+' • Scenario only • Baseline → selected safeguards: outage '+base.duration+' → '+guarded.duration+' years · output loss '+fmt(base.loss*100)+'% → '+fmt(guarded.loss*100)+'% · global unmet food (person-years) '+fmt(base.unmet)+' → '+fmt(guarded.unmet)+' · ending capital '+fmt(base.capital)+' → '+fmt(guarded.capital)+' sim cr';
+};
+el('choices').onchange=()=>el('result').textContent='';
 chart();draw();
 setInterval(()=>{
  const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
