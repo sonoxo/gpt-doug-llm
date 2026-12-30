@@ -9,8 +9,34 @@
 #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin:18px 0}
 #result{color:#a1f4de;line-height:1.6}
 #exercise{background:#ffce89;color:#14202d;font-weight:bold}
+
+body.immersed{overflow:hidden}
+#roam{position:fixed;inset:0;background:#071321;z-index:10;color:white;text-shadow:0 2px 6px #0a1828}
+#roam canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#roam section{position:absolute;left:3%;right:3%;pointer-events:none}
+#roam section:first-of-type{top:4%;align-items:start}
+#roam section:last-of-type{bottom:4%}
+#roam nav{margin:0;pointer-events:auto}
+#roam button{background:#091827db;border:1px solid #ffffff52;border-radius:24px;padding:10px 16px;touch-action:none;user-select:none}
+#roam button:hover,#roam #atlasBtn{background:#ffda90;color:#102030}
+#roam small{color:#fff5dd;letter-spacing:2px;font-size:11px}
+#roam h2{margin:4px 0;font-weight:550;letter-spacing:-1px;font-size:clamp(24px,3vw,48px)}
+#roam:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#08244380,transparent 24%,transparent 72%,#00101dc9);z-index:0}
+#roam section{z-index:1}
+#bearing{display:inline-block;color:#ffd687;margin-right:12px;font-size:22px}
+#routeText{font-weight:600}
+#touchpad{display:none}
+#enter{background:#a2f3dc;color:#062333}
+@media(pointer:coarse),(max-width:800px){#touchpad{display:flex}#roam button{font-size:12px;padding:8px 11px}#hint3d{display:none}}
 </style>
-<header><div><b>XUNIA　/　STARFALL EARTH</b><h1>6,600 years of civilization</h1></div><div><small>ELAPSED YEAR</small><br><strong id="year">0</strong> / 6,600</div></header>
+<div id="roam" hidden>
+<canvas id="viewport"></canvas>
+<section><div><small>XUNIA　 /　 SIMULATED CITY</small><h2 id="location"></h2><small id="readout"></small></div>
+<nav><button id="landBtn">Land</button><button id="nightBtn">Night</button><button id="century">+100 years</button><button id="recenter">Reset view</button><button id="atlasBtn">Map &amp; council</button></nav></section>
+<section><div><small>FOLLOW THE GOLD BEACON</small><br><span id="bearing">▲</span><span id="routeText"></span></div>
+<div id="hint3d">WASD move　·　Drag to look　·　E / Q altitude　·　Shift boost　·　F land　·　M map</div>
+<nav id="touchpad"><button data-key="KeyA">←</button><button data-key="KeyW">↑</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="KeyE">＋</button><button data-key="KeyQ">−</button></nav></section></div>
+<header><button id="enter">Explore in 3D ↗</button><div><b>XUNIA　/　STARFALL EARTH</b><h1>6,600 years of civilization</h1></div><div><small>ELAPSED YEAR</small><br><strong id="year">0</strong> / 6,600</div></header>
 <main><article>
 <section><div><small>POPULATION</small><br><strong id="pop"></strong></div><div><small>CAPITAL · SIM CR</small><br><strong id="cap"></strong></div><div><small>FOOD TRADED</small><br><strong id="trade"></strong></div></section>
 <svg id="map" viewBox="0 0 900 450" aria-label="Interactive Earth settlements"><defs><pattern width="75" height="75" patternUnits="userSpaceOnUse" id="grid"><path d="M75 0H0V75" fill="none" stroke="#244357"/></pattern></defs><rect width="900" height="450" fill="url(#grid)"/><path id="land" fill="#235060" stroke="#477382" stroke-width=".65"/><g id="arcs"></g><g id="dots"></g></svg>
@@ -152,4 +178,4 @@ setInterval(()=>{
  carry+=dt*Number(el('rate').value);
  if(carry>=1){year=Math.min(limit,year+Math.floor(carry));carry%=1;if(year===limit)playing=false;draw()}
 },60);
-</script></html>
+</script><script>/*ROAM*/</script></html>
