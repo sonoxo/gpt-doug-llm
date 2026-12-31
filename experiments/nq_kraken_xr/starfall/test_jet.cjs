@@ -31,3 +31,15 @@ assert.ok(team.some(a=>a.trust>0)&&team.every(a=>a.food>=0&&a.cash>=0));
 assert.ok(J.velocity(60,1,0,-1,.05)>J.velocity(60,1,0,1,.05));
 assert.ok(J.velocity(60,1,1,0,.05)>J.velocity(60,1,0,0,.05));
 console.log('Jetstream navigation, geometry, agents, momentum and DOM passed');
+// Exercise the actual Terrarium sampler at pixel centres and between pixels.
+const sampler=script.slice(script.indexOf(' function ground('),script.indexOf(' function terrain('));
+const pixels=new Uint8ClampedArray(768*768*4);
+for(const [i,h] of [[0,10],[1,20],[768,30],[769,40]]) pixels.set([128,h,128,255],4*i);
+const sample=vm.runInNewContext(sampler+';ground',{dem:{x:0,z:0,scale:1,data:pixels}});
+near(sample(.5,.5),10.5);
+near(sample(1,1),25.5);
+near(sample(-4,0),0);
+const richmond=J.tiles([37.54,-77.44],15);
+assert.equal(richmond.col+1,9335);
+assert.equal(richmond.row+1,12692);
+console.log('Richmond grid and terrain interpolation passed');
