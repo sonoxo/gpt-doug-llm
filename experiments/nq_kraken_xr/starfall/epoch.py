@@ -19,7 +19,12 @@ def build():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--no-open", action="store_true")
+    cli.add_argument("--richmond", action="store_true", help="Start local map server and request Richmond imagery, elevation and streets")
     args = cli.parse_args()
+    if args.richmond:
+        from relief import run
+        run(build())
+        raise SystemExit
     folder = Path.home()/".local/share/starfall-park"
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     output = folder/"XUNIA-6600.html"
