@@ -1,0 +1,54 @@
+{
+  "objects": {
+    "xunia::cosmos": {
+      "object_id": "xunia::cosmos",
+      "links": [
+        "governs::zyra",
+        "model::shoggoth-moe-base"
+      ],
+      "provenance": {
+        "model": "shoggoth-moe-base"
+      },
+      "output": "[local-sim:shoggoth-moe-base] synthesized::cosmos"
+    },
+    "xunia::greenhouse": {
+      "object_id": "xunia::greenhouse",
+      "links": [
+        "governs::zyra",
+        "model::kimi-k3.1-pro"
+      ],
+      "provenance": {
+        "model": "kimi-k3.1-pro"
+      },
+      "output": "[local-sim:kimi-k3.1-pro] synthesized::greenhouse"
+    },
+    "xunia::atlas": {
+      "object_id": "xunia::atlas",
+      "links": [
+        "governs::zyra",
+        "model::mistral-5-flash"
+      ],
+      "provenance": {
+        "model": "mistral-5-flash"
+      },
+      "output": "[local-sim:mistral-5-flash] synthesized::atlas"
+    }
+  },
+  "evidence": [
+    {
+      "ts": 1798850303.866841,
+      "id": "xunia::cosmos",
+      "reason": "Zyra verified"
+    },
+    {
+      "ts": 1798850303.8670158,
+      "id": "xunia::greenhouse",
+      "reason": "Zyra verified"
+    },
+    {
+      "ts": 1798850303.867139,
+      "id": "xunia::atlas",
+      "reason": "Zyra verified"
+    }
+  ]
+}
