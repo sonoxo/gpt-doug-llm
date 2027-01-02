@@ -1,0 +1,7 @@
+services:
+  shoggoth-core:
+    image: vllm/vllm-openai:latest
+    ports: ["8000:8000"]
+  swarm-workers:
+    image: lmsysorg/sglang:latest
+    ports: ["8002:8002"]

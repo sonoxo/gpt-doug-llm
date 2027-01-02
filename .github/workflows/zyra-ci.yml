@@ -1,0 +1,8 @@
+name: Zyra CI
+on: [push]
+jobs:
+ verify:
+  runs-on: ubuntu-latest
+  steps:
+   - uses: actions/checkout@v4
+   - run: PYTHONPATH=. python3 xunia_stack/hive/orchestrator.py
