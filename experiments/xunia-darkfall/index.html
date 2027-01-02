@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>XUNIA // DARK FALL // 二〇二七</title>
+<meta name="description" content="Drive and fly through a rainy cyberpunk megacity, past neon towers and giant holograms. Playable in your browser on desktop and mobile.">
+<meta name="theme-color" content="#050408">
+<link rel="canonical" href="index.html">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neon Drift">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="XUNIA // DARK FALL // 二〇二七">
+<meta property="og:title" content="XUNIA // DARK FALL // 二〇二七">
+<meta property="og:description" content="Drive and fly through a rainy cyberpunk megacity, past neon towers and giant holograms. Playable in your browser on desktop and mobile.">
+<meta property="og:url" content="https://neon-drift-2055.pages.dev/">
+<meta property="og:image" content="https://neon-drift-2055.pages.dev/media/og.jpg?v=d338f1e8cc">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The XUNIA // DARK FALL // 二〇二七 title above a red flying car heading toward a giant green dragon hologram over a neon city at night.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@skirano">
+<meta name="twitter:title" content="XUNIA // DARK FALL // 二〇二七">
+<meta name="twitter:description" content="Drive and fly through a rainy cyberpunk megacity, past neon towers and giant holograms. Playable in your browser on desktop and mobile.">
+<meta name="twitter:image" content="https://neon-drift-2055.pages.dev/media/og.jpg?v=d338f1e8cc">
+<meta name="twitter:image:alt" content="The XUNIA // DARK FALL // 二〇二七 title above a red flying car heading toward a giant green dragon hologram over a neon city at night.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 60%,#1a0b24,#050408 70%);color:#e8e6f0;font-family:"Hiragino Sans","Helvetica Neue",system-ui,sans-serif;transition:opacity 1s;z-index:100}
+#boot.done{opacity:0;pointer-events:none}
+#boot h1{margin:0;font-weight:200;letter-spacing:.5em;font-size:clamp(22px,4vw,44px);margin-right:-.5em}
+#boot h1 b{font-weight:800;color:#ff3d7f;text-shadow:0 0 24px #ff3d7f}
+#boot .jp{letter-spacing:.8em;color:#6fdcff;font-size:13px;opacity:.8}
+#boot .track{width:min(320px,60vw);height:2px;background:#ffffff18}
+#boot-bar{height:100%;width:2%;background:linear-gradient(90deg,#ff3d7f,#6fdcff);transition:width .3s}
+#boot-msg{font:12px ui-monospace,monospace;color:#8d8aa0;letter-spacing:.1em}
+#boot.error #boot-msg{color:#ff6070}
+#boot.error{z-index:100000}
+#boot.error .track{display:none}
+#boot-msg{max-width:min(640px,86vw);text-align:center;line-height:1.6;overflow-wrap:anywhere}
+#boot-help{max-width:min(480px,86vw);text-align:center;color:#c9c6d8;font-size:15px;line-height:1.6}
+#boot-help p{margin:0 0 12px}
+#boot-help code{font:13px ui-monospace,monospace;color:#6fdcff;background:#6fdcff14;padding:2px 6px;border-radius:4px;user-select:all}
+#boot-help button{margin-top:10px;font:inherit;font-size:14px;letter-spacing:.08em;color:#fff;background:#ff3d7f22;border:1px solid #ff3d7f;padding:9px 26px;cursor:pointer}
+#boot-help button:hover,#boot-help button:focus-visible{background:#ff3d7f55;outline:none}
+/* touch mode only (class set by web/gate.html and src/modules/_game/touch.js) */
+html.g-touch,html.g-touch body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.g-touch #game{width:100%;height:100%;touch-action:none}
+html.g-touch #game,html.g-touch #boot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.g-touch #boot{box-sizing:border-box;gap:16px;text-align:center;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+html.g-touch #boot h1{--ls:.42em;font-size:clamp(20px,7vw,32px);line-height:1.15;letter-spacing:var(--ls);margin-right:calc(var(--ls) * -1);white-space:nowrap}
+html.g-touch #boot .jp{font-size:12px;line-height:1.2;letter-spacing:.7em;margin:-4px -.7em 8px 0;white-space:nowrap}
+html.g-touch #boot .track{flex:none;width:min(280px,64vw)}
+html.g-touch #boot-msg{max-width:min(420px,100%);min-height:1.6em}
+html.g-touch #boot.error{overflow-y:auto;overscroll-behavior:contain}
+html.g-touch #boot.error>:first-child{margin-top:auto}
+html.g-touch #boot.error>:last-child{margin-bottom:auto}
+html.g-touch #boot-help{max-width:min(440px,100%);-webkit-user-select:text;user-select:text}
+html.g-touch #boot-help button{min-height:48px;min-width:160px;font-size:15px;touch-action:manipulation}
+@media (min-width:700px) and (min-height:600px){
+html.g-touch #boot{gap:20px}
+html.g-touch #boot h1{--ls:.5em;font-size:clamp(30px,4.4vw,44px)}
+html.g-touch #boot .jp{font-size:14px;letter-spacing:.8em;margin-right:-.8em}
+html.g-touch #boot .track{width:320px}
+}
+@media (orientation:landscape) and (max-height:540px){
+html.g-touch #boot{gap:14px}
+html.g-touch #boot h1{font-size:clamp(22px,7.4vh,30px)}
+html.g-touch #boot .jp{margin-bottom:4px}
+html.g-touch #boot.error{gap:10px}
+html.g-touch #boot.error .jp{display:none}
+html.g-touch #boot-help{font-size:14px;line-height:1.5}
+html.g-touch #boot-help p{margin-bottom:8px}
+html.g-touch #boot-help button{margin-top:4px;min-height:44px}
+}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="boot"><h1>NEON <b>DRIFT</b></h1><div class="jp">DARK FALL // 二〇二七</div><div class="track"><div id="boot-bar"></div></div><div id="boot-msg">Loading</div></div>
+<script>
+/* Launch screen: phones and tablets see the trailer and a Play button, everything else loads the game. */
+(function () {
+  var loaded = false;
+  function loadGame(onError) {
+    if (loaded) return;
+    loaded = true;
+    // A parser-inserted module keeps the same deferred timing as a static <script type="module"> tag.
+    if (document.readyState === 'loading') {
+      try { document.write('<script type="module" src="game.js"><\/script>'); } catch (e) {}
+      if (document.querySelector('script[type="module"][src="/game.js"]')) return;
+    }
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = '/game.js';
+    if (onError) s.onerror = onError;
+    (document.body || document.documentElement).appendChild(s);
+  }
+
+  // Same rules as isMobileDevice() in src/core/device.js; tools/gate.test.mjs checks that they agree.
+  function isMobileDevice() {
+    try {
+      var nav = navigator;
+      if (!nav) return false;
+      var ua = String(nav.userAgent || '');
+      if (/HeadlessChrome/i.test(ua) || /Windows NT|Win64|Win32|CrOS/i.test(ua)) return false;
+      if (/iPhone|iPad|iPod|Android|IEMobile|Silk\/|Kindle|OpenHarmony|HarmonyOS|Twitter for i|Mobi|Tablet/i.test(ua)) return true;
+      var h = nav.userAgentData;
+      if (h && (h.mobile || /^(Android|iOS)$/i.test(h.platform || ''))) return true;
+      // iPadOS sends a Mac user agent. Touchscreen Macs exist too, so also require an iOS-only feature.
+      // navigator.standalone is no proof here: macOS Safari exposes it too.
+      if (/Macintosh|Mac OS X/i.test(ua) && (+nav.maxTouchPoints || 0) > 1 && !h && !/Chrome\/|Firefox\//.test(ua)) {
+        var css = window.CSS;
+        return !!(css && css.supports && css.supports('-webkit-touch-callout', 'none'));
+      }
+    } catch (e) {}
+    return false;
+  }
+  function flag(q, k) { return q.has(k) ? q.get(k) !== '0' : null; }
+  function isMobile(q) { var f = flag(q, 'mobile'); return f === null ? isMobileDevice() : f; }
+
+  function shouldGate(q) {
+    if (q.has('shot') || q.has('preview') || q.get('play') === '1') return false;
+    if (q.get('gate') === '1') return true;
+    // ?mobile=1 and ?mobile=tablet also select the game's mobile rendering, so any ?play skips this screen.
+    if (q.has('mobile')) return flag(q, 'mobile') && !q.has('play');
+    return isMobileDevice();
+  }
+
+  // Apply the touch styles of index.html before game.js arrives. src/modules/_game/touch.js owns the class afterwards.
+  function markTouch(q, gated) {
+    try {
+      var on = flag(q, 'touch');
+      if (on === null) {
+        on = isMobile(q);
+        if (!on && gated) on = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+      }
+      if (on) document.documentElement.classList.add('g-touch');
+    } catch (e) {}
+  }
+
+  var q = null, gate = false;
+  try { q = new URLSearchParams(location.search); gate = shouldGate(q) === true; } catch (e) { gate = false; q = null; }
+  if (!gate) {
+    loadGame();
+    try { if (q && !q.has('shot') && !q.has('preview')) markTouch(q, false); } catch (e) {}
+    return;
+  }
+
+  // ---------- helpers for the Play tap. They live here so pending promises never hold on to the trailer.
+  function noop() {}
+  function quiet(p) { if (p && typeof p.catch === 'function') p.catch(noop); }
+  function lockLandscape() {
+    try {
+      var o = window.screen && screen.orientation;
+      if (o && typeof o.lock === 'function') quiet(o.lock('landscape'));
+    } catch (e) {}
+  }
+  // Android only: go full screen and turn to landscape when the browser allows it.
+  function immersive() {
+    try {
+      var h = navigator.userAgentData;
+      if (!/Android/i.test(navigator.userAgent || '') && !(h && /^Android$/i.test(h.platform || ''))) return;
+      var el = document.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      var already = document.fullscreenElement || document.webkitFullscreenElement ||
+        (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches);
+      if (already || typeof req !== 'function' || document.fullscreenEnabled === false) { lockLandscape(); return; }
+      var p = req.call(el, { navigationUI: 'hide' });
+      if (p && typeof p.then === 'function') p.then(lockLandscape, lockLandscape);
+      else lockLandscape();
+    } catch (e) { lockLandscape(); }
+  }
+  // Home screen apps and in-app browsers may have no reload button, so a failed boot always gets one.
+  function offerRetry(text) {
+    var boot = document.getElementById('boot');
+    if (!boot || !boot.classList.contains('error') || boot.querySelector('button,a')) return;
+    var box = document.getElementById('boot-help');
+    if (!box) { box = document.createElement('div'); box.id = 'boot-help'; boot.appendChild(box); }
+    if (text) { var p = document.createElement('p'); p.textContent = text; box.appendChild(p); }
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again';
+    b.onclick = function () { location.reload(); };
+    box.appendChild(b);
+  }
+  function loadFailed() {
+    var boot = document.getElementById('boot'), msg = document.getElementById('boot-msg');
+    if (!boot || !msg) return;
+    boot.classList.add('error');
+    msg.textContent = "The game couldn't download";
+    offerRetry('Check your connection and try again.');
+  }
+  function showBoot() {
+    var boot = document.getElementById('boot');
+    if (boot) boot.style.visibility = '';
+    try {
+      if (boot && window.MutationObserver) new MutationObserver(function () { offerRetry(''); }).observe(boot, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+    document.documentElement.classList.remove('nd-gated');
+    markTouch(q, true);
+  }
+
+  window.__ndGate = {
+    mobile: q.get('mobile'),
+    loadGame: function () { showBoot(); loadGame(loadFailed); },
+    play: function () { showBoot(); immersive(); loadGame(loadFailed); }
+  };
+  var boot = document.getElementById('boot');
+  if (boot) boot.style.visibility = 'hidden';
+})();
+</script>
+<template id="nd-gate-tpl">
+<style id="nd-gate-css">
+html.nd-gated,html.nd-gated body{background:#050408}
+html.nd-gated #game,html.nd-gated #ui,html.nd-gated #boot{display:none!important}
+#nd-gate{
+  --ink:#eeecf5;--dim:#b9b5c9;--soft:#9a96ad;--hair:rgba(232,230,240,.16);
+  --pink:#ff3d7f;--cyan:#6fdcff;--bg:#050408;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --pad:20px;--gap:clamp(14px,3.2vh,30px);
+  --st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:200;
+  overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:radial-gradient(ellipse 120% 70% at 50% 62%,#1a0b24,#050408 72%) #050408;
+  color:var(--ink);font-family:"Hiragino Sans","Helvetica Neue",system-ui,sans-serif;font-size:16px;line-height:1.5;font-weight:400;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  color-scheme:dark;
+}
+#nd-gate *,#nd-gate *::before,#nd-gate *::after{box-sizing:border-box}
+#nd-gate [hidden]{display:none!important}
+#nd-gate h1,#nd-gate h2,#nd-gate p,#nd-gate figure{margin:0}
+#nd-gate button{font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none;border-radius:0}
+#nd-gate svg{display:block;flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#nd-gate svg .f{fill:currentColor;stroke:none}
+#nd-gate :focus{outline:none}
+#nd-gate :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+#nd-gate .nd-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+#nd-gate .nd-wrap{
+  min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:calc(var(--gap) + var(--st)) var(--sr) calc(8px + var(--sb)) var(--sl);
+}
+#nd-gate .nd-grid{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:stretch}
+
+/* wordmark, same treatment as #boot */
+#nd-gate .nd-brand{text-align:center;padding:0 var(--pad);margin-bottom:var(--gap)}
+#nd-gate .nd-word{--ls:.42em;font-weight:200;letter-spacing:var(--ls);margin-right:calc(var(--ls) * -1);font-size:clamp(21px,7vw,28px);line-height:1.15;white-space:nowrap;color:#e8e6f0}
+#nd-gate .nd-word b{font-weight:800;color:var(--pink);text-shadow:0 0 24px var(--pink)}
+#nd-gate .nd-jp{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;color:var(--cyan);font-size:12px;line-height:1.2;opacity:.85}
+#nd-gate .nd-jp span{letter-spacing:.7em;margin-right:-.7em;white-space:nowrap}
+#nd-gate .nd-jp::before,#nd-gate .nd-jp::after{content:'';width:28px;height:1px;background:currentColor;opacity:.6}
+
+/* player */
+#nd-gate .nd-player{position:relative;width:100%}
+#nd-gate .nd-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+@supports not (aspect-ratio:16/9){#nd-gate .nd-stage{height:0;padding-top:56.25%}}
+#nd-gate .nd-stage video,#nd-gate .nd-stage img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;border:0}
+#nd-gate .nd-stage video{background:#000}
+#nd-gate .nd-stage video::-webkit-media-controls,#nd-gate .nd-stage video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+#nd-gate .nd-poster{transition:opacity .6s ease;pointer-events:none;-webkit-user-select:none;user-select:none}
+#nd-gate .nd-player.nd-live .nd-poster{opacity:0}
+#nd-gate .nd-stage::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+
+#nd-gate .nd-over{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;width:100%;height:100%}
+#nd-gate .nd-player[data-state=loading] .nd-load,
+#nd-gate .nd-player[data-state=starting] .nd-load,
+#nd-gate .nd-player[data-state=blocked] .nd-big,
+#nd-gate .nd-player[data-state=error] .nd-err{display:flex}
+#nd-gate .nd-load{background:rgba(5,4,8,.5);gap:12px;pointer-events:none}
+#nd-gate .nd-load-t{font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;color:#e8e6f0;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+#nd-gate .nd-track{width:min(220px,56%);height:2px;background:rgba(255,255,255,.2);overflow:hidden}
+#nd-gate .nd-track i{display:block;height:100%;width:3%;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .25s linear}
+#nd-gate .nd-big{background:rgba(5,4,8,.38)}
+#nd-gate .nd-big-c{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,6,16,.72);border:1px solid rgba(255,255,255,.7);box-shadow:0 0 0 6px rgba(255,61,127,.18),0 0 28px rgba(255,61,127,.45);transition:transform .2s var(--ease)}
+#nd-gate .nd-big:active .nd-big-c{transform:scale(.94)}
+#nd-gate .nd-big-c svg{width:26px;height:26px;margin-left:4px}
+#nd-gate .nd-big:focus-visible{outline-offset:-4px}
+#nd-gate .nd-big-t{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px #000,0 0 2px #000}
+#nd-gate .nd-err{background:rgba(5,4,8,.78);padding:16px}
+#nd-gate .nd-err-t{font-size:15px;color:#fff}
+#nd-gate .nd-retry{min-height:44px;padding:0 22px;border:1px solid rgba(255,255,255,.5);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+
+#nd-gate .nd-bar{position:relative;display:flex;align-items:center;height:48px;padding:0 8px 0 4px;border-bottom:1px solid var(--hair);background:rgba(255,255,255,.025)}
+#nd-gate .nd-seek{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.1);overflow:hidden}
+#nd-gate .nd-seek i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan));transform-origin:0 50%;transform:scaleX(0)}
+#nd-gate .nd-ctl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:48px;height:48px;padding:0 12px;color:var(--ink);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+#nd-gate .nd-ctl:focus-visible{outline-offset:-4px}
+#nd-gate .nd-ctl:disabled{opacity:.35;cursor:default}
+#nd-gate .nd-time{flex:1;min-width:0;overflow:hidden;font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#nd-gate .nd-sound{color:var(--cyan)}
+#nd-gate .nd-sound[data-on=true]{color:var(--ink)}
+
+/* message + actions */
+#nd-gate .nd-info{padding:var(--gap) var(--pad) 0;text-align:center;width:100%;max-width:440px;margin:0 auto}
+#nd-gate .nd-h{font-size:20px;font-weight:500;line-height:1.3;letter-spacing:.02em;color:#fff;text-wrap:balance}
+/* the confirmation shares the message's cell so nothing moves */
+#nd-gate .nd-msg{display:grid;margin:8px auto 0;max-width:36ch;font-size:15px;line-height:1.5}
+#nd-gate .nd-msg>p{grid-area:1/1;text-wrap:balance;transition:opacity .25s}
+#nd-gate .nd-p{color:var(--dim)}
+#nd-gate .nd-line{display:block;color:var(--soft);font-size:.92em;margin-top:2px}
+#nd-gate .nd-status{color:var(--cyan);align-self:center}
+#nd-gate .nd-msg.nd-said .nd-p{opacity:0}
+#nd-gate .nd-actions{display:flex;flex-direction:column;gap:10px;margin-top:clamp(14px,2.6vh,24px)}
+#nd-gate .nd-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,transform .15s var(--ease)}
+#nd-gate .nd-btn:active{transform:scale(.985)}
+#nd-gate .nd-primary{background:linear-gradient(180deg,rgba(255,61,127,.5),rgba(255,61,127,.3));color:#fff;border:1px solid var(--pink);box-shadow:0 0 26px rgba(255,61,127,.32),inset 0 0 18px rgba(255,61,127,.28);text-shadow:0 1px 2px rgba(40,0,16,.5)}
+#nd-gate .nd-primary:active{background:linear-gradient(180deg,rgba(255,61,127,.65),rgba(255,61,127,.45))}
+#nd-gate .nd-secondary{background:rgba(255,255,255,.04);color:var(--ink);border:1px solid rgba(232,230,240,.3);font-weight:500}
+#nd-gate .nd-secondary:active{background:rgba(255,255,255,.1)}
+#nd-gate .nd-btn.nd-done{background:rgba(111,220,255,.12);border-color:var(--cyan);color:var(--cyan);box-shadow:none;text-shadow:none}
+#nd-gate .nd-btn.nd-play{font-size:16px;letter-spacing:.2em}
+#nd-gate .nd-btn.nd-play span{margin-right:-.2em}
+#nd-gate .nd-play svg{width:20px;height:20px}
+@media (hover:hover){
+  #nd-gate .nd-primary:hover{background:linear-gradient(180deg,rgba(255,61,127,.62),rgba(255,61,127,.42))}
+  #nd-gate .nd-secondary:hover{background:rgba(255,255,255,.09)}
+  #nd-gate .nd-btn.nd-done:hover{background:rgba(111,220,255,.16)}
+  #nd-gate .nd-link:hover,#nd-gate .nd-try:hover{color:#fff}
+  #nd-gate .nd-link.nd-done:hover{color:var(--cyan)}
+}
+
+#nd-gate .nd-manual{margin-top:12px;text-align:left}
+#nd-gate .nd-manual label{display:block;font-size:14px;line-height:1.45;color:var(--dim);margin-bottom:8px;text-align:center;text-wrap:balance}
+#nd-gate .nd-manual input{display:block;width:100%;height:48px;padding:0 12px;font:16px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan);background:rgba(111,220,255,.08);border:1px solid rgba(111,220,255,.6);border-radius:0;-webkit-user-select:all;user-select:all;-webkit-appearance:none;appearance:none}
+#nd-gate .nd-manual input:focus-visible{outline:none;border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+
+#nd-gate .nd-more{margin-top:clamp(6px,1.6vh,16px);font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:8px}
+#nd-gate .nd-more:empty{display:none}
+#nd-gate .nd-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 12px;color:var(--dim);font-size:13px;font-weight:500;letter-spacing:.06em;white-space:nowrap;transition:color .2s}
+#nd-gate .nd-link svg{width:16px;height:16px}
+#nd-gate .nd-link:active{color:#fff}
+#nd-gate .nd-link.nd-done{color:var(--cyan)}
+#nd-gate .nd-try{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px;color:var(--dim);text-decoration:underline;text-decoration-color:rgba(232,230,240,.4);text-underline-offset:4px}
+
+@media (max-width:350px){
+  #nd-gate{--pad:16px}
+  #nd-gate .nd-ctl{padding:0 8px;letter-spacing:.06em;font-size:11px}
+  #nd-gate .nd-bar{padding:0 4px 0 0}
+  #nd-gate .nd-dur{display:none}
+  #nd-gate .nd-link{padding:0 8px}
+}
+/* short portrait (small phones, in-app browsers) */
+@media (max-height:700px) and (orientation:portrait){
+  #nd-gate{--gap:14px}
+  #nd-gate .nd-jp{margin-top:7px}
+  #nd-gate .nd-bar,#nd-gate .nd-ctl{height:44px}
+  #nd-gate .nd-h{font-size:18px}
+  #nd-gate .nd-msg{margin-top:4px;font-size:14px}
+  #nd-gate .nd-actions{gap:8px;margin-top:14px}
+  #nd-gate .nd-btn{min-height:46px}
+  #nd-gate .nd-more{margin-top:2px}
+  #nd-gate .nd-btn.nd-play{min-height:50px}
+}
+/* tall phones */
+@media (min-height:780px) and (max-width:699px){
+  #nd-gate{--gap:clamp(30px,5vh,48px)}
+  #nd-gate .nd-word{font-size:clamp(24px,7.4vw,32px)}
+  #nd-gate .nd-jp{margin-top:14px}
+  #nd-gate .nd-h{font-size:22px}
+  #nd-gate .nd-msg{margin-top:10px;font-size:16px}
+  #nd-gate .nd-actions{gap:12px;margin-top:28px}
+  #nd-gate .nd-btn{min-height:54px}
+  #nd-gate .nd-btn.nd-play{min-height:58px;font-size:17px}
+}
+
+/* tablets in portrait */
+@media (min-width:700px){
+  #nd-gate{--pad:32px;--gap:clamp(28px,3.6vh,44px)}
+  #nd-gate .nd-wrap{padding-bottom:calc(20px + var(--sb))}
+  #nd-gate .nd-grid{max-width:min(900px,calc(100% - 80px))}
+  #nd-gate .nd-word{--ls:.5em;font-size:clamp(30px,5vw,44px)}
+  #nd-gate .nd-jp{font-size:14px;margin-top:16px}
+  #nd-gate .nd-jp span{letter-spacing:.8em;margin-right:-.8em}
+  #nd-gate .nd-jp::before,#nd-gate .nd-jp::after{width:44px}
+  #nd-gate .nd-player{box-shadow:0 0 0 1px var(--hair),0 30px 80px rgba(0,0,0,.6),0 0 90px rgba(255,61,127,.08)}
+  #nd-gate .nd-bar{border-bottom:0;height:54px;padding:0 10px 0 6px}
+  #nd-gate .nd-ctl{height:52px;font-size:13px}
+  #nd-gate .nd-time{font-size:13px}
+  #nd-gate .nd-big-c{width:84px;height:84px}
+  #nd-gate .nd-big-c svg{width:32px;height:32px;margin-left:5px}
+  #nd-gate .nd-info{max-width:600px}
+  #nd-gate .nd-h{font-size:26px}
+  #nd-gate .nd-msg{font-size:17px;max-width:42ch;margin-top:10px}
+  #nd-gate .nd-actions{flex-direction:row;justify-content:center;gap:12px;margin-top:28px}
+  #nd-gate .nd-btn{flex:1 1 0;min-width:0;min-height:54px}
+  #nd-gate .nd-actions.nd-single .nd-btn{flex:0 1 300px}
+  #nd-gate .nd-actions.nd-single .nd-play{flex-basis:340px;min-height:58px;font-size:17px}
+  #nd-gate .nd-more,#nd-gate .nd-link{font-size:14px}
+}
+/* tablets in landscape (and desktop testing with ?gate=1): message and actions share a row under the video */
+@media (min-width:900px) and (min-height:541px) and (min-aspect-ratio:5/4){
+  #nd-gate{--gap:clamp(14px,2.8vh,28px)}
+  #nd-gate .nd-wrap{padding-top:calc(16px + var(--st));padding-bottom:calc(8px + var(--sb))}
+  #nd-gate .nd-grid{max-width:max(600px,min(1100px,calc((100vh - 340px) * 16 / 9),calc(100% - 80px)))}
+  #nd-gate .nd-word{font-size:clamp(24px,4.2vh,38px)}
+  #nd-gate .nd-jp{font-size:13px;margin-top:10px}
+  #nd-gate .nd-bar,#nd-gate .nd-ctl{height:48px}
+  #nd-gate .nd-info{max-width:none;padding:var(--gap) 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:center;text-align:left}
+  #nd-gate .nd-h{font-size:22px}
+  #nd-gate .nd-msg{margin:6px 0 0;font-size:16px;max-width:44ch}
+  #nd-gate .nd-status{justify-self:start}
+  #nd-gate[data-mode=play] .nd-msg{max-width:48ch}
+  #nd-gate .nd-actions{margin:0}
+  #nd-gate .nd-btn,#nd-gate .nd-actions.nd-single .nd-btn{flex:none;width:184px;min-height:50px;padding:10px 12px}
+  #nd-gate .nd-manual{grid-column:1 / -1;margin-top:16px}
+  #nd-gate .nd-manual label{text-align:left}
+  #nd-gate .nd-actions.nd-single .nd-play{width:240px;min-height:54px;font-size:16px}
+  #nd-gate .nd-more{grid-column:1 / -1;justify-content:flex-start;margin-top:6px}
+  #nd-gate .nd-link:first-child,#nd-gate .nd-try{padding-left:0;justify-content:flex-start}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:541px) and (min-aspect-ratio:1/1){
+  #nd-gate{--gap:16px}
+  #nd-gate .nd-grid{max-width:max(480px,min(calc((100vh - 400px) * 16 / 9),calc(100% - 64px)))}
+  #nd-gate .nd-word{font-size:26px}
+  #nd-gate .nd-actions{margin-top:16px}
+  #nd-gate .nd-more{margin-top:4px}
+}
+
+/* warning states carry more text and buttons, so they sit tighter */
+@media (min-height:780px) and (max-width:699px){
+  #nd-gate:not([data-mode=play]){--gap:clamp(20px,3.4vh,36px)}
+  #nd-gate:not([data-mode=play]) .nd-actions{margin-top:20px;gap:10px}
+  #nd-gate:not([data-mode=play]) .nd-btn{min-height:50px}
+  #nd-gate:not([data-mode=play]) .nd-more{margin-top:6px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #nd-gate:not([data-mode=play]) .nd-jp{display:none}
+  #nd-gate:not([data-mode=play]) .nd-actions{margin-top:10px}
+  #nd-gate:not([data-mode=play]) .nd-btn{min-height:44px;padding:8px 16px}
+}
+@media (min-width:900px) and (min-height:541px) and (min-aspect-ratio:5/4){
+  #nd-gate:not([data-mode=play]) .nd-grid{max-width:max(640px,min(1100px,calc((100vh - 410px) * 16 / 9),calc(100% - 80px)))}
+  #nd-gate:not([data-mode=play]) .nd-msg{max-width:none}
+  #nd-gate:not([data-mode=play]) .nd-more{margin-top:0}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:541px) and (min-aspect-ratio:1/1){
+  #nd-gate .nd-grid{max-width:max(420px,min(calc((100vh - 420px) * 16 / 9),calc(100% - 64px)))}
+  #nd-gate .nd-wrap{padding-bottom:calc(8px + var(--sb))}
+  #nd-gate .nd-jp{display:none}
+  #nd-gate .nd-h{font-size:22px}
+  #nd-gate .nd-bar,#nd-gate .nd-ctl{height:44px}
+  #nd-gate .nd-btn,#nd-gate .nd-actions.nd-single .nd-play{min-height:48px}
+}
+
+/* landscape phones and short, wide tablets: video left, message right */
+@media (orientation:landscape) and (max-height:540px),(min-aspect-ratio:3/2) and (max-height:740px){
+  #nd-gate{--pad:0px;--gap:12px;--side:clamp(240px,35vw,300px);--colgap:clamp(18px,3.5vw,36px);--vw:max(260px,calc((100vh - 24px - 44px - var(--st) - var(--sb)) * 16 / 9))}
+  #nd-gate .nd-wrap{padding:calc(12px + var(--st)) calc(20px + var(--sr)) calc(12px + var(--sb)) calc(20px + var(--sl))}
+  #nd-gate .nd-grid{max-width:calc(var(--vw) + var(--colgap) + var(--side));display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:var(--colgap);row-gap:0}
+  #nd-gate .nd-player{grid-column:1;grid-row:1 / span 2;box-shadow:0 0 0 1px var(--hair),0 20px 60px rgba(0,0,0,.6)}
+  #nd-gate .nd-bar,#nd-gate .nd-ctl{height:44px}
+  #nd-gate .nd-bar{border-bottom:0;padding:0 4px 0 0}
+  #nd-gate .nd-ctl{font-size:12px}
+  #nd-gate .nd-time{font-size:12px}
+  #nd-gate .nd-brand{grid-column:2;grid-row:1;align-self:end;margin:0 0 clamp(14px,5vh,22px);text-align:left}
+  #nd-gate .nd-word{--ls:.34em;font-size:clamp(19px,3vw,24px)}
+  #nd-gate .nd-jp{justify-content:flex-start;font-size:11px;margin-top:8px;gap:10px}
+  #nd-gate .nd-jp span{letter-spacing:.6em;margin-right:-.6em}
+  #nd-gate .nd-jp::before{width:22px}
+  #nd-gate .nd-jp::after{display:none}
+  #nd-gate .nd-info{grid-column:2;grid-row:2;align-self:start;max-width:none;margin:0;padding:0;text-align:left}
+  #nd-gate .nd-h{font-size:18px}
+  #nd-gate .nd-msg{margin:4px 0 0;font-size:14px;line-height:1.45;max-width:none}
+  #nd-gate .nd-status{align-self:start}
+  #nd-gate .nd-actions{flex-direction:column;gap:8px;margin-top:14px}
+  #nd-gate .nd-btn,#nd-gate .nd-actions.nd-single .nd-btn{flex:none;width:100%;min-height:44px;padding:8px 12px;font-size:13px}
+  #nd-gate .nd-btn.nd-play,#nd-gate .nd-actions.nd-single .nd-play{min-height:50px;font-size:15px}
+  #nd-gate .nd-manual label{text-align:left;font-size:13px}
+  #nd-gate .nd-try{justify-content:flex-start;margin-top:0;font-size:13px}
+  #nd-gate .nd-more{justify-content:flex-start;margin-top:2px;font-size:13px;column-gap:4px}
+  #nd-gate .nd-link{padding:0 8px;gap:6px;letter-spacing:.02em}
+  #nd-gate .nd-link:first-child,#nd-gate .nd-try{padding-left:0;justify-content:flex-start}
+  #nd-gate .nd-big-c{width:60px;height:60px}
+  #nd-gate .nd-big-c svg{width:24px;height:24px;margin-left:4px}
+}
+@media (min-aspect-ratio:3/2) and (min-height:541px) and (max-height:740px){
+  #nd-gate{--side:320px;--colgap:40px;--vw:calc((100vh - 100px - var(--st) - var(--sb)) * 16 / 9)}
+  #nd-gate .nd-wrap>.nd-grid{max-width:calc(var(--vw) + var(--colgap) + var(--side))}
+  #nd-gate .nd-wrap{padding:calc(20px + var(--st)) calc(32px + var(--sr)) calc(20px + var(--sb)) calc(32px + var(--sl))}
+  #nd-gate .nd-bar,#nd-gate .nd-ctl{height:48px}
+  #nd-gate .nd-word{font-size:26px}
+  #nd-gate .nd-info{display:block}
+  #nd-gate .nd-jp::before{width:22px}
+  #nd-gate .nd-status{justify-self:auto}
+  #nd-gate .nd-brand{margin-bottom:28px}
+  #nd-gate .nd-h{font-size:22px}
+  #nd-gate .nd-msg{font-size:16px;margin-top:8px}
+  #nd-gate .nd-actions{margin-top:20px;gap:10px}
+  #nd-gate .nd-btn,#nd-gate .nd-actions.nd-single .nd-btn{min-height:50px;font-size:14px}
+  #nd-gate .nd-btn.nd-play,#nd-gate .nd-actions.nd-single .nd-play{min-height:56px;font-size:16px}
+  #nd-gate .nd-info .nd-more{margin-top:6px}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:700px){
+  #nd-gate .nd-ctl{padding:0 8px;letter-spacing:.06em;font-size:11px}
+  #nd-gate .nd-dur{display:none}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #nd-gate .nd-wrap{padding-top:calc(10px + var(--st));padding-bottom:calc(4px + var(--sb))}
+  #nd-gate .nd-brand{margin-bottom:12px}
+  #nd-gate .nd-jp{margin-top:6px}
+  #nd-gate .nd-h{font-size:17px}
+  #nd-gate .nd-msg{font-size:13.5px;line-height:1.4}
+  #nd-gate .nd-actions{margin-top:10px}
+  #nd-gate .nd-btn.nd-play,#nd-gate .nd-actions.nd-single .nd-play{min-height:46px}
+  #nd-gate .nd-dur{display:none}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #nd-gate{--gap:10px}
+  #nd-gate .nd-wrap{padding-bottom:var(--sb)}
+}
+@media (prefers-reduced-motion:reduce){#nd-gate *{transition:none!important}}
+</style>
+<main id="nd-gate" aria-labelledby="nd-title">
+  <div class="nd-wrap">
+    <div class="nd-grid">
+      <header class="nd-brand">
+        <h1 class="nd-word" id="nd-title">NEON <b>DRIFT</b></h1>
+        <div class="nd-jp" lang="ja"><span>DARK FALL // 二〇二七</span></div>
+      </header>
+
+      <section class="nd-player" id="nd-player" data-state="loading" aria-label="Gameplay trailer">
+        <div class="nd-stage">
+          <video id="nd-video" muted playsinline webkit-playsinline loop preload="auto" disablepictureinpicture disableremoteplayback aria-label="XUNIA // DARK FALL // 二〇二七 gameplay trailer"></video>
+          <img class="nd-poster" id="nd-poster" alt="" width="1280" height="720" decoding="async">
+          <div class="nd-over nd-load">
+            <div class="nd-load-t" id="nd-load-t" aria-hidden="true">Loading trailer</div>
+            <div class="nd-track" id="nd-progress" role="progressbar" aria-label="Loading trailer" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="nd-fill"></i></div>
+          </div>
+          <button type="button" class="nd-over nd-big" id="nd-big" aria-label="Play trailer">
+            <span class="nd-big-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6 3.8v16.4a.8.8 0 0 0 1.2.7l13.3-8.2a.8.8 0 0 0 0-1.4L7.2 3.1A.8.8 0 0 0 6 3.8z"/></svg></span>
+            <span class="nd-big-t" aria-hidden="true">Play trailer</span>
+          </button>
+          <div class="nd-over nd-err" role="alert">
+            <p class="nd-err-t">The trailer couldn't load.</p>
+            <button type="button" class="nd-retry" id="nd-retry">Retry</button>
+          </div>
+        </div>
+        <div class="nd-bar">
+          <div class="nd-seek" aria-hidden="true"><i id="nd-seek"></i></div>
+          <button type="button" class="nd-ctl" id="nd-toggle" aria-label="Pause trailer" disabled></button>
+          <span class="nd-time" id="nd-time" aria-hidden="true">0:00</span>
+          <button type="button" class="nd-ctl nd-sound" id="nd-sound" data-on="false" disabled></button>
+        </div>
+      </section>
+
+      <div class="nd-info">
+        <div class="nd-text">
+          <h2 class="nd-h" id="nd-h">Explore the neon city</h2>
+          <div class="nd-msg" id="nd-msg">
+            <p class="nd-p" id="nd-p">Plays best in landscape on a recent phone. Downloads about 30 MB.</p>
+            <p class="nd-status" id="nd-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="nd-actions" id="nd-actions">
+          <button type="button" class="nd-btn nd-primary nd-play" id="nd-play" aria-describedby="nd-p"></button>
+        </div>
+        <div class="nd-manual" id="nd-manual" hidden>
+          <label for="nd-url">Copying isn't available here. Press and hold the link to copy it.</label>
+          <input id="nd-url" type="text" readonly inputmode="none" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="nd-more" id="nd-more">
+          <button type="button" class="nd-link" id="nd-share" hidden></button>
+          <button type="button" class="nd-link" id="nd-copy"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</template>
+<script>
+(function () {
+  var gate = window.__ndGate;
+  if (!gate) return;
+  delete window.__ndGate;
+
+  var VIDEO = '/media/trailer.mp4';
+  var POSTER = '/media/trailer-poster.jpg';
+  var VIDEO_BYTES = 8006870; // fallback for progress when Content-Length is missing
+  var FAIL_KEY = 'nd.mobileFail'; // set by the renderer while a mobile session is at risk; left behind after a crash
+  var FAIL_TTL = 7 * 24 * 3600 * 1000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function drop(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+
+  var root;
+  try {
+    var tpl = $('nd-gate-tpl');
+    document.body.appendChild(document.importNode(tpl.content, true));
+    root = $('nd-gate');
+    if (!root) throw new Error('no gate');
+    document.documentElement.classList.add('nd-gated');
+  } catch (e) {
+    drop(root); drop($('nd-gate-css'));
+    gate.loadGame();
+    return;
+  }
+  var icon = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; };
+  var I = {
+    play: icon('<path class="f" d="M7 4.6v14.8a.7.7 0 0 0 1.07.6l12-7.4a.7.7 0 0 0 0-1.2l-12-7.4A.7.7 0 0 0 7 4.6z"/>'),
+    pause: icon('<rect class="f" x="6" y="4.5" width="4" height="15" rx=".6"/><rect class="f" x="14" y="4.5" width="4" height="15" rx=".6"/>'),
+    muted: icon('<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="m16 9.5 5 5m0-5-5 5"/>'),
+    sound: icon('<path d="M11 5 6.5 9H3v6h3.5l4.5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/>'),
+    share: icon('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H5.5v9.5h13V11H16"/>'),
+    copy: icon('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.8 5.8"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4"/>'),
+    check: icon('<path d="m4.5 12.5 5 5 10-11"/>')
+  };
+  var label = function (el, ic, text) { el.innerHTML = ic + '<span>' + text + '</span>'; };
+
+  // Let the background run under notches; the layout pads itself with the safe-area insets.
+  try {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp && !/viewport-fit/.test(vp.content)) vp.content += ',viewport-fit=cover';
+    if (!document.querySelector('meta[name="theme-color"]')) {
+      var tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#050408';
+      document.head.appendChild(tc);
+    }
+  } catch (e) {}
+
+  // ---------- links ----------
+  function query(drop, add) {
+    var parts = location.search.replace(/^\?/, '').split('&').filter(function (p) {
+      if (!p) return false;
+      var k = p.split('=')[0];
+      try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch (e) {}
+      return drop.indexOf(k) < 0;
+    });
+    if (add) parts.push(add);
+    return parts.length ? '?' + parts.join('&') : '';
+  }
+  var link = location.protocol + '//' + location.host + location.pathname + query(['mobile', 'play', 'gate', 'touch']);
+
+  // ---------- can this device run the game? ----------
+  function hasWebGL2() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = c.height = 1;
+      var gl = c.getContext('webgl2', { antialias: false, depth: false, stencil: false });
+      if (!gl) return false;
+      try { var ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e) {}
+      c.width = c.height = 0;
+      return true;
+    } catch (e) { return false; }
+  }
+  function lowMemory() {
+    try { var m = +navigator.deviceMemory; return m > 0 && m <= 2; } catch (e) { return false; }
+  }
+  function failedRecently() {
+    try {
+      var raw = localStorage.getItem(FAIL_KEY);
+      if (!raw) return false;
+      var t = Number(raw);
+      var age = Date.now() - t;
+      return t > 0 && age < FAIL_TTL && age > -24 * 3600 * 1000;
+    } catch (e) { return false; }
+  }
+  var tablet = false;
+  try { tablet = gate.mobile === 'tablet' || Math.min(screen.width, screen.height) >= 600; } catch (e) {}
+  var kind = tablet ? 'tablet' : 'phone';
+
+  var crashed = failedRecently();
+  var mode = !hasWebGL2() ? 'nogl' : lowMemory() ? 'lowmem' : crashed ? 'crashed' : 'play';
+  root.setAttribute('data-mode', mode);
+  var COPY = {
+    play: ['Explore the neon city', 'Plays best in landscape on a recent ' + kind + '.', 'Downloads about 30 MB.'],
+    crashed: ['The game ran into trouble', 'It stopped unexpectedly on this device last time. We recommend playing on a computer.'],
+    lowmem: ['Low memory on this ' + kind, (crashed ? 'The game ran into trouble here last time.' : 'The game may need more memory than this ' + kind + ' has.') + ' Send the link to a computer to play there.'],
+    nogl: ['3D graphics unavailable', 'The game needs WebGL 2, which this browser has turned off or lacks. Try another browser or a computer.']
+  }[mode];
+  $('nd-h').textContent = COPY[0];
+  $('nd-p').textContent = COPY[1];
+  if (COPY[2]) {
+    var line = document.createElement('span');
+    line.className = 'nd-line'; line.textContent = COPY[2];
+    $('nd-p').appendChild(document.createTextNode(' '));
+    $('nd-p').appendChild(line);
+  }
+
+  var actions = $('nd-actions'), more = $('nd-more'), playBtn = $('nd-play');
+  var shareBtn = $('nd-share'), copyBtn = $('nd-copy'), statusEl = $('nd-status');
+  var manual = $('nd-manual'), urlInput = $('nd-url');
+  var shareData = { title: 'XUNIA // DARK FALL // 二〇二七', url: link };
+  var canShare = false;
+  try {
+    canShare = typeof navigator.share === 'function' && (typeof navigator.canShare !== 'function' || navigator.canShare(shareData));
+  } catch (e) { canShare = false; }
+
+  function resetCopy() { copyBtn.classList.remove('nd-done'); label(copyBtn, I.copy, 'Copy link'); }
+  resetCopy();
+  if (canShare) { label(shareBtn, I.share, 'Share link'); shareBtn.hidden = false; }
+  else drop(shareBtn);
+
+  function promote(btn, cls) { btn.className = 'nd-btn ' + cls; actions.appendChild(btn); }
+  var launchBtn = null;
+  if (mode === 'play') {
+    label(playBtn, I.play, 'Play');
+    launchBtn = playBtn;
+  } else if (mode === 'crashed') {
+    playBtn.classList.remove('nd-play');
+    label(playBtn, I.play, 'Try again');
+    launchBtn = playBtn;
+    promote(canShare ? shareBtn : copyBtn, 'nd-secondary');
+  } else {
+    drop(playBtn);
+    if (canShare) promote(shareBtn, 'nd-primary');
+    promote(copyBtn, canShare ? 'nd-secondary' : 'nd-primary');
+    if (mode === 'lowmem') {
+      launchBtn = document.createElement('button');
+      launchBtn.type = 'button'; launchBtn.id = 'nd-try'; launchBtn.className = 'nd-try';
+      launchBtn.textContent = 'Try anyway';
+      launchBtn.setAttribute('aria-describedby', 'nd-p');
+      more.appendChild(launchBtn);
+    }
+  }
+  if (actions.children.length === 1) actions.classList.add('nd-single');
+  var COPIED = mode === 'play' ? 'Link copied. Paste it anywhere to share the game.' : 'Link copied. Paste it into a message or email to open on your computer.';
+  var SHARED = mode === 'play' ? 'Link shared. Thanks for passing it on.' : 'Link shared. Open it on your computer to play.';
+
+  var released = false;
+  var resetTimer = 0, msgBox = $('nd-msg');
+  function say(msg) {
+    if (released) return;
+    clearTimeout(resetTimer);
+    statusEl.textContent = msg;
+    msgBox.classList.toggle('nd-said', !!msg);
+    if (msg) resetTimer = setTimeout(function () { resetCopy(); say(''); }, 6000);
+  }
+
+  function legacyCopy() {
+    var ok = false, ta = document.createElement('textarea');
+    var prev = document.activeElement, top = root.scrollTop;
+    try {
+      ta.value = link;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;';
+      root.appendChild(ta);
+      ta.focus({ preventScroll: true });
+      ta.select();
+      ta.setSelectionRange(0, link.length);
+      ok = document.execCommand('copy') === true;
+      var sel = window.getSelection();
+      if (sel) sel.removeAllRanges();
+    } catch (e) { ok = false; }
+    if (ta.parentNode) ta.parentNode.removeChild(ta);
+    try { if (prev && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {}
+    root.scrollTop = top;
+    return ok;
+  }
+
+  function selectUrl() {
+    try { urlInput.focus({ preventScroll: true }); urlInput.select(); urlInput.setSelectionRange(0, link.length); } catch (e) {}
+  }
+  urlInput.addEventListener('click', selectUrl);
+  urlInput.addEventListener('focus', function () { try { urlInput.setSelectionRange(0, link.length); } catch (e) {} });
+
+  function copied(ok) {
+    if (released) return;
+    if (ok) {
+      manual.hidden = true;
+      copyBtn.classList.add('nd-done');
+      label(copyBtn, I.check, 'Link copied');
+      say(COPIED);
+    } else {
+      resetCopy();
+      say('');
+      urlInput.value = link;
+      manual.hidden = false;
+      selectUrl();
+      try { manual.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
+  }
+
+  function copyLink() {
+    if (released) return;
+    var p = null;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') p = navigator.clipboard.writeText(link);
+    } catch (e) { p = null; }
+    if (p && typeof p.then === 'function') p.then(function () { copied(true); }, function () { copied(legacyCopy()); });
+    else copied(legacyCopy());
+  }
+  copyBtn.addEventListener('click', copyLink);
+
+  shareBtn.addEventListener('click', function () {
+    var p;
+    try { p = navigator.share(shareData); } catch (e) { copyLink(); return; }
+    if (p && typeof p.then === 'function') {
+      p.then(function () { say(SHARED); }, function (e) {
+        if (e && e.name === 'AbortError') return; // sheet dismissed
+        copyLink();
+      });
+    }
+  });
+
+  // ---------- trailer ----------
+  // Static hosts such as Cloudflare Pages may answer Range requests with a plain 200,
+  // which iOS WebKit refuses to play. Download the file once and play it from memory.
+  var player = $('nd-player'), video = $('nd-video'), toggle = $('nd-toggle'), sound = $('nd-sound');
+  var fill = $('nd-fill'), loadT = $('nd-load-t'), prog = $('nd-progress'), seek = $('nd-seek'), timeEl = $('nd-time');
+  var state = 'loading', source = '', blobUrl = '', watchdog = 0, raf = 0, userPaused = false, lastSec = -1;
+  var aborter = null, reader = null, chunks = null, poster = $('nd-poster');
+
+  poster.src = POSTER;
+  video.muted = true; video.defaultMuted = true; video.playsInline = true; video.loop = true;
+
+  function setState(s) {
+    if (released) return;
+    state = s;
+    player.setAttribute('data-state', s);
+    var ready = s === 'playing' || s === 'paused' || s === 'blocked';
+    toggle.disabled = !ready; sound.disabled = !ready;
+    var playing = s === 'playing';
+    toggle.innerHTML = playing ? I.pause : I.play;
+    toggle.setAttribute('aria-label', playing ? 'Pause trailer' : 'Play trailer');
+    if (s !== 'starting') clearTimeout(watchdog);
+    if (playing && !raf) raf = requestAnimationFrame(tick);
+  }
+  function fmt(t) { t = Math.floor(t || 0); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }
+  function draw() {
+    var d = video.duration, t = video.currentTime || 0;
+    if (d > 0 && isFinite(d)) {
+      seek.style.transform = 'scaleX(' + Math.min(1, t / d).toFixed(4) + ')';
+      var sec = Math.floor(t);
+      if (sec !== lastSec) { lastSec = sec; timeEl.innerHTML = fmt(t) + '<span class="nd-dur"> / ' + fmt(d) + '</span>'; }
+    }
+  }
+  function tick() { raf = 0; if (released) return; draw(); if (state === 'playing') raf = requestAnimationFrame(tick); }
+  function drawSound() {
+    if (released) return;
+    var on = !video.muted;
+    sound.setAttribute('data-on', on ? 'true' : 'false');
+    label(sound, on ? I.sound : I.muted, on ? 'Turn sound off' : 'Turn sound on');
+  }
+  drawSound(); setState('loading');
+
+  function progress(got, total) {
+    var pct = Math.max(0, Math.min(100, Math.floor(got / total * 100)));
+    fill.style.width = Math.max(3, pct) + '%';
+    prog.setAttribute('aria-valuenow', String(pct));
+    loadT.textContent = 'Loading trailer' + (pct > 0 ? ' ' + pct + '%' : '');
+  }
+
+  function download() {
+    var opts = { credentials: 'same-origin' };
+    try { if (window.AbortController) { aborter = new AbortController(); opts.signal = aborter.signal; } } catch (e) { aborter = null; }
+    return fetch(VIDEO, opts).then(function (res) {
+      if (released) throw new Error('released');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (/text\/html/i.test(res.headers.get('content-type') || '')) throw new Error('not a video');
+      var total = Number(res.headers.get('content-length')) || VIDEO_BYTES;
+      if (!res.body || !res.body.getReader) return res.blob();
+      var got = 0;
+      reader = res.body.getReader(); chunks = [];
+      function pump() {
+        return reader.read().then(function (r) {
+          if (released) throw new Error('released');
+          if (r.done) { var b = new Blob(chunks, { type: 'video/mp4' }); chunks = reader = null; return b; }
+          chunks.push(r.value); got += r.value.byteLength;
+          progress(got, Math.max(total, got));
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function (b) {
+      aborter = null;
+      if (released) return null;
+      if (!b || !b.size) throw new Error('empty video');
+      return b.type === 'video/mp4' ? b : new Blob([b], { type: 'video/mp4' });
+    });
+  }
+
+  var attempt = 0;
+  function play() {
+    if (released) return;
+    var p, mine = attempt;
+    try { p = video.play(); } catch (e) { blocked(); return; }
+    if (p && typeof p.catch === 'function') {
+      p.catch(function (e) {
+        if (released || mine !== attempt || state === 'error' || userPaused) return;
+        if (e && e.name === 'AbortError') return;
+        if (e && e.name === 'NotSupportedError') { failed(); return; }
+        blocked();
+      });
+    }
+  }
+  function blocked() {
+    if (released) return;
+    if (!video.paused && video.currentTime > 0) return;
+    setState(player.classList.contains('nd-live') ? 'paused' : 'blocked');
+  }
+
+  function attach(src, how) {
+    if (released) return;
+    source = how; attempt++;
+    setState('starting');
+    fill.style.width = '100%';
+    prog.setAttribute('aria-valuenow', '100');
+    video.src = src;
+    play();
+    clearTimeout(watchdog);
+    // Some webviews neither start playback nor reject the promise.
+    watchdog = setTimeout(function () {
+      if (released || state !== 'starting') return;
+      if (video.readyState >= 2 || video.paused) blocked();
+      else watchdog = setTimeout(function () { if (!released && state === 'starting') blocked(); }, 6000);
+    }, 4000);
+  }
+
+  function revoke() {
+    if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
+    blobUrl = '';
+  }
+  function load() {
+    if (released) return;
+    userPaused = false;
+    player.classList.remove('nd-live');
+    setState('loading');
+    progress(0, 1);
+    if (!window.fetch || !window.Promise || !window.URL || !URL.createObjectURL || !window.Blob) { attach(VIDEO, 'direct'); return; }
+    download().then(function (b) {
+      if (released) return;
+      revoke();
+      blobUrl = URL.createObjectURL(b);
+      attach(blobUrl, 'blob');
+    }, function () { aborter = reader = chunks = null; attach(VIDEO, 'direct'); });
+  }
+  function failed() {
+    if (released || state === 'error') return;
+    if (source === 'blob') { attach(VIDEO, 'direct'); revoke(); return; }
+    player.classList.remove('nd-live');
+    setState('error');
+  }
+
+  var onVideo = {
+    playing: function () { userPaused = false; player.classList.add('nd-live'); setState('playing'); },
+    pause: function () { if (state === 'playing' && !video.ended) { setState('paused'); draw(); } },
+    ended: function () { video.currentTime = 0; play(); },
+    loadedmetadata: function () { lastSec = -1; draw(); },
+    volumechange: drawSound,
+    error: function () { if (video.error && video.getAttribute('src')) failed(); },
+    click: onToggle
+  };
+  for (var ev in onVideo) video.addEventListener(ev, onVideo[ev]);
+
+  function resume() { userPaused = false; play(); }
+  function onToggle() {
+    if (state === 'playing') { userPaused = true; video.pause(); }
+    else if (state === 'paused' || state === 'blocked') resume();
+  }
+  toggle.addEventListener('click', onToggle);
+  $('nd-big').addEventListener('click', function (e) {
+    resume();
+    if (e.detail === 0) { try { toggle.focus({ preventScroll: true }); } catch (err) {} } // keyboard activation
+  });
+  $('nd-retry').addEventListener('click', load);
+  sound.addEventListener('click', function () {
+    var on = video.muted;
+    video.muted = !on;
+    if (on) {
+      video.removeAttribute('muted');
+      video.defaultMuted = false;
+      try { video.volume = 1; } catch (e) {}
+      if (video.paused) resume();
+    }
+    drawSound();
+  });
+
+  // ---------- launch ----------
+  // Stop the trailer and hand its memory back before the game starts loading.
+  function release() {
+    released = true; attempt++; userPaused = true; state = 'released';
+    clearTimeout(watchdog); clearTimeout(resetTimer);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    try { if (aborter) aborter.abort(); } catch (e) {}
+    try { if (reader) { var c = reader.cancel(); if (c && c.catch) c.catch(function () {}); } } catch (e) {}
+    if (chunks) chunks.length = 0;
+    aborter = reader = chunks = null;
+    try { for (var k in onVideo) video.removeEventListener(k, onVideo[k]); } catch (e) {}
+    try { video.pause(); } catch (e) {}
+    try { video.muted = true; video.removeAttribute('src'); video.load(); } catch (e) {}
+    revoke();
+    try { poster.removeAttribute('src'); } catch (e) {}
+    drop(video); drop(root); drop($('nd-gate-css')); drop(tpl);
+    root = tpl = video = poster = player = toggle = sound = fill = loadT = prog = seek = timeEl = null;
+    actions = more = playBtn = shareBtn = copyBtn = statusEl = manual = urlInput = msgBox = launchBtn = null;
+  }
+  function launch() {
+    if (released) return;
+    try { localStorage.removeItem(FAIL_KEY); } catch (e) {}
+    try { release(); } catch (e) { drop($('nd-gate')); drop($('nd-gate-css')); }
+    gate.play();
+  }
+  if (launchBtn) launchBtn.addEventListener('click', launch);
+
+  load();
+})();
+</script>
+<script src="./xunia_overlay.js"></script></body>
+</html>
